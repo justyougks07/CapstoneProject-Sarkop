@@ -276,6 +276,19 @@
   color: var(--ink-muted);
 }
 
+.expo-tool-btn--primary {
+  background-color: var(--btn-primary-bg);
+  border-color: var(--btn-primary-bg);
+  color: var(--btn-primary-ink);
+}
+
+.expo-tool-btn--primary:hover {
+  background-color: var(--btn-primary-bg);
+  border-color: var(--btn-primary-bg);
+  color: var(--btn-primary-ink);
+  opacity: 0.88;
+}
+
 .expo-tool-btn svg {
   width: 16px;
   height: 16px;

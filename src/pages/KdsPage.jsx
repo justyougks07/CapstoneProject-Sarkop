@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import KdsHeader from '../components/KdsHeader.jsx'
 import BillCard from '../components/BillCard.jsx'
 import AllDaySummary from '../components/AllDaySummary.jsx'
@@ -6,15 +6,18 @@ import HistoryDrawer from '../components/HistoryDrawer.jsx'
 import { useKdsOrders } from '../hooks/useKdsOrders.js'
 import { useTheme } from '../hooks/useTheme.js'
 import {
-  formatElapsedSla,
-  getElapsedSeconds,
-  SLA_TARGET_SECONDS,
-} from '../utils/sla.js'
-import {
+  buildBills,
+  computeBillStats,
   filterBillsByStatus,
   STATUS_DALAM_PROSES,
   STATUS_SELESAI,
 } from '../utils/kdsLogic.js'
+import {
+  formatElapsedSla,
+  getElapsedSeconds,
+  SLA_TARGET_SECONDS,
+} from '../utils/sla.js'
+import { createSimulatedOrder, SIM_STORE_ID } from '../utils/simOrders.js'
 import { playCompletedChime, playNewOrderChime } from '../utils/sound.js'
 
 function TicketEmptyIcon() {
@@ -43,12 +46,16 @@ export default function KdsPage() {
   const [soundEnabled, setSoundEnabled] = useState(true)
   const [highlightedItemName, setHighlightedItemName] = useState(null)
 
+  // State lokal khusus pesanan simulasi (tidak menyentuh Supabase Core/Non-Core)
+  const [simTransactions, setSimTransactions] = useState([])
+  const [simItems, setSimItems] = useState([])
+  const [simVerifiedMap, setSimVerifiedMap] = useState(() => new Map())
+  const simCounterRef = useRef(0)
+
   const {
     businessDate,
     nowMs,
-    bills,
-    stats,
-    uniqueStoreCount,
+    bills: liveBills,
     loading,
     errorMessage,
     connectionStatus,
@@ -56,6 +63,73 @@ export default function KdsPage() {
     isConfigured,
     toggleItemVerification,
   } = useKdsOrders()
+
+  const handleAddSimulatedOrder = useCallback(() => {
+    simCounterRef.current += 1
+    const { transaction, items } = createSimulatedOrder(
+      simCounterRef.current,
+      businessDate
+    )
+    setSimTransactions((prev) => [...prev, transaction])
+    setSimItems((prev) => [...prev, ...items])
+  }, [businessDate])
+
+  const simBills = useMemo(
+    () =>
+      buildBills({
+        transactions: simTransactions,
+        items: simItems,
+        verifiedMap: simVerifiedMap,
+        nowMs,
+      }),
+    [simTransactions, simItems, simVerifiedMap, nowMs]
+  )
+
+  // Gabungkan pesanan live Supabase + pesanan simulasi lokal dengan urutan yang konsisten
+  const bills = useMemo(() => {
+    if (simBills.length === 0) return liveBills
+    return [...liveBills, ...simBills].sort((a, b) => {
+      if (a.status !== b.status) {
+        return a.status === STATUS_DALAM_PROSES ? -1 : 1
+      }
+      if (a.status === STATUS_DALAM_PROSES) {
+        return a.occurredAtMs - b.occurredAtMs
+      }
+      return (
+        (b.verificationCompletedAtMs ?? b.occurredAtMs) -
+        (a.verificationCompletedAtMs ?? a.occurredAtMs)
+      )
+    })
+  }, [liveBills, simBills])
+
+  const stats = useMemo(() => computeBillStats(bills), [bills])
+
+  const uniqueStoreCount = useMemo(() => {
+    const realIds = new Set(
+      bills.filter((b) => b.storeId !== SIM_STORE_ID).map((b) => b.storeId)
+    )
+    return realIds.size
+  }, [bills])
+
+  const handleToggleItem = useCallback(
+    (bill, item) => {
+      if (bill.storeId === SIM_STORE_ID) {
+        if (bill.status === STATUS_SELESAI) return
+        setSimVerifiedMap((prev) => {
+          const next = new Map(prev)
+          if (item.isVerified) {
+            next.delete(item.itemKey)
+          } else {
+            next.set(item.itemKey, new Date().toISOString())
+          }
+          return next
+        })
+        return
+      }
+      toggleItemVerification(bill, item)
+    },
+    [toggleItemVerification]
+  )
 
   // Audio feedback saat ada pesanan baru atau bill mencapai Selesai (setelah snapshot awal)
   const prevBillStatusRef = useRef(null)
@@ -86,7 +160,7 @@ export default function KdsPage() {
     prevBillStatusRef.current = nextMap
   }, [bills, loading, soundEnabled])
 
-  // Pintasan keyboard KDS Bump Bar (1-3 Filter, D Tema, B Rekap, R Riwayat, Esc Reset)
+  // Pintasan keyboard KDS Bump Bar (1-3 Filter, N Simulasi, D Tema, B Rekap, R Riwayat, Esc Reset)
   useEffect(() => {
     const handleKeyDown = (event) => {
       if (event.metaKey || event.ctrlKey || event.altKey) return
@@ -94,7 +168,10 @@ export default function KdsPage() {
       if (tag === 'input' || tag === 'textarea' || tag === 'select') return
 
       const key = event.key.toLowerCase()
-      if (key === 'd') {
+      if (key === 'n') {
+        event.preventDefault()
+        handleAddSimulatedOrder()
+      } else if (key === 'd') {
         event.preventDefault()
         toggleTheme()
       } else if (key === 'b') {
@@ -118,7 +195,7 @@ export default function KdsPage() {
 
     window.addEventListener('keydown', handleKeyDown)
     return () => window.removeEventListener('keydown', handleKeyDown)
-  }, [toggleTheme])
+  }, [toggleTheme, handleAddSimulatedOrder])
 
   const visibleBills = useMemo(
     () => filterBillsByStatus(bills, activeFilter),
@@ -146,7 +223,10 @@ export default function KdsPage() {
       }
     }
 
-    const avg = counted > 0 ? formatElapsedSla(Math.round(totalSeconds / counted)) : '--:--'
+    const avg =
+      counted > 0
+        ? formatElapsedSla(Math.round(totalSeconds / counted))
+        : '--:--'
     return { lateCount: late, avgLabel: avg }
   }, [bills, nowMs])
 
@@ -171,6 +251,7 @@ export default function KdsPage() {
         summaryOpen={summaryOpen}
         onToggleSummary={() => setSummaryOpen((prev) => !prev)}
         onOpenHistory={() => setHistoryOpen(true)}
+        onAddSimulatedOrder={handleAddSimulatedOrder}
       />
 
       <div className="expo-workspace">
@@ -225,7 +306,11 @@ export default function KdsPage() {
                   ? 'Belum ada pesanan masuk'
                   : `Tidak ada bill dengan status "${activeFilter}"`}
               </p>
-              <p className="expo-empty__desc">TANGGAL BISNIS {businessDate}</p>
+              <p className="expo-empty__desc">
+                {bills.length === 0
+                  ? `TANGGAL BISNIS ${businessDate} · KLIK + SIMULASI ATAU TEKAN N`
+                  : `TANGGAL BISNIS ${businessDate}`}
+              </p>
             </div>
           ) : (
             <section className="expo-grid" aria-label="Daftar bill pesanan">
@@ -241,10 +326,14 @@ export default function KdsPage() {
                     key={bill.billKey}
                     bill={bill}
                     nowMs={nowMs}
-                    showStoreTag={uniqueStoreCount > 1}
+                    showStoreTag={
+                      uniqueStoreCount > 1 && bill.storeId !== SIM_STORE_ID
+                    }
                     pendingItemKeys={pendingItemKeys}
-                    onToggleItem={toggleItemVerification}
-                    isHighlighted={Boolean(highlightedItemName) && matchesHighlight}
+                    onToggleItem={handleToggleItem}
+                    isHighlighted={
+                      Boolean(highlightedItemName) && matchesHighlight
+                    }
                     isDimmed={Boolean(highlightedItemName) && !matchesHighlight}
                   />
                 )
@@ -261,13 +350,20 @@ export default function KdsPage() {
         />
       </div>
 
-      <footer className="expo-footer" aria-label="Pintasan keyboard dan target SLA">
+      <footer
+        className="expo-footer"
+        aria-label="Pintasan keyboard dan target SLA"
+      >
         <div className="expo-shortcuts">
           <span className="expo-shortcut">
             <kbd className="expo-kbd">1</kbd>
             <kbd className="expo-kbd">2</kbd>
             <kbd className="expo-kbd">3</kbd>
             <span>Filter</span>
+          </span>
+          <span className="expo-shortcut">
+            <kbd className="expo-kbd">N</kbd>
+            <span>Simulasi</span>
           </span>
           <span className="expo-shortcut">
             <kbd className="expo-kbd">D</kbd>
