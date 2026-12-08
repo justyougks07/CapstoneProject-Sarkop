@@ -198,6 +198,7 @@ export function useKdsOrders() {
 
   return {
     businessDate,
+    nowMs,
     bills,
     stats,
     uniqueStoreCount,

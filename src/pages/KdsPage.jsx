@@ -1,15 +1,51 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import KdsHeader from '../components/KdsHeader.jsx'
-import StatsRow from '../components/StatsRow.jsx'
-import StatusFilters from '../components/StatusFilters.jsx'
 import BillCard from '../components/BillCard.jsx'
+import AllDaySummary from '../components/AllDaySummary.jsx'
+import HistoryDrawer from '../components/HistoryDrawer.jsx'
 import { useKdsOrders } from '../hooks/useKdsOrders.js'
-import { filterBillsByStatus } from '../utils/kdsLogic.js'
+import { useTheme } from '../hooks/useTheme.js'
+import {
+  formatElapsedSla,
+  getElapsedSeconds,
+  SLA_TARGET_SECONDS,
+} from '../utils/sla.js'
+import {
+  filterBillsByStatus,
+  STATUS_DALAM_PROSES,
+  STATUS_SELESAI,
+} from '../utils/kdsLogic.js'
+import { playCompletedChime, playNewOrderChime } from '../utils/sound.js'
+
+function TicketEmptyIcon() {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.75"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <path d="M5 4h14v16l-2.5-1.5L14 20l-2-1.5L10 20l-2.5-1.5L5 20V4Z" />
+      <line x1="9" y1="9" x2="15" y2="9" />
+      <line x1="9" y1="13" x2="13" y2="13" />
+    </svg>
+  )
+}
 
 export default function KdsPage() {
+  const { theme, toggleTheme } = useTheme()
   const [activeFilter, setActiveFilter] = useState('Semua')
+  const [summaryOpen, setSummaryOpen] = useState(true)
+  const [historyOpen, setHistoryOpen] = useState(false)
+  const [soundEnabled, setSoundEnabled] = useState(true)
+  const [highlightedItemName, setHighlightedItemName] = useState(null)
+
   const {
     businessDate,
+    nowMs,
     bills,
     stats,
     uniqueStoreCount,
@@ -21,66 +57,248 @@ export default function KdsPage() {
     toggleItemVerification,
   } = useKdsOrders()
 
+  // Audio feedback saat ada pesanan baru atau bill mencapai Selesai (setelah snapshot awal)
+  const prevBillStatusRef = useRef(null)
+  useEffect(() => {
+    if (loading) return
+    const nextMap = new Map(bills.map((b) => [b.billKey, b.status]))
+
+    if (prevBillStatusRef.current !== null && soundEnabled) {
+      let hasNewOrder = false
+      let hasNewlyCompleted = false
+
+      for (const [key, status] of nextMap.entries()) {
+        const prevStatus = prevBillStatusRef.current.get(key)
+        if (!prevStatus) {
+          hasNewOrder = true
+        } else if (prevStatus !== STATUS_SELESAI && status === STATUS_SELESAI) {
+          hasNewlyCompleted = true
+        }
+      }
+
+      if (hasNewOrder) {
+        playNewOrderChime()
+      } else if (hasNewlyCompleted) {
+        playCompletedChime()
+      }
+    }
+
+    prevBillStatusRef.current = nextMap
+  }, [bills, loading, soundEnabled])
+
+  // Pintasan keyboard KDS Bump Bar (1-3 Filter, D Tema, B Rekap, R Riwayat, Esc Reset)
+  useEffect(() => {
+    const handleKeyDown = (event) => {
+      if (event.metaKey || event.ctrlKey || event.altKey) return
+      const tag = event.target?.tagName?.toLowerCase()
+      if (tag === 'input' || tag === 'textarea' || tag === 'select') return
+
+      const key = event.key.toLowerCase()
+      if (key === 'd') {
+        event.preventDefault()
+        toggleTheme()
+      } else if (key === 'b') {
+        event.preventDefault()
+        setSummaryOpen((prev) => !prev)
+      } else if (key === 'r') {
+        event.preventDefault()
+        setHistoryOpen((prev) => !prev)
+      } else if (key === '1') {
+        setActiveFilter('Semua')
+      } else if (key === '2') {
+        setActiveFilter(STATUS_DALAM_PROSES)
+      } else if (key === '3') {
+        setActiveFilter(STATUS_SELESAI)
+      } else if (key === 'escape') {
+        setHighlightedItemName(null)
+        setHistoryOpen(false)
+        setActiveFilter('Semua')
+      }
+    }
+
+    window.addEventListener('keydown', handleKeyDown)
+    return () => window.removeEventListener('keydown', handleKeyDown)
+  }, [toggleTheme])
+
   const visibleBills = useMemo(
     () => filterBillsByStatus(bills, activeFilter),
     [bills, activeFilter]
   )
 
+  const completedBills = useMemo(
+    () => bills.filter((bill) => bill.status === STATUS_SELESAI),
+    [bills]
+  )
+
+  const { lateCount, avgLabel } = useMemo(() => {
+    let late = 0
+    let totalSeconds = 0
+    let counted = 0
+
+    for (const bill of bills) {
+      const elapsed = getElapsedSeconds(bill, nowMs)
+      if (bill.status === STATUS_DALAM_PROSES && elapsed >= SLA_TARGET_SECONDS) {
+        late++
+      }
+      if (bill.occurredAtMs) {
+        totalSeconds += elapsed
+        counted++
+      }
+    }
+
+    const avg = counted > 0 ? formatElapsedSla(Math.round(totalSeconds / counted)) : '--:--'
+    return { lateCount: late, avgLabel: avg }
+  }, [bills, nowMs])
+
+  const handleToggleHighlight = (itemName) => {
+    setHighlightedItemName((prev) => (prev === itemName ? null : itemName))
+  }
+
   return (
-    <div className="kds-shell">
-      <KdsHeader connectionStatus={connectionStatus} />
+    <div className="expo-shell">
+      <KdsHeader
+        connectionStatus={connectionStatus}
+        nowMs={nowMs}
+        activeFilter={activeFilter}
+        onChangeFilter={setActiveFilter}
+        stats={stats}
+        lateCount={lateCount}
+        avgLabel={avgLabel}
+        soundEnabled={soundEnabled}
+        onToggleSound={() => setSoundEnabled((prev) => !prev)}
+        theme={theme}
+        onToggleTheme={toggleTheme}
+        summaryOpen={summaryOpen}
+        onToggleSummary={() => setSummaryOpen((prev) => !prev)}
+        onOpenHistory={() => setHistoryOpen(true)}
+      />
 
-      <main className="kds-main">
-        <StatsRow stats={stats} />
+      <div className="expo-workspace">
+        <main className="expo-board" aria-label="Papan tiket pesanan dapur">
+          {!isConfigured && (
+            <div className="expo-banner expo-banner--warning" role="alert">
+              <strong>Konfigurasi Supabase belum diisi.</strong> Lengkapi{' '}
+              <code>VITE_SUPABASE_URL</code> dan{' '}
+              <code>VITE_SUPABASE_PUBLISHABLE_KEY</code> di file{' '}
+              <code>.env</code> (lihat <code>.env.example</code>) lalu mulai
+              ulang server dev.
+            </div>
+          )}
 
-        <StatusFilters
-          activeFilter={activeFilter}
-          onChangeFilter={setActiveFilter}
-          stats={stats}
+          {errorMessage && (
+            <div className="expo-banner expo-banner--error" role="alert">
+              {errorMessage}
+            </div>
+          )}
+
+          {highlightedItemName && (
+            <div className="expo-highlight-bar" role="status">
+              <span className="expo-highlight-bar__text">
+                Menyorot tiket dengan menu:{' '}
+                <strong>{highlightedItemName}</strong>
+              </span>
+              <button
+                type="button"
+                className="expo-highlight-bar__btn"
+                onClick={() => setHighlightedItemName(null)}
+              >
+                Reset (Esc)
+              </button>
+            </div>
+          )}
+
+          {loading ? (
+            <div className="expo-empty">
+              <div className="expo-empty__icon">
+                <TicketEmptyIcon />
+              </div>
+              <p className="expo-empty__title">Memuat antrean pesanan</p>
+              <p className="expo-empty__desc">TANGGAL BISNIS {businessDate}</p>
+            </div>
+          ) : visibleBills.length === 0 ? (
+            <div className="expo-empty">
+              <div className="expo-empty__icon">
+                <TicketEmptyIcon />
+              </div>
+              <p className="expo-empty__title">
+                {bills.length === 0
+                  ? 'Belum ada pesanan masuk'
+                  : `Tidak ada bill dengan status "${activeFilter}"`}
+              </p>
+              <p className="expo-empty__desc">TANGGAL BISNIS {businessDate}</p>
+            </div>
+          ) : (
+            <section className="expo-grid" aria-label="Daftar bill pesanan">
+              {visibleBills.map((bill) => {
+                const matchesHighlight = highlightedItemName
+                  ? bill.items.some(
+                      (item) => item.item_name === highlightedItemName
+                    )
+                  : false
+
+                return (
+                  <BillCard
+                    key={bill.billKey}
+                    bill={bill}
+                    nowMs={nowMs}
+                    showStoreTag={uniqueStoreCount > 1}
+                    pendingItemKeys={pendingItemKeys}
+                    onToggleItem={toggleItemVerification}
+                    isHighlighted={Boolean(highlightedItemName) && matchesHighlight}
+                    isDimmed={Boolean(highlightedItemName) && !matchesHighlight}
+                  />
+                )
+              })}
+            </section>
+          )}
+        </main>
+
+        <AllDaySummary
+          bills={bills}
+          isOpen={summaryOpen}
+          highlightedItemName={highlightedItemName}
+          onSelectItem={handleToggleHighlight}
         />
+      </div>
 
-        {!isConfigured && (
-          <div className="kds-banner kds-banner--warning" role="alert">
-            <strong>Konfigurasi Supabase belum diisi.</strong> Lengkapi{' '}
-            <code>VITE_SUPABASE_URL</code> dan{' '}
-            <code>VITE_SUPABASE_PUBLISHABLE_KEY</code> di file <code>.env</code>{' '}
-            (lihat <code>.env.example</code>) lalu mulai ulang server dev.
-          </div>
-        )}
+      <footer className="expo-footer" aria-label="Pintasan keyboard dan target SLA">
+        <div className="expo-shortcuts">
+          <span className="expo-shortcut">
+            <kbd className="expo-kbd">1</kbd>
+            <kbd className="expo-kbd">2</kbd>
+            <kbd className="expo-kbd">3</kbd>
+            <span>Filter</span>
+          </span>
+          <span className="expo-shortcut">
+            <kbd className="expo-kbd">D</kbd>
+            <span>Tema</span>
+          </span>
+          <span className="expo-shortcut">
+            <kbd className="expo-kbd">B</kbd>
+            <span>Rekap</span>
+          </span>
+          <span className="expo-shortcut">
+            <kbd className="expo-kbd">R</kbd>
+            <span>Riwayat</span>
+          </span>
+          <span className="expo-shortcut">
+            <kbd className="expo-kbd">Esc</kbd>
+            <span>Reset</span>
+          </span>
+        </div>
 
-        {errorMessage && (
-          <div className="kds-banner kds-banner--error" role="alert">
-            {errorMessage}
-          </div>
-        )}
+        <div className="expo-footer__right">
+          <span>{businessDate}</span>
+          <span className="expo-footer__target">SLA TARGET: 12:00</span>
+        </div>
+      </footer>
 
-        {loading ? (
-          <div className="kds-empty">
-            Memuat pesanan hari ini ({businessDate})...
-          </div>
-        ) : visibleBills.length === 0 ? (
-          <div className="kds-empty">
-            {bills.length === 0
-              ? `Belum ada pesanan masuk untuk tanggal bisnis ${businessDate}.`
-              : `Tidak ada bill dengan status "${activeFilter}".`}
-          </div>
-        ) : (
-          <section
-            className="kds-grid"
-            aria-label="Daftar bill pesanan dapur"
-          >
-            {visibleBills.map((bill) => (
-              <BillCard
-                key={bill.billKey}
-                bill={bill}
-                showStoreTag={uniqueStoreCount > 1}
-                pendingItemKeys={pendingItemKeys}
-                onToggleItem={toggleItemVerification}
-              />
-            ))}
-          </section>
-        )}
-      </main>
+      <HistoryDrawer
+        isOpen={historyOpen}
+        onClose={() => setHistoryOpen(false)}
+        completedBills={completedBills}
+        nowMs={nowMs}
+      />
     </div>
   )
 }
