@@ -9,6 +9,8 @@ lerna-debug.log*
 
 node_modules
 .env
+data-export/
+items.csv
 dist
 dist-ssr
 *.local
