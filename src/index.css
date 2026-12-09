@@ -1,0 +1,89 @@
+/* ==========================================================================
+   EXPO PASS — Design Tokens (design_system_expo_pass_kds.md)
+   Dual-Mode Native: Daylight Pass (light) & Night Service (dark)
+   ========================================================================== */
+
+:root,
+[data-theme='light'] {
+  --bg-canvas: #f3f2ee;
+  --bg-surface: #ffffff;
+  --bg-subtle: #eae8e1;
+  --bg-hover: #f7f6f2;
+  --border-hairline: #e3e1d9;
+  --border-strong: #c9c6bc;
+  --ink-primary: #141413;
+  --ink-secondary: #73716a;
+  --ink-muted: #9e9b92;
+  --btn-primary-bg: #141413;
+  --btn-primary-ink: #ffffff;
+  --card-shadow: 0 1px 2px rgba(20, 20, 19, 0.04);
+
+  /* Semantic SLA Colors — Light */
+  --sla-safe: #15803d;
+  --sla-safe-soft: rgba(21, 128, 61, 0.1);
+  --sla-warn: #c26d0a;
+  --sla-warn-soft: rgba(194, 109, 10, 0.11);
+  --sla-late: #dc2626;
+  --sla-late-soft: rgba(220, 38, 38, 0.1);
+
+  --overlay-scrim: rgba(0, 0, 0, 0.45);
+  --prop-bar-bg: rgba(20, 20, 19, 0.06);
+
+  /* Typography & Motion */
+  --font-sans: 'Plus Jakarta Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  --ease-expo: cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+[data-theme='dark'] {
+  --bg-canvas: #111110;
+  --bg-surface: #1a1a18;
+  --bg-subtle: #232320;
+  --bg-hover: #20201d;
+  --border-hairline: #2a2a27;
+  --border-strong: #3e3e39;
+  --ink-primary: #f4f3ee;
+  --ink-secondary: #9a988e;
+  --ink-muted: #6e6c64;
+  --btn-primary-bg: #f4f3ee;
+  --btn-primary-ink: #111110;
+  --card-shadow: 0 1px 2px rgba(0, 0, 0, 0.25);
+
+  /* Semantic SLA Colors — Dark */
+  --sla-safe: #22c55e;
+  --sla-safe-soft: rgba(34, 197, 94, 0.14);
+  --sla-warn: #f59e0b;
+  --sla-warn-soft: rgba(245, 158, 11, 0.14);
+  --sla-late: #ef4444;
+  --sla-late-soft: rgba(239, 68, 68, 0.15);
+
+  --overlay-scrim: rgba(0, 0, 0, 0.55);
+  --prop-bar-bg: rgba(244, 243, 238, 0.08);
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  height: 100%;
+  background-color: var(--bg-canvas);
+  color: var(--ink-primary);
+  font-family: var(--font-sans);
+  line-height: 1.45;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+button {
+  font-family: inherit;
+}
+
+#root {
+  height: 100%;
+}
