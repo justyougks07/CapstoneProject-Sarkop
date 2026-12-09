@@ -11,6 +11,30 @@ import {
 
 export const isRepositoryConfigured = isSupabaseConfigured
 export const REPOSITORY_MODE_LABEL = 'Supabase Realtime (pos_transaction_items)'
+export const UNAUTHORIZED_UPDATE_MESSAGE =
+  'Tidak punya izin mengubah status. Pastikan login dengan akun checker.'
+
+export class SessionExpiredError extends Error {
+  constructor(message = 'Sesi Anda telah kedaluwarsa. Silakan masuk kembali.') {
+    super(message)
+    this.name = 'SessionExpiredError'
+  }
+}
+
+export function isSessionExpiredError(err) {
+  if (!err) return false
+  if (err instanceof SessionExpiredError || err.name === 'SessionExpiredError') {
+    return true
+  }
+  const msg = String(err.message || '').toLowerCase()
+  return (
+    msg.includes('jwt expired') ||
+    msg.includes('invalid jwt') ||
+    msg.includes('session_not_found') ||
+    msg.includes('auth session missing') ||
+    err.status === 401
+  )
+}
 
 const CODE_CHUNK_SIZE = 100
 const PAGE_SIZE = 1000
@@ -26,46 +50,12 @@ function isValidTimeZone(tz) {
   }
 }
 
-export async function fetchRecentBusinessDates(storeId = null, maxDates = 10) {
-  if (!supabase) return []
-  const dates = []
-  let cursor = null
-
-  try {
-    for (let i = 0; i < maxDates; i++) {
-      let q = supabase
-        .from('pos_transactions')
-        .select('business_date')
-        .order('business_date', { ascending: false })
-        .limit(1)
-
-      if (storeId) {
-        q = q.eq('store_id', storeId)
-      }
-      if (cursor) {
-        q = q.lt('business_date', cursor)
-      }
-
-      const { data, error } = await q
-      if (error || !data || data.length === 0) break
-      const d = String(data[0].business_date || '').slice(0, 10)
-      if (!d) break
-      dates.push(d)
-      cursor = d
-    }
-  } catch {
-    return dates
-  }
-
-  return dates
-}
-
-export async function fetchStoreTimezone(storeId = null) {
-  if (!supabase) return null
+export async function fetchStoreTimezone(storeId = null, client = supabase) {
+  if (!client) return null
 
   try {
     if (storeId) {
-      const { data, error } = await supabase
+      const { data, error } = await client
         .from('stores')
         .select('id, time_zone')
         .eq('id', storeId)
@@ -75,7 +65,7 @@ export async function fetchStoreTimezone(storeId = null) {
       return isValidTimeZone(data.time_zone) ? data.time_zone : null
     }
 
-    const { data, error } = await supabase
+    const { data, error } = await client
       .from('stores')
       .select('id, time_zone, is_default, active')
       .eq('active', true)
@@ -92,14 +82,14 @@ export async function fetchStoreTimezone(storeId = null) {
   }
 }
 
-async function selectByCodes(table, storeId, codes) {
+async function selectByCodes(table, storeId, codes, client = supabase) {
   const out = []
 
   for (let i = 0; i < codes.length; i += CODE_CHUNK_SIZE) {
     const batch = codes.slice(i, i + CODE_CHUNK_SIZE)
 
     for (let from = 0; ; from += PAGE_SIZE) {
-      let q = supabase.from(table).select('*')
+      let q = client.from(table).select('*')
 
       if (storeId) {
         q = q.eq('store_id', storeId)
@@ -116,6 +106,9 @@ async function selectByCodes(table, storeId, codes) {
 
       const { data, error } = await q.range(from, from + PAGE_SIZE - 1)
       if (error) {
+        if (isSessionExpiredError(error)) {
+          throw new SessionExpiredError()
+        }
         throw new Error(`Gagal membaca ${table}: ${error.message}`)
       }
       if (!data || data.length === 0) break
@@ -127,8 +120,13 @@ async function selectByCodes(table, storeId, codes) {
   return out
 }
 
-export async function fetchDailyOrders({ businessDate, storeId = null }) {
-  if (!supabase) {
+export async function fetchDailyOrders({
+  businessDate,
+  storeId = null,
+  includeEvents = true,
+  client = supabase,
+}) {
+  if (!client) {
     return {
       transactions: [],
       items: [],
@@ -139,7 +137,7 @@ export async function fetchDailyOrders({ businessDate, storeId = null }) {
 
   const transactions = []
   for (let from = 0; ; from += PAGE_SIZE) {
-    let txQuery = supabase
+    let txQuery = client
       .from('pos_transactions')
       .select('*')
       .eq('business_date', businessDate)
@@ -153,6 +151,9 @@ export async function fetchDailyOrders({ businessDate, storeId = null }) {
 
     const { data, error } = await txQuery.range(from, from + PAGE_SIZE - 1)
     if (error) {
+      if (isSessionExpiredError(error)) {
+        throw new SessionExpiredError()
+      }
       throw new Error(`Gagal membaca pos_transactions: ${error.message}`)
     }
     if (!data || data.length === 0) break
@@ -177,8 +178,10 @@ export async function fetchDailyOrders({ businessDate, storeId = null }) {
   ]
 
   const [rawItems, rawEvents] = await Promise.all([
-    selectByCodes('pos_transaction_items', storeId, uniqueTxCodes),
-    selectByCodes('pos_item_status_events', storeId, uniqueTxCodes),
+    selectByCodes('pos_transaction_items', storeId, uniqueTxCodes, client),
+    includeEvents
+      ? selectByCodes('pos_item_status_events', storeId, uniqueTxCodes, client)
+      : Promise.resolve([]),
   ])
 
   const items = rawItems.filter(
@@ -205,27 +208,31 @@ export async function fetchDailyOrders({ businessDate, storeId = null }) {
   }
 }
 
-export async function probeRealtimeReadAccess(storeId = null) {
-  if (!supabase) {
+export async function probeRealtimeReadAccess(
+  storeId = null,
+  { includeEvents = true, client = supabase } = {}
+) {
+  if (!client) {
     return { ok: false, message: 'Supabase belum dikonfigurasi.', warning: null }
   }
 
-  const tables = [
-    'pos_transactions',
-    'pos_transaction_items',
-    'pos_item_status_events',
-  ]
+  const tables = includeEvents
+    ? ['pos_transactions', 'pos_transaction_items', 'pos_item_status_events']
+    : ['pos_transactions', 'pos_transaction_items']
 
   const blocked = []
   let txCount = null
 
   for (const table of tables) {
-    let q = supabase.from(table).select('transaction_code').limit(1)
+    let q = client.from(table).select('transaction_code').limit(1)
     if (storeId) {
       q = q.eq('store_id', storeId)
     }
     const { data, error } = await q
     if (error) {
+      if (isSessionExpiredError(error)) {
+        return { ok: false, sessionExpired: true, message: null, warning: null }
+      }
       blocked.push(`${table} (${error.message})`)
     } else if (table === 'pos_transactions') {
       txCount = data?.length ?? 0
@@ -235,7 +242,7 @@ export async function probeRealtimeReadAccess(storeId = null) {
   if (blocked.length > 0) {
     return {
       ok: false,
-      message: `Akses baca Supabase ditolak (periksa GRANT SELECT & RLS policy untuk role anon): ${blocked.join('; ')}`,
+      message: `Akses baca Supabase ditolak (periksa GRANT SELECT & RLS policy): ${blocked.join('; ')}`,
       warning: null,
     }
   }
@@ -245,15 +252,15 @@ export async function probeRealtimeReadAccess(storeId = null) {
       ok: true,
       message: null,
       warning:
-        'Probe SELECT limit(1) pada pos_transactions mengembalikan 0 baris. Jika seharusnya ada pesanan, periksa RLS SELECT policy untuk role anon.',
+        'Probe SELECT limit(1) pada pos_transactions mengembalikan 0 baris. Jika seharusnya ada pesanan, periksa RLS SELECT policy.',
     }
   }
 
   return { ok: true, message: null, warning: null }
 }
 
-async function getLastEventId(storeId, transactionCode, lineNumber) {
-  const { data, error } = await supabase
+async function getLastEventId(client, storeId, transactionCode, lineNumber) {
+  const { data, error } = await client
     .from('pos_item_status_events')
     .select('id')
     .eq('store_id', storeId)
@@ -264,6 +271,9 @@ async function getLastEventId(storeId, transactionCode, lineNumber) {
     .maybeSingle()
 
   if (error) {
+    if (isSessionExpiredError(error)) {
+      throw new SessionExpiredError()
+    }
     throw new Error(
       `Gagal membaca pos_item_status_events: ${error.message}`
     )
@@ -273,6 +283,7 @@ async function getLastEventId(storeId, transactionCode, lineNumber) {
 }
 
 async function executeSingleStep(
+  client,
   storeId,
   transactionCode,
   lineNumber,
@@ -287,6 +298,7 @@ async function executeSingleStep(
   }
 
   const beforeEventId = await getLastEventId(
+    client,
     storeId,
     transactionCode,
     lineNumber
@@ -295,7 +307,7 @@ async function executeSingleStep(
   const nowIso = new Date().toISOString()
   const nextDoneAt = toStatus === 'done' ? nowIso : null
 
-  const { data: updatedRows, error: updateError } = await supabase
+  const { data: updatedRows, error: updateError } = await client
     .from('pos_transaction_items')
     .update({
       status: toStatus,
@@ -307,25 +319,25 @@ async function executeSingleStep(
     .select('line_number, status, done_at')
 
   if (updateError) {
-    throw new Error(
-      `Gagal memperbarui status item (${currentStatus} -> ${toStatus}): ${updateError.message}`
-    )
+    if (isSessionExpiredError(updateError)) {
+      throw new SessionExpiredError()
+    }
+    throw new Error(UNAUTHORIZED_UPDATE_MESSAGE)
   }
 
-  if (!updatedRows || updatedRows.length === 0) {
-    throw new Error(
-      'UPDATE pos_transaction_items tidak mengubah baris (periksa RLS policy UPDATE untuk role anon).'
-    )
+  if (!Array.isArray(updatedRows) || updatedRows.length === 0) {
+    throw new Error(UNAUTHORIZED_UPDATE_MESSAGE)
   }
 
   const afterEventId = await getLastEventId(
+    client,
     storeId,
     transactionCode,
     lineNumber
   )
 
   if (String(afterEventId) === String(beforeEventId)) {
-    const { error: insertEventError } = await supabase
+    const { error: insertEventError } = await client
       .from('pos_item_status_events')
       .insert({
         store_id: storeId,
@@ -337,32 +349,38 @@ async function executeSingleStep(
       })
 
     if (insertEventError) {
-      throw new Error(
-        `Gagal mencatat pos_item_status_events (${currentStatus} -> ${toStatus}): ${insertEventError.message}`
-      )
+      if (isSessionExpiredError(insertEventError)) {
+        throw new SessionExpiredError()
+      }
+      throw new Error(UNAUTHORIZED_UPDATE_MESSAGE)
     }
   }
 
   return {
-    line_number: lineNumber,
     status: updatedRows[0]?.status || toStatus,
     done_at: updatedRows[0]?.done_at ?? nextDoneAt,
   }
 }
 
-async function applyItemStatusTransition(item, getStepsFn) {
-  if (!supabase) {
+export async function applyItemStatusTransition(
+  item,
+  getStepsFn,
+  client = supabase
+) {
+  if (!client) {
     throw new Error('Supabase belum dikonfigurasi.')
   }
   if (!item?.store_id || !item?.transaction_code || item?.line_number == null) {
-    throw new Error('Identitas item tidak lengkap (store_id, transaction_code, line_number).')
+    throw new Error(
+      'Identitas item tidak lengkap (store_id, transaction_code, line_number).'
+    )
   }
 
   const storeId = item.store_id
   const transactionCode = item.transaction_code
   const lineNumber = item.line_number
 
-  const { data: currentRow, error: fetchError } = await supabase
+  const { data: currentRow, error: fetchError } = await client
     .from('pos_transaction_items')
     .select('line_number, status, done_at')
     .eq('store_id', storeId)
@@ -371,6 +389,9 @@ async function applyItemStatusTransition(item, getStepsFn) {
     .single()
 
   if (fetchError) {
+    if (isSessionExpiredError(fetchError)) {
+      throw new SessionExpiredError()
+    }
     throw new Error(
       `Gagal membaca status item saat ini: ${fetchError.message}`
     )
@@ -386,6 +407,7 @@ async function applyItemStatusTransition(item, getStepsFn) {
 
   for (const toStatus of steps) {
     const res = await executeSingleStep(
+      client,
       storeId,
       transactionCode,
       lineNumber,
@@ -399,42 +421,54 @@ async function applyItemStatusTransition(item, getStepsFn) {
   return { status: currentStatus, done_at: currentDoneAt }
 }
 
-export async function verifyOrderItem(item) {
-  return applyItemStatusTransition(item, getTransitionStepsToDone)
+export async function verifyOrderItem(item, client = supabase) {
+  return applyItemStatusTransition(item, getTransitionStepsToDone, client)
 }
 
-export async function unverifyOrderItem(item) {
-  return applyItemStatusTransition(item, getUncheckTransitionSteps)
+export async function unverifyOrderItem(item, client = supabase) {
+  return applyItemStatusTransition(item, getUncheckTransitionSteps, client)
 }
 
-export async function advanceOrderItemNext(item) {
-  return applyItemStatusTransition(item, (from) => {
-    const next = getNextItemStatus(from)
-    return next ? [next] : []
-  })
+export async function advanceOrderItemNext(item, client = supabase) {
+  return applyItemStatusTransition(
+    item,
+    (from) => {
+      const next = getNextItemStatus(from)
+      return next ? [next] : []
+    },
+    client
+  )
 }
 
-export async function setOrderItemStatus(item, toStatus) {
-  return applyItemStatusTransition(item, (from) => {
-    if (from === toStatus) return []
-    if (!canTransitionItemStatus(from, toStatus)) {
-      throw new Error(
-        `Transisi status dari "${from}" ke "${toStatus}" tidak diizinkan oleh STATUS_FLOW.`
-      )
-    }
-    return [toStatus]
-  })
+export async function setOrderItemStatus(item, toStatus, client = supabase) {
+  return applyItemStatusTransition(
+    item,
+    (from) => {
+      if (from === toStatus) return []
+      if (!canTransitionItemStatus(from, toStatus)) {
+        throw new Error(
+          `Transisi status dari "${from}" ke "${toStatus}" tidak diizinkan oleh STATUS_FLOW.`
+        )
+      }
+      return [toStatus]
+    },
+    client
+  )
 }
 
-export async function advanceTransactionItemsNext(storeId, transactionCode) {
-  if (!supabase) {
+export async function advanceTransactionItemsNext(
+  storeId,
+  transactionCode,
+  client = supabase
+) {
+  if (!client) {
     throw new Error('Supabase belum dikonfigurasi.')
   }
   if (!storeId || !transactionCode) {
     throw new Error('Identitas transaksi tidak lengkap.')
   }
 
-  const { data: rows, error: fetchError } = await supabase
+  const { data: rows, error: fetchError } = await client
     .from('pos_transaction_items')
     .select('line_number, status, done_at')
     .eq('store_id', storeId)
@@ -442,6 +476,9 @@ export async function advanceTransactionItemsNext(storeId, transactionCode) {
     .order('line_number', { ascending: true })
 
   if (fetchError) {
+    if (isSessionExpiredError(fetchError)) {
+      throw new SessionExpiredError()
+    }
     throw new Error(`Gagal membaca item transaksi: ${fetchError.message}`)
   }
 
@@ -453,13 +490,18 @@ export async function advanceTransactionItemsNext(storeId, transactionCode) {
     if (!next) continue
 
     const res = await executeSingleStep(
+      client,
       storeId,
       transactionCode,
       row.line_number,
       from,
       next
     )
-    updated.push(res)
+    updated.push({
+      line_number: row.line_number,
+      status: res.status,
+      done_at: res.done_at,
+    })
   }
 
   return updated
@@ -467,12 +509,14 @@ export async function advanceTransactionItemsNext(storeId, transactionCode) {
 
 export function subscribeToOrderChanges({
   storeId = null,
+  includeEvents = true,
   onTransactionChange,
   onItemChange,
   onEventChange,
   onStatusChange,
+  client = supabase,
 }) {
-  if (!supabase) {
+  if (!client) {
     onStatusChange?.('UNCONFIGURED')
     return () => {}
   }
@@ -497,7 +541,7 @@ export function subscribeToOrderChanges({
     if (activeChannel) {
       const ch = activeChannel
       activeChannel = null
-      supabase.removeChannel(ch)
+      client.removeChannel(ch)
     }
   }
 
@@ -507,7 +551,7 @@ export function subscribeToOrderChanges({
     onStatusChange?.('CONNECTING')
 
     const channelName = `sarkop-kds-${storeId || 'all'}-${Date.now()}`
-    activeChannel = supabase
+    let ch = client
       .channel(channelName)
       .on(
         'postgres_changes',
@@ -519,12 +563,16 @@ export function subscribeToOrderChanges({
         buildFilterConfig('pos_transaction_items'),
         (payload) => onItemChange?.(payload)
       )
-      .on(
+
+    if (includeEvents) {
+      ch = ch.on(
         'postgres_changes',
         buildFilterConfig('pos_item_status_events'),
         (payload) => onEventChange?.(payload)
       )
-      .subscribe((status, err) => {
+    }
+
+    activeChannel = ch.subscribe((status, err) => {
         if (disposed) return
         if (status === 'SUBSCRIBED') {
           onStatusChange?.('ONLINE')

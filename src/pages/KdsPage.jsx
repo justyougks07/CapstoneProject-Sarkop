@@ -38,16 +38,17 @@ function TicketEmptyIcon() {
   )
 }
 
-export default function KdsPage() {
+export default function KdsPage({ userEmail, onSignOut, onSessionExpired }) {
   const { theme, toggleTheme } = useTheme()
   const [activeFilter, setActiveFilter] = useState('Semua')
-  const [activeStation, setActiveStation] = useState('Semua')
   const [summaryOpen, setSummaryOpen] = useState(true)
   const [historyOpen, setHistoryOpen] = useState(false)
   const [soundEnabled, setSoundEnabled] = useState(true)
   const [highlightedItemName, setHighlightedItemName] = useState(null)
+  const [columnCount, setColumnCount] = useState(3)
+  const boardRef = useRef(null)
 
-  // State lokal khusus pesanan simulasi (tidak menyentuh Supabase Core/Non-Core)
+  // State lokal khusus pesanan simulasi (tetap in-memory, tidak menulis ke Supabase)
   const [simTransactions, setSimTransactions] = useState([])
   const [simItems, setSimItems] = useState([])
   const [simVerifiedMap, setSimVerifiedMap] = useState(() => new Map())
@@ -55,8 +56,6 @@ export default function KdsPage() {
 
   const {
     businessDate,
-    setBusinessDate,
-    availableDates,
     storeTimeZone,
     nowMs,
     bills: liveBills,
@@ -73,7 +72,7 @@ export default function KdsPage() {
     advanceItemNext,
     setItemStatus,
     advanceBillNext,
-  } = useKdsOrders()
+  } = useKdsOrders({ onSessionExpired })
 
   const handleAddSimulatedOrder = useCallback(() => {
     simCounterRef.current += 1
@@ -201,7 +200,6 @@ export default function KdsPage() {
         setHighlightedItemName(null)
         setHistoryOpen(false)
         setActiveFilter('Semua')
-        setActiveStation('Semua')
       }
     }
 
@@ -209,34 +207,51 @@ export default function KdsPage() {
     return () => window.removeEventListener('keydown', handleKeyDown)
   }, [toggleTheme, handleAddSimulatedOrder])
 
-  const availableStations = useMemo(() => {
-    const set = new Set()
-    for (const bill of bills) {
-      for (const item of bill.items) {
-        if (typeof item.category === 'string' && item.category.trim()) {
-          set.add(item.category.trim())
+  const visibleBills = useMemo(
+    () => filterBillsByStatus(bills, activeFilter),
+    [bills, activeFilter]
+  )
+
+  useEffect(() => {
+    const el = boardRef.current
+    if (!el || typeof ResizeObserver === 'undefined') return undefined
+
+    const updateCols = (width) => {
+      const usable = Math.max(0, width - 32)
+      const next = Math.max(1, Math.min(4, Math.floor((usable + 14) / (260 + 14))))
+      setColumnCount((prev) => (prev === next ? prev : next))
+    }
+
+    const observer = new ResizeObserver((entries) => {
+      for (const entry of entries) {
+        updateCols(entry.contentRect.width)
+      }
+    })
+    observer.observe(el)
+    return () => observer.disconnect()
+  }, [])
+
+  // Distribusi kartu kiri-ke-kanan berurutan (paling lama di depan) ke kolom terpendek agar tidak ada celah vertikal
+  const billColumns = useMemo(() => {
+    const cols = Array.from({ length: columnCount }, () => [])
+    const colHeights = new Array(columnCount).fill(0)
+
+    for (const bill of visibleBills) {
+      let bestCol = 0
+      for (let c = 1; c < columnCount; c++) {
+        if (colHeights[c] < colHeights[bestCol]) {
+          bestCol = c
         }
       }
+      cols[bestCol].push(bill)
+      const cancelledRows = bill.cancelledItems?.length
+        ? 36 + bill.cancelledItems.length * 26
+        : 0
+      colHeights[bestCol] += 130 + bill.items.length * 64 + cancelledRows
     }
-    return [...set].sort((a, b) => a.localeCompare(b))
-  }, [bills])
 
-  const effectiveStation =
-    activeStation === 'Semua' || availableStations.includes(activeStation)
-      ? activeStation
-      : 'Semua'
-
-  const visibleBills = useMemo(() => {
-    const byStatus = filterBillsByStatus(bills, activeFilter)
-    if (effectiveStation === 'Semua') return byStatus
-    return byStatus.filter((bill) =>
-      bill.items.some(
-        (item) =>
-          typeof item.category === 'string' &&
-          item.category.trim() === effectiveStation
-      )
-    )
-  }, [bills, activeFilter, effectiveStation])
+    return cols
+  }, [visibleBills, columnCount])
 
   const completedBills = useMemo(
     () => bills.filter((bill) => bill.status === STATUS_SELESAI),
@@ -276,8 +291,6 @@ export default function KdsPage() {
         connectionStatus={connectionStatus}
         nowMs={nowMs}
         storeTimeZone={storeTimeZone}
-        businessDate={businessDate}
-        onChangeBusinessDate={setBusinessDate}
         activeFilter={activeFilter}
         onChangeFilter={setActiveFilter}
         stats={stats}
@@ -291,10 +304,16 @@ export default function KdsPage() {
         onToggleSummary={() => setSummaryOpen((prev) => !prev)}
         onOpenHistory={() => setHistoryOpen(true)}
         onAddSimulatedOrder={handleAddSimulatedOrder}
+        userEmail={userEmail}
+        onSignOut={onSignOut}
       />
 
       <div className="expo-workspace">
-        <main className="expo-board" aria-label="Papan tiket pesanan dapur">
+        <main
+          ref={boardRef}
+          className="expo-board"
+          aria-label="Papan tiket pesanan dapur"
+        >
           {!isConfigured && (
             <div className="expo-banner expo-banner--warning" role="alert">
               <strong>Konfigurasi Supabase belum diisi.</strong> Lengkapi{' '}
@@ -333,36 +352,6 @@ export default function KdsPage() {
             </div>
           )}
 
-          {availableStations.length > 1 && (
-            <div className="expo-station-bar" aria-label="Filter station kategori">
-              <button
-                type="button"
-                className={`expo-station-pill ${
-                  effectiveStation === 'Semua'
-                    ? 'expo-station-pill--active'
-                    : ''
-                }`}
-                onClick={() => setActiveStation('Semua')}
-              >
-                Semua Station
-              </button>
-              {availableStations.map((station) => (
-                <button
-                  key={station}
-                  type="button"
-                  className={`expo-station-pill ${
-                    effectiveStation === station
-                      ? 'expo-station-pill--active'
-                      : ''
-                  }`}
-                  onClick={() => setActiveStation(station)}
-                >
-                  {station}
-                </button>
-              ))}
-            </div>
-          )}
-
           {loading ? (
             <div className="expo-empty">
               <div className="expo-empty__icon">
@@ -379,63 +368,57 @@ export default function KdsPage() {
               <p className="expo-empty__title">
                 {bills.length === 0
                   ? 'Belum ada pesanan masuk'
-                  : `Tidak ada bill untuk filter "${activeFilter}"${
-                      effectiveStation !== 'Semua'
-                        ? ` · ${effectiveStation}`
-                        : ''
-                    }`}
+                  : `Tidak ada bill dengan status "${activeFilter}"`}
               </p>
               <p className="expo-empty__desc">
                 {bills.length === 0
                   ? `TANGGAL BISNIS ${businessDate} · KLIK + SIMULASI ATAU TEKAN N`
                   : `TANGGAL BISNIS ${businessDate}`}
               </p>
-              {bills.length === 0 && availableDates.length > 0 && (
-                <div className="expo-quick-dates">
-                  {availableDates.slice(0, 5).map((date) => (
-                    <button
-                      key={date}
-                      type="button"
-                      className="expo-tool-btn"
-                      onClick={() => setBusinessDate(date)}
-                    >
-                      Muat Data {date}
-                    </button>
-                  ))}
-                </div>
-              )}
             </div>
           ) : (
-            <section className="expo-grid" aria-label="Daftar bill pesanan">
-              {visibleBills.map((bill) => {
-                const matchesHighlight = highlightedItemName
-                  ? bill.items.some(
-                      (item) => item.item_name === highlightedItemName
-                    )
-                  : false
+            <section
+              className="expo-grid"
+              style={{
+                gridTemplateColumns: `repeat(${columnCount}, minmax(0, 1fr))`,
+              }}
+              aria-label="Daftar bill pesanan"
+            >
+              {billColumns.map((colBills, colIdx) => (
+                <div key={colIdx} className="expo-grid__col">
+                  {colBills.map((bill) => {
+                    const matchesHighlight = highlightedItemName
+                      ? bill.items.some(
+                          (item) => item.item_name === highlightedItemName
+                        )
+                      : false
 
-                return (
-                  <BillCard
-                    key={bill.billKey}
-                    bill={bill}
-                    nowMs={nowMs}
-                    storeTimeZone={storeTimeZone}
-                    showStoreTag={
-                      uniqueStoreCount > 1 && bill.storeId !== SIM_STORE_ID
-                    }
-                    pendingItemKeys={pendingItemKeys}
-                    isBillPending={pendingBillKeys.has(bill.billKey)}
-                    onToggleItem={handleToggleItem}
-                    onAdvanceItemNext={advanceItemNext}
-                    onSetItemStatus={setItemStatus}
-                    onAdvanceBillNext={advanceBillNext}
-                    isHighlighted={
-                      Boolean(highlightedItemName) && matchesHighlight
-                    }
-                    isDimmed={Boolean(highlightedItemName) && !matchesHighlight}
-                  />
-                )
-              })}
+                    return (
+                      <BillCard
+                        key={bill.billKey}
+                        bill={bill}
+                        nowMs={nowMs}
+                        storeTimeZone={storeTimeZone}
+                        showStoreTag={
+                          uniqueStoreCount > 1 && bill.storeId !== SIM_STORE_ID
+                        }
+                        pendingItemKeys={pendingItemKeys}
+                        isBillPending={pendingBillKeys.has(bill.billKey)}
+                        onToggleItem={handleToggleItem}
+                        onAdvanceItemNext={advanceItemNext}
+                        onSetItemStatus={setItemStatus}
+                        onAdvanceBillNext={advanceBillNext}
+                        isHighlighted={
+                          Boolean(highlightedItemName) && matchesHighlight
+                        }
+                        isDimmed={
+                          Boolean(highlightedItemName) && !matchesHighlight
+                        }
+                      />
+                    )
+                  })}
+                </div>
+              ))}
             </section>
           )}
         </main>

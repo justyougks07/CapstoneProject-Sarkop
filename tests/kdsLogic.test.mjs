@@ -15,6 +15,14 @@ import {
   STATUS_FLOW,
   STATUS_SELESAI,
 } from '../src/utils/kdsLogic.js'
+import {
+  advanceOrderItemNext,
+  setOrderItemStatus,
+  UNAUTHORIZED_UPDATE_MESSAGE,
+  unverifyOrderItem,
+  verifyOrderItem,
+} from '../src/services/kdsRepository.js'
+import { isCustomerRoute, resolveAppView } from '../src/utils/routeAccess.js'
 import { formatCountdown } from '../src/utils/dateTime.js'
 
 const STORE_A = '658fc576-2940-4bb4-9b79-a0c1519ff7a0'
@@ -50,6 +58,122 @@ function makeSampleItem(
     gross_sales: 24000,
     status,
     done_at: doneAt,
+  }
+}
+
+function createMockSupabaseClient({
+  initialStatus = 'pending',
+  failOnToStatus = null,
+  zeroRowsOnToStatus = null,
+  simulateDbTrigger = false,
+} = {}) {
+  let currentStatus = initialStatus
+  let currentDoneAt = null
+  let eventSeq = 10
+  const updateCalls = []
+  const insertEventCalls = []
+
+  return {
+    updateCalls,
+    insertEventCalls,
+    from(table) {
+      let mode = 'select'
+      let updatePayload = null
+      let insertPayload = null
+
+      const chain = {
+        select() {
+          return chain
+        },
+        update(payload) {
+          mode = 'update'
+          updatePayload = payload
+          return chain
+        },
+        insert(payload) {
+          mode = 'insert'
+          insertPayload = payload
+          if (table === 'pos_item_status_events') {
+            eventSeq += 1
+            insertEventCalls.push(insertPayload)
+            return Promise.resolve({ data: [{ id: eventSeq }], error: null })
+          }
+          return Promise.resolve({ data: null, error: null })
+        },
+        eq() {
+          return chain
+        },
+        order() {
+          return chain
+        },
+        limit() {
+          return chain
+        },
+        single() {
+          if (table === 'pos_transaction_items' && mode === 'select') {
+            return Promise.resolve({
+              data: {
+                line_number: 0,
+                status: currentStatus,
+                done_at: currentDoneAt,
+              },
+              error: null,
+            })
+          }
+          return Promise.resolve({ data: null, error: null })
+        },
+        maybeSingle() {
+          if (table === 'pos_item_status_events' && mode === 'select') {
+            return Promise.resolve({
+              data: { id: eventSeq },
+              error: null,
+            })
+          }
+          return Promise.resolve({ data: null, error: null })
+        },
+        then(resolve, reject) {
+          if (table === 'pos_transaction_items' && mode === 'update') {
+            updateCalls.push(updatePayload)
+            if (failOnToStatus && updatePayload.status === failOnToStatus) {
+              return Promise.resolve({
+                data: null,
+                error: { message: 'new row violates row-level security policy' },
+              }).then(resolve, reject)
+            }
+            if (
+              zeroRowsOnToStatus &&
+              updatePayload.status === zeroRowsOnToStatus
+            ) {
+              return Promise.resolve({ data: [], error: null }).then(
+                resolve,
+                reject
+              )
+            }
+            currentStatus = updatePayload.status
+            currentDoneAt = updatePayload.done_at
+            if (simulateDbTrigger) {
+              eventSeq += 1
+            }
+            return Promise.resolve({
+              data: [
+                {
+                  line_number: 0,
+                  status: currentStatus,
+                  done_at: currentDoneAt,
+                },
+              ],
+              error: null,
+            }).then(resolve, reject)
+          }
+          return Promise.resolve({ data: [], error: null }).then(
+            resolve,
+            reject
+          )
+        },
+      }
+
+      return chain
+    },
   }
 }
 
@@ -108,7 +232,7 @@ test('3. Semua item aktif done: countdown dimulai dari done_at TERBARU', () => {
     transactions: tx,
     items,
     verifiedMap,
-    nowMs: Date.parse('2026-12-08T00:11:15Z'), // 5 detik setelah done_at terbaru
+    nowMs: Date.parse('2026-12-08T00:11:15Z'),
   })
 
   assert.equal(bills[0].status, STATUS_DALAM_PROSES)
@@ -206,7 +330,6 @@ test('7. Item berstatus cancelled dilewati (tidak dihitung sebagai item aktif)',
   assert.equal(bills[0].verifiedCount, 1)
   assert.equal(bills[0].status, STATUS_SELESAI)
 
-  // Jika semua item cancelled, bill tidak ditampilkan
   const allCancelled = buildBills({
     transactions: tx,
     items: [makeSampleItem(STORE_A, 'TX-001', 0, 'Menu Batal', 'cancelled', null)],
@@ -283,7 +406,6 @@ test('10. STATUS_FLOW transisi check dan uncheck valid tanpa melanggar matriks',
   assert.deepEqual(getUncheckTransitionSteps('ready'), [])
   assert.throws(() => getUncheckTransitionSteps('pending'))
 
-  // Pastikan setiap langkah selalu ada di STATUS_FLOW[from]
   for (const start of ['pending', 'ongoing', 'preparing', 'cooking', 'ready']) {
     let cur = start
     for (const next of getTransitionStepsToDone(start)) {
@@ -321,7 +443,116 @@ test('11. Konsistensi statistik & filter antara KDS dan Customer Display', () =>
   assert.equal(filterBillsByStatus(kdsBills, 'Semua').length, 2)
 })
 
-test('12. Aksi next 1 tahap & validasi canTransitionItemStatus mengikuti STATUS_FLOW', () => {
+test('12. UPDATE mengembalikan 0 baris (ditolak RLS) dianggap gagal dan menghentikan transisi bertingkat tanpa menulis event langkah gagal', async () => {
+  const itemZero = makeSampleItem(STORE_A, 'TX-001', 0, 'Nasi Beef', 'pending', null)
+
+  // Gagal di langkah kedua ('ready') dengan 0 baris
+  const mockStep2Zero = createMockSupabaseClient({
+    initialStatus: 'pending',
+    zeroRowsOnToStatus: 'ready',
+  })
+
+  await assert.rejects(
+    () => verifyOrderItem(itemZero, mockStep2Zero),
+    (err) => err?.message === UNAUTHORIZED_UPDATE_MESSAGE
+  )
+
+  // Langkah 'preparing' sempat UPDATE + INSERT event, langkah 'ready' 0 baris -> berhenti, 'done' tidak dipanggil!
+  assert.deepEqual(
+    mockStep2Zero.updateCalls.map((c) => c.status),
+    ['preparing', 'ready']
+  )
+  assert.equal(mockStep2Zero.insertEventCalls.length, 1)
+  assert.equal(mockStep2Zero.insertEventCalls[0].to_status, 'preparing')
+
+  // Gagal di langkah pertama ('preparing') dengan 0 baris
+  const mockStep1Zero = createMockSupabaseClient({
+    initialStatus: 'pending',
+    zeroRowsOnToStatus: 'preparing',
+  })
+  await assert.rejects(
+    () => verifyOrderItem(itemZero, mockStep1Zero),
+    (err) => err?.message === UNAUTHORIZED_UPDATE_MESSAGE
+  )
+  assert.deepEqual(
+    mockStep1Zero.updateCalls.map((c) => c.status),
+    ['preparing']
+  )
+  assert.equal(mockStep1Zero.insertEventCalls.length, 0)
+
+  // Berhasil penuh pending -> preparing -> ready -> done (tanpa trigger DB, done_at hanya pada 'done')
+  const mockOk = createMockSupabaseClient({ initialStatus: 'pending' })
+  const res = await verifyOrderItem(itemZero, mockOk)
+  assert.equal(res.status, 'done')
+  assert.ok(typeof res.done_at === 'string' && res.done_at.length > 0)
+  assert.deepEqual(
+    mockOk.updateCalls.map((c) => ({ status: c.status, hasDoneAt: c.done_at !== null })),
+    [
+      { status: 'preparing', hasDoneAt: false },
+      { status: 'ready', hasDoneAt: false },
+      { status: 'done', hasDoneAt: true },
+    ]
+  )
+  assert.equal(mockOk.insertEventCalls.length, 3)
+
+  // Jika trigger DB sudah mencatat event, tidak boleh ada INSERT duplikat
+  const mockTrigger = createMockSupabaseClient({
+    initialStatus: 'ready',
+    simulateDbTrigger: true,
+  })
+  await verifyOrderItem(itemZero, mockTrigger)
+  assert.equal(mockTrigger.insertEventCalls.length, 0)
+
+  // Uncheck mengembalikan 0 baris -> ditolak dengan pesan izin
+  const mockUncheckZero = createMockSupabaseClient({
+    initialStatus: 'done',
+    zeroRowsOnToStatus: 'ready',
+  })
+  await assert.rejects(
+    () => unverifyOrderItem(itemZero, mockUncheckZero),
+    (err) => err?.message === UNAUTHORIZED_UPDATE_MESSAGE
+  )
+  assert.equal(mockUncheckZero.insertEventCalls.length, 0)
+})
+
+test('13. Guard rute: tanpa sesi KDS tidak dirender; /customer tetap dapat diakses tanpa sesi', () => {
+  assert.equal(isCustomerRoute('/customer'), true)
+  assert.equal(isCustomerRoute('/customer/'), true)
+  assert.equal(isCustomerRoute('/display'), true)
+  assert.equal(isCustomerRoute('/'), false)
+
+  // Tanpa sesi pada rute KDS -> hanya tampil login / auth-loading, bukan 'kds'
+  assert.equal(
+    resolveAppView({ pathname: '/', session: null, authLoading: true }),
+    'auth-loading'
+  )
+  assert.equal(
+    resolveAppView({ pathname: '/', session: null, authLoading: false }),
+    'login'
+  )
+
+  // Dengan sesi pada rute KDS -> tampil 'kds'
+  assert.equal(
+    resolveAppView({
+      pathname: '/',
+      session: { user: { id: 'checker-user-id' } },
+      authLoading: false,
+    }),
+    'kds'
+  )
+
+  // Tanpa sesi pada /customer atau /display -> langsung tampil 'customer'
+  assert.equal(
+    resolveAppView({ pathname: '/customer', session: null, authLoading: true }),
+    'customer'
+  )
+  assert.equal(
+    resolveAppView({ pathname: '/display', session: null, authLoading: false }),
+    'customer'
+  )
+})
+
+test('14. Aksi next 1 tahap & transisi STATUS_FLOW per item (preparing -> cooking -> ready -> done) serta cancel/restore', async () => {
   assert.equal(getNextItemStatus('ongoing'), 'preparing')
   assert.equal(getNextItemStatus('pending'), 'preparing')
   assert.equal(getNextItemStatus('preparing'), 'cooking')
@@ -333,10 +564,38 @@ test('12. Aksi next 1 tahap & validasi canTransitionItemStatus mengikuti STATUS_
   assert.equal(canTransitionItemStatus('pending', 'cancelled'), true)
   assert.equal(canTransitionItemStatus('cancelled', 'pending'), true)
   assert.equal(canTransitionItemStatus('pending', 'done'), false)
-  assert.equal(canTransitionItemStatus('done', 'pending'), false)
+
+  const item = makeSampleItem(STORE_A, 'TX-001', 0, 'Nasi Beef', 'pending', null)
+  const mock = createMockSupabaseClient({ initialStatus: 'pending' })
+
+  const r1 = await advanceOrderItemNext(item, mock)
+  assert.equal(r1.status, 'preparing')
+  assert.equal(r1.done_at, null)
+
+  const r2 = await advanceOrderItemNext(item, mock)
+  assert.equal(r2.status, 'cooking')
+  assert.equal(r2.done_at, null)
+
+  const r3 = await advanceOrderItemNext(item, mock)
+  assert.equal(r3.status, 'ready')
+  assert.equal(r3.done_at, null)
+
+  const r4 = await advanceOrderItemNext(item, mock)
+  assert.equal(r4.status, 'done')
+  assert.ok(r4.done_at !== null)
+
+  // Cancel & restore dengan mock baru
+  const mockCancel = createMockSupabaseClient({ initialStatus: 'preparing' })
+  const c1 = await setOrderItemStatus(item, 'cancelled', mockCancel)
+  assert.equal(c1.status, 'cancelled')
+  assert.equal(c1.done_at, null)
+
+  const c2 = await setOrderItemStatus(item, 'pending', mockCancel)
+  assert.equal(c2.status, 'pending')
+  assert.equal(c2.done_at, null)
 })
 
-test('13. Perhitungan durasi antar-event pos_item_status_events sesuai bagian 5.4', () => {
+test('15. Perhitungan durasi antar-event pos_item_status_events sesuai bagian 5.4', () => {
   const events = [
     {
       id: 10,

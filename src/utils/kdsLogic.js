@@ -188,7 +188,7 @@ export function buildBills({
     )
     const netQty = getNetQuantity(rawItem)
 
-    // Item berstatus 'cancelled' dilewati dari item aktif
+    // Item berstatus 'cancelled' dilewati (bukan item aktif)
     if (rawItem.status === 'cancelled') {
       if (netQty > 0) {
         if (!cancelledByBill.has(bKey)) cancelledByBill.set(bKey, [])
@@ -311,10 +311,15 @@ export function buildBills({
       return a.status === STATUS_DALAM_PROSES ? -1 : 1
     }
     if (a.status === STATUS_DALAM_PROSES) {
-      return a.occurredAtMs - b.occurredAtMs
+      if (a.occurredAtMs !== b.occurredAtMs) {
+        return a.occurredAtMs - b.occurredAtMs
+      }
+      return String(a.transactionCode).localeCompare(String(b.transactionCode))
     }
-    return (b.verificationCompletedAtMs ?? b.occurredAtMs) -
+    return (
+      (b.verificationCompletedAtMs ?? b.occurredAtMs) -
       (a.verificationCompletedAtMs ?? a.occurredAtMs)
+    )
   })
 
   return bills

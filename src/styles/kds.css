@@ -410,30 +410,19 @@
   border-color: var(--btn-primary-bg);
 }
 
-/* Responsive Ticket Grid: 1 -> 2 (sm) -> 3 (lg) -> 4 (2xl) */
+/* Auto-Fit FIFO Masonry Columns */
 .expo-grid {
   display: grid;
-  grid-template-columns: 1fr;
-  gap: 16px;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 14px;
   align-items: start;
 }
 
-@media (min-width: 640px) {
-  .expo-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-}
-
-@media (min-width: 1024px) {
-  .expo-grid {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
-}
-
-@media (min-width: 1536px) {
-  .expo-grid {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-  }
+.expo-grid__col {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-width: 0;
 }
 
 /* Empty State */
@@ -510,6 +499,7 @@
 }
 
 .expo-ticket {
+  width: 100%;
   background-color: var(--bg-surface);
   border: 1px solid var(--border-hairline);
   border-radius: 8px;
@@ -699,7 +689,7 @@
 
 .expo-item-row {
   width: 100%;
-  padding: 8px 14px;
+  padding: 6px 14px;
   border: none;
   background-color: transparent;
   color: var(--ink-primary);
@@ -1428,78 +1418,112 @@
   }
 }
 
-
-/* Business Date Selector + Station Routing Pills */
-.expo-date-input {
-  height: 30px;
-  padding: 0 8px;
-  border-radius: 6px;
-  border: 1px solid var(--border-hairline);
-  background-color: var(--bg-surface);
+/* KDS Checker Login Page (design_system_expo_pass_kds.md) */
+.expo-login-shell {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  background-color: var(--bg-canvas);
   color: var(--ink-primary);
-  font-family: var(--font-mono);
-  font-size: 11.5px;
-  font-weight: 600;
 }
 
-.expo-date-input:focus-visible {
+.expo-login-board {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px 16px;
+  background-color: var(--bg-canvas);
+  background-image: radial-gradient(var(--border-hairline) 1px, transparent 1px);
+  background-size: 24px 24px;
+}
+
+.expo-login-card {
+  width: 100%;
+  max-width: 380px;
+  background-color: var(--bg-surface);
+  border: 1px solid var(--border-hairline);
+  border-radius: 8px;
+  box-shadow: var(--card-shadow);
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.expo-login-card__head {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.expo-login-card__title {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--ink-primary);
+}
+
+.expo-login-card__sub {
+  margin: 0;
+  font-size: 12.5px;
+  color: var(--ink-secondary);
+}
+
+.expo-login-form {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.expo-field {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.expo-field__label {
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--ink-secondary);
+}
+
+.expo-field__input {
+  height: 36px;
+  padding: 0 10px;
+  border-radius: 6px;
+  border: 1px solid var(--border-strong);
+  background-color: var(--bg-surface);
+  color: var(--ink-primary);
+  font-family: var(--font-sans);
+  font-size: 13.5px;
+}
+
+.expo-field__input:focus-visible {
   outline: 2px solid var(--ink-primary);
   outline-offset: 1px;
 }
 
-.expo-station-bar {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 6px;
+.expo-login-submit {
+  height: 36px;
+  margin-top: 4px;
+  width: 100%;
 }
 
-.expo-station-pill {
-  height: 26px;
-  padding: 0 10px;
-  border-radius: 999px;
-  border: 1px solid var(--border-hairline);
-  background-color: var(--bg-surface);
-  color: var(--ink-secondary);
-  font-family: var(--font-mono);
-  font-size: 11px;
-  font-weight: 600;
-  text-transform: uppercase;
-  cursor: pointer;
-}
 
-.expo-station-pill:hover {
-  color: var(--ink-primary);
-  border-color: var(--border-strong);
-}
-
-.expo-station-pill--active {
-  background-color: var(--btn-primary-bg);
-  border-color: var(--btn-primary-bg);
-  color: var(--btn-primary-ink);
-}
-
-.expo-quick-dates {
-  margin-top: 10px;
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-}
-
-/* Per-Item Status Stage & Controls */
+/* Per-Item Status Stage & Controls (SARKOP_REALTIME_AGENT_CONTEXT.md Section 5) */
 .expo-item-entry {
   display: flex;
-  align-items: center;
-  gap: 6px;
-  padding-right: 10px;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 2px;
 }
 
 .expo-item-entry .expo-item-row {
-  flex: 1;
-  min-width: 0;
-  padding-right: 6px;
+  width: 100%;
 }
 
 .expo-item-row__meta {
@@ -1539,10 +1563,11 @@
 }
 
 .expo-item-actions {
-  display: inline-flex;
+  display: flex;
   align-items: center;
-  gap: 4px;
-  flex-shrink: 0;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 0 14px 6px 52px;
 }
 
 .expo-mini-btn {

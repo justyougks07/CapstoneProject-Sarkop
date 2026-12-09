@@ -25,8 +25,6 @@ export default function CustomerDisplayPage() {
   const { theme, toggleTheme } = useTheme()
   const {
     businessDate,
-    setBusinessDate,
-    availableDates,
     storeTimeZone,
     nowMs,
     bills,
@@ -35,7 +33,7 @@ export default function CustomerDisplayPage() {
     rlsWarning,
     connectionStatus,
     isConfigured,
-  } = useKdsOrders()
+  } = useKdsOrders({ includeEvents: false })
 
   useEffect(() => {
     const handleKeyDown = (event) => {
@@ -85,16 +83,7 @@ export default function CustomerDisplayPage() {
         </div>
 
         <div className="expo-header__right">
-          <input
-            type="date"
-            className="expo-date-input"
-            aria-label="Tanggal bisnis"
-            value={businessDate || ''}
-            onChange={(e) => {
-              if (e.target.value) setBusinessDate(e.target.value)
-            }}
-          />
-
+          <span className="expo-ticket__ratio">{businessDate}</span>
           <button
             type="button"
             className="expo-tool-btn expo-tool-btn--icon"
@@ -131,21 +120,6 @@ export default function CustomerDisplayPage() {
         {!errorMessage && rlsWarning && (
           <div className="expo-banner expo-banner--warning" role="status">
             {rlsWarning}
-          </div>
-        )}
-
-        {!loading && bills.length === 0 && availableDates.length > 0 && (
-          <div className="expo-quick-dates">
-            {availableDates.slice(0, 5).map((date) => (
-              <button
-                key={date}
-                type="button"
-                className="expo-tool-btn"
-                onClick={() => setBusinessDate(date)}
-              >
-                Muat Data {date}
-              </button>
-            ))}
           </div>
         )}
 
@@ -187,7 +161,9 @@ export default function CustomerDisplayPage() {
                             </span>
                           </div>
                           <div className="expo-ticket__meta-row">
-                            <span>Masuk {formatOrderTime(bill.occurredAt, storeTimeZone)}</span>
+                            <span>
+                              Masuk {formatOrderTime(bill.occurredAt, storeTimeZone)}
+                            </span>
                           </div>
                         </div>
                         <span className="expo-ticket__status-pill expo-ticket__status-pill--process">
@@ -248,7 +224,9 @@ export default function CustomerDisplayPage() {
                             </span>
                           </div>
                           <div className="expo-ticket__meta-row">
-                            <span>Masuk {formatOrderTime(bill.occurredAt, storeTimeZone)}</span>
+                            <span>
+                              Masuk {formatOrderTime(bill.occurredAt, storeTimeZone)}
+                            </span>
                           </div>
                         </div>
                         <span className="expo-ticket__status-pill expo-ticket__status-pill--done">

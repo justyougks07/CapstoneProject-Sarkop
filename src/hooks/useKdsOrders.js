@@ -16,18 +16,19 @@ import {
   advanceOrderItemNext,
   advanceTransactionItemsNext,
   fetchDailyOrders,
-  fetchRecentBusinessDates,
   fetchStoreTimezone,
   isRepositoryConfigured,
+  isSessionExpiredError,
   probeRealtimeReadAccess,
   REPOSITORY_MODE_LABEL,
   setOrderItemStatus,
   subscribeToOrderChanges,
+  UNAUTHORIZED_UPDATE_MESSAGE,
   unverifyOrderItem,
   verifyOrderItem,
 } from '../services/kdsRepository.js'
 
-const configuredStoreId = import.meta.env.VITE_STORE_ID?.trim() || null
+const configuredStoreId = import.meta.env?.VITE_STORE_ID?.trim() || null
 const PENDING_BUFFER_TTL_MS = 15000
 const RENDER_BATCH_MS = 16
 
@@ -46,12 +47,11 @@ function purgeExpiredEntries(bufferMap, now) {
   }
 }
 
-export function useKdsOrders() {
+export function useKdsOrders({ onSessionExpired, includeEvents = true } = {}) {
   const [storeTimeZone, setStoreTimeZone] = useState(DEFAULT_STORE_TIMEZONE)
-  const [businessDate, setBusinessDateState] = useState(() =>
+  const [businessDate, setBusinessDate] = useState(() =>
     getTodayBusinessDate(new Date(), DEFAULT_STORE_TIMEZONE)
   )
-  const [availableDates, setAvailableDates] = useState([])
   const [transactions, setTransactions] = useState([])
   const [items, setItems] = useState([])
   const [events, setEvents] = useState([])
@@ -67,7 +67,7 @@ export function useKdsOrders() {
 
   const storeTimeZoneRef = useRef(storeTimeZone)
   const businessDateRef = useRef(businessDate)
-  const isAutoTodayRef = useRef(true)
+  const onSessionExpiredRef = useRef(onSessionExpired)
   const flushTimerRef = useRef(null)
 
   const stateRef = useRef({
@@ -86,13 +86,9 @@ export function useKdsOrders() {
     businessDateRef.current = businessDate
   }, [businessDate])
 
-  const setBusinessDate = useCallback((nextDate) => {
-    const normalized = normalizeBusinessDate(nextDate)
-    if (!normalized) return
-    const today = getTodayBusinessDate(new Date(), storeTimeZoneRef.current)
-    isAutoTodayRef.current = normalized === today
-    setBusinessDateState(normalized)
-  }, [])
+  useEffect(() => {
+    onSessionExpiredRef.current = onSessionExpired
+  }, [onSessionExpired])
 
   const commitStateImmediate = useCallback(() => {
     if (flushTimerRef.current) {
@@ -203,19 +199,24 @@ export function useKdsOrders() {
       const result = await fetchDailyOrders({
         businessDate: businessDateRef.current,
         storeId: configuredStoreId,
+        includeEvents,
       })
       applySnapshotToState(result)
       setErrorMessage(null)
     } catch (err) {
+      if (isSessionExpiredError(err)) {
+        onSessionExpiredRef.current?.()
+        return
+      }
       setErrorMessage(
         err?.message || 'Gagal memuat data pesanan dari Supabase.'
       )
     } finally {
       setLoading(false)
     }
-  }, [applySnapshotToState])
+  }, [applySnapshotToState, includeEvents])
 
-  // Muat zona waktu cabang & daftar business_date yang tersedia saat mount
+  // Ambil zona waktu dari tabel stores (fallback ke VITE_STORE_TIMEZONE bila tidak terbaca)
   useEffect(() => {
     if (!isRepositoryConfigured) return undefined
     let cancelled = false
@@ -223,17 +224,8 @@ export function useKdsOrders() {
     fetchStoreTimezone(configuredStoreId).then((tz) => {
       if (cancelled || !tz) return
       setStoreTimeZone(tz)
-      if (isAutoTodayRef.current) {
-        const todayInStoreTz = getTodayBusinessDate(new Date(), tz)
-        setBusinessDateState((prev) =>
-          prev === todayInStoreTz ? prev : todayInStoreTz
-        )
-      }
-    })
-
-    fetchRecentBusinessDates(configuredStoreId).then((dates) => {
-      if (cancelled) return
-      setAvailableDates(dates)
+      const todayInStoreTz = getTodayBusinessDate(new Date(), tz)
+      setBusinessDate((prev) => (prev === todayInStoreTz ? prev : todayInStoreTz))
     })
 
     return () => {
@@ -241,7 +233,7 @@ export function useKdsOrders() {
     }
   }, [])
 
-  // Ambil snapshot awal saat mount atau ganti tanggal bisnis
+  // Ambil snapshot awal saat mount atau saat pergantian hari bisnis
   useEffect(() => {
     if (!isRepositoryConfigured) return undefined
     let cancelled = false
@@ -249,6 +241,7 @@ export function useKdsOrders() {
     fetchDailyOrders({
       businessDate,
       storeId: configuredStoreId,
+      includeEvents,
     })
       .then((result) => {
         if (cancelled) return
@@ -257,6 +250,10 @@ export function useKdsOrders() {
       })
       .catch((err) => {
         if (cancelled) return
+        if (isSessionExpiredError(err)) {
+          onSessionExpiredRef.current?.()
+          return
+        }
         setErrorMessage(
           err?.message || 'Gagal memuat data pesanan dari Supabase.'
         )
@@ -270,7 +267,7 @@ export function useKdsOrders() {
     return () => {
       cancelled = true
     }
-  }, [businessDate, applySnapshotToState])
+  }, [businessDate, includeEvents, applySnapshotToState])
 
   // Langganan WebSocket Supabase Realtime (postgres_changes) dengan patch inkremental
   useEffect(() => {
@@ -493,26 +490,33 @@ export function useKdsOrders() {
 
     const unsubscribe = subscribeToOrderChanges({
       storeId: configuredStoreId,
+      includeEvents,
       onTransactionChange: handleTransactionChange,
       onItemChange: handleItemChange,
       onEventChange: handleEventChange,
       onStatusChange: (status) => {
         setConnectionStatus(status)
         if (status === 'ONLINE') {
-          probeRealtimeReadAccess(configuredStoreId).then((probe) => {
-            if (disposed) return
-            if (!probe.ok && probe.message) {
-              setErrorMessage(probe.message)
-              setRlsWarning(null)
-            } else if (
-              probe.warning &&
-              stateRef.current.transactionsMap.size === 0
-            ) {
-              setRlsWarning(probe.warning)
-            } else {
-              setRlsWarning(null)
+          probeRealtimeReadAccess(configuredStoreId, { includeEvents }).then(
+            (probe) => {
+              if (disposed) return
+              if (probe.sessionExpired) {
+                onSessionExpiredRef.current?.()
+                return
+              }
+              if (!probe.ok && probe.message) {
+                setErrorMessage(probe.message)
+                setRlsWarning(null)
+              } else if (
+                probe.warning &&
+                stateRef.current.transactionsMap.size === 0
+              ) {
+                setRlsWarning(probe.warning)
+              } else {
+                setRlsWarning(null)
+              }
             }
-          })
+          )
         }
       },
     })
@@ -525,19 +529,17 @@ export function useKdsOrders() {
       }
       unsubscribe()
     }
-  }, [scheduleFlush])
+  }, [includeEvents, scheduleFlush])
 
   // Ticker 1 detik HANYA untuk memperbarui tampilan countdown (sumber waktu tetap timestamp DB)
-  // sekaligus mendeteksi pergantian tanggal bisnis di tengah malam bila mode otomatis hari ini aktif.
+  // sekaligus mendeteksi pergantian tanggal bisnis di tengah malam.
   useEffect(() => {
     const intervalId = setInterval(() => {
       const current = new Date()
       setNowMs(current.getTime())
 
-      if (isAutoTodayRef.current) {
-        const today = getTodayBusinessDate(current, storeTimeZoneRef.current)
-        setBusinessDateState((prev) => (prev === today ? prev : today))
-      }
+      const today = getTodayBusinessDate(current, storeTimeZoneRef.current)
+      setBusinessDate((prev) => (prev === today ? prev : today))
     }, 1000)
 
     return () => clearInterval(intervalId)
@@ -590,9 +592,12 @@ export function useKdsOrders() {
         commitStateImmediate()
         setNowMs(Date.now())
       } catch (err) {
-        setErrorMessage(
-          err?.message || 'Gagal memperbarui status item pesanan.'
-        )
+        if (isSessionExpiredError(err)) {
+          onSessionExpiredRef.current?.()
+          return
+        }
+        setErrorMessage(err?.message || UNAUTHORIZED_UPDATE_MESSAGE)
+        // Sinkronkan ulang dengan kondisi aktual database jika gagal
         refreshFromServer()
       } finally {
         setPendingItemKeys((prev) => {
@@ -652,7 +657,7 @@ export function useKdsOrders() {
           if (row.line_number == null) continue
           const iKey = getItemKey(
             bill.storeId,
-            bill.transactionCode,
+            bill.transaction_code || bill.transactionCode,
             row.line_number
           )
           const existing = store.itemsMap.get(iKey)
@@ -667,9 +672,11 @@ export function useKdsOrders() {
         commitStateImmediate()
         setNowMs(Date.now())
       } catch (err) {
-        setErrorMessage(
-          err?.message || 'Gagal memajukan status seluruh item transaksi.'
-        )
+        if (isSessionExpiredError(err)) {
+          onSessionExpiredRef.current?.()
+          return
+        }
+        setErrorMessage(err?.message || UNAUTHORIZED_UPDATE_MESSAGE)
         refreshFromServer()
       } finally {
         setPendingBillKeys((prev) => {
@@ -684,8 +691,6 @@ export function useKdsOrders() {
 
   return {
     businessDate,
-    setBusinessDate,
-    availableDates,
     storeTimeZone,
     nowMs,
     bills,

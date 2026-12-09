@@ -140,12 +140,28 @@ function PlusIcon() {
   )
 }
 
+function LogOutIcon() {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.75"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
+      <polyline points="16 17 21 12 16 7" />
+      <line x1="21" y1="12" x2="9" y2="12" />
+    </svg>
+  )
+}
+
 export default function KdsHeader({
   connectionStatus,
   nowMs,
   storeTimeZone,
-  businessDate,
-  onChangeBusinessDate,
   activeFilter,
   onChangeFilter,
   stats,
@@ -159,6 +175,8 @@ export default function KdsHeader({
   onToggleSummary,
   onOpenHistory,
   onAddSimulatedOrder,
+  userEmail,
+  onSignOut,
 }) {
   const isOnline = connectionStatus === 'ONLINE'
   const dotModifier = isOnline
@@ -202,18 +220,6 @@ export default function KdsHeader({
         </div>
 
         <div className="expo-header__right">
-          {onChangeBusinessDate && (
-            <input
-              type="date"
-              className="expo-date-input"
-              aria-label="Tanggal bisnis"
-              value={businessDate || ''}
-              onChange={(e) => {
-                if (e.target.value) onChangeBusinessDate(e.target.value)
-              }}
-            />
-          )}
-
           <button
             type="button"
             className={`expo-tool-btn expo-tool-btn--icon ${
@@ -280,6 +286,18 @@ export default function KdsHeader({
             <PlusIcon />
             <span>Simulasi</span>
           </button>
+
+          {onSignOut && (
+            <button
+              type="button"
+              className="expo-tool-btn"
+              onClick={onSignOut}
+              title={userEmail ? `Keluar (${userEmail})` : 'Keluar'}
+            >
+              <LogOutIcon />
+              <span>Keluar</span>
+            </button>
+          )}
         </div>
       </header>
 

@@ -75,6 +75,7 @@ export default function HistoryDrawer({
           ) : (
             completedBills.map((bill) => {
               const durationSec = getElapsedSeconds(bill, nowMs)
+              const billEvents = eventsByBill.get(bill.billKey) || []
               return (
                 <article key={bill.billKey} className="expo-history-card">
                   <div className="expo-history-card__top">
@@ -83,7 +84,9 @@ export default function HistoryDrawer({
                         #{bill.receiptNumber}
                       </span>
                       <div className="expo-ticket__meta-row">
-                        <span>Masuk {formatOrderTime(bill.occurredAt, storeTimeZone)}</span>
+                        <span>
+                          Masuk {formatOrderTime(bill.occurredAt, storeTimeZone)}
+                        </span>
                         <span aria-hidden="true">·</span>
                         <span>{bill.transactionCode}</span>
                       </div>
@@ -105,32 +108,29 @@ export default function HistoryDrawer({
                     ))}
                   </ul>
 
-                  {(eventsByBill.get(bill.billKey) || []).length > 0 && (
+                  {billEvents.length > 0 && (
                     <div className="expo-history-card__events">
-                      {(eventsByBill.get(bill.billKey) || [])
-                        .slice(0, 5)
-                        .map((ev) => {
-                          const dur = eventDurations.get(String(ev.id))
-                          return (
-                            <div
-                              key={ev.id}
-                              className="expo-history-card__event"
-                            >
-                              <span>
-                                #{Number(ev.line_number) + 1}:{' '}
-                                {ITEM_STATUS_LABELS[ev.from_status] ||
-                                  ev.from_status}{' '}
-                                →{' '}
-                                {ITEM_STATUS_LABELS[ev.to_status] ||
-                                  ev.to_status}
-                              </span>
-                              <span>
-                                {dur != null ? `${dur}d · ` : ''}
-                                {formatOrderTime(ev.changed_at, storeTimeZone)}
-                              </span>
-                            </div>
-                          )
-                        })}
+                      {billEvents.slice(0, 5).map((ev) => {
+                        const dur = eventDurations.get(String(ev.id))
+                        return (
+                          <div
+                            key={ev.id}
+                            className="expo-history-card__event"
+                          >
+                            <span>
+                              #{Number(ev.line_number) + 1}:{' '}
+                              {ITEM_STATUS_LABELS[ev.from_status] ||
+                                ev.from_status}{' '}
+                              →{' '}
+                              {ITEM_STATUS_LABELS[ev.to_status] || ev.to_status}
+                            </span>
+                            <span>
+                              {dur != null ? `${dur}d · ` : ''}
+                              {formatOrderTime(ev.changed_at, storeTimeZone)}
+                            </span>
+                          </div>
+                        )
+                      })}
                     </div>
                   )}
                 </article>

@@ -48,10 +48,6 @@ export default function BillCard({
   const isCompleted = bill.status === STATUS_SELESAI
   const isSimulated = bill.storeId === SIM_STORE_ID
   const shortStore = bill.storeId ? String(bill.storeId).slice(0, 6) : ''
-  const hasNextItems =
-    !isSimulated &&
-    !isCompleted &&
-    bill.items.some((item) => getNextItemStatus(item.status) !== null)
   const elapsedSeconds = getElapsedSeconds(bill, nowMs)
   const slaTier = getSlaTier(elapsedSeconds, isCompleted)
   const paceRatio = isCompleted
@@ -63,6 +59,10 @@ export default function BillCard({
         Math.min(1, bill.remainingSeconds / FINALIZATION_COUNTDOWN_SECONDS)
       )
     : 0
+  const hasNextItems =
+    !isSimulated &&
+    !isCompleted &&
+    bill.items.some((item) => getNextItemStatus(item.status) !== null)
 
   return (
     <article

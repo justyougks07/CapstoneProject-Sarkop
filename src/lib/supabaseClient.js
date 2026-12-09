@@ -1,7 +1,8 @@
 import { createClient } from '@supabase/supabase-js'
+import { isCustomerRoute } from '../utils/routeAccess.js'
 
-const supabaseUrl = import.meta.env.VITE_SUPABASE_URL
-const supabasePublishableKey = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY
+const supabaseUrl = import.meta.env?.VITE_SUPABASE_URL
+const supabasePublishableKey = import.meta.env?.VITE_SUPABASE_PUBLISHABLE_KEY
 
 export function assertSafeFrontendKey(key, envName) {
   if (key && key.startsWith('sb_secret_')) {
@@ -15,11 +16,16 @@ assertSafeFrontendKey(supabasePublishableKey, 'VITE_SUPABASE_PUBLISHABLE_KEY')
 
 export const isSupabaseConfigured = Boolean(supabaseUrl && supabasePublishableKey)
 
+const isCustomerView =
+  typeof window !== 'undefined' && isCustomerRoute(window.location.pathname)
+
 export const supabase = isSupabaseConfigured
   ? createClient(supabaseUrl, supabasePublishableKey, {
       auth: {
-        persistSession: false,
-        autoRefreshToken: false,
+        // Customer Display murni anon tanpa sesi login; KDS menyimpan sesi checker.
+        persistSession: !isCustomerView,
+        autoRefreshToken: !isCustomerView,
+        detectSessionInUrl: false,
       },
       realtime: {
         params: {
