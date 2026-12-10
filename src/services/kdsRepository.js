@@ -425,6 +425,57 @@ export async function verifyOrderItem(item, client = supabase) {
   return applyItemStatusTransition(item, getTransitionStepsToDone, client)
 }
 
+export async function completeOrderItemDirectly(item, client = supabase) {
+  if (!client) {
+    throw new Error('Supabase belum dikonfigurasi.')
+  }
+  if (!item?.store_id || !item?.transaction_code || item?.line_number == null) {
+    throw new Error(
+      'Identitas item tidak lengkap (store_id, transaction_code, line_number).'
+    )
+  }
+
+  const storeId = item.store_id
+  const transactionCode = item.transaction_code
+  const lineNumber = item.line_number
+
+  const { data: currentRow, error: fetchError } = await client
+    .from('pos_transaction_items')
+    .select('line_number, status, done_at')
+    .eq('store_id', storeId)
+    .eq('transaction_code', transactionCode)
+    .eq('line_number', lineNumber)
+    .single()
+
+  if (fetchError) {
+    if (isSessionExpiredError(fetchError)) {
+      throw new SessionExpiredError()
+    }
+    throw new Error(
+      `Gagal membaca status item saat ini: ${fetchError.message}`
+    )
+  }
+
+  const currentStatus = currentRow?.status || 'pending'
+  if (currentStatus === 'done' || currentStatus === 'cancelled') {
+    return {
+      status: currentStatus,
+      done_at: currentRow?.done_at ?? null,
+    }
+  }
+
+  const updatedRows = await completeTargetRowsDirectly(
+    client,
+    storeId,
+    transactionCode,
+    [currentRow]
+  )
+  return {
+    status: updatedRows[0]?.status || 'done',
+    done_at: updatedRows[0]?.done_at ?? null,
+  }
+}
+
 export async function unverifyOrderItem(item, client = supabase) {
   return applyItemStatusTransition(item, getUncheckTransitionSteps, client)
 }
@@ -505,6 +556,134 @@ export async function advanceTransactionItemsNext(
   }
 
   return updated
+}
+
+async function completeTargetRowsDirectly(
+  client,
+  storeId,
+  transactionCode,
+  targets
+) {
+  if (targets.length === 0) return []
+
+  const beforeEventIds = new Map()
+  for (const row of targets) {
+    const evId = await getLastEventId(
+      client,
+      storeId,
+      transactionCode,
+      row.line_number
+    )
+    beforeEventIds.set(Number(row.line_number), evId)
+  }
+
+  const nowIso = new Date().toISOString()
+  const targetLineNumbers = targets.map((t) => t.line_number)
+
+  let updateQuery = client
+    .from('pos_transaction_items')
+    .update({
+      status: 'done',
+      done_at: nowIso,
+    })
+    .eq('store_id', storeId)
+    .eq('transaction_code', transactionCode)
+
+  updateQuery =
+    targetLineNumbers.length === 1
+      ? updateQuery.eq('line_number', targetLineNumbers[0])
+      : updateQuery.in('line_number', targetLineNumbers)
+
+  const { data: updatedRows, error: updateError } = await updateQuery.select(
+    'line_number, status, done_at'
+  )
+
+  if (updateError) {
+    if (isSessionExpiredError(updateError)) {
+      throw new SessionExpiredError()
+    }
+    throw new Error(UNAUTHORIZED_UPDATE_MESSAGE)
+  }
+
+  if (!Array.isArray(updatedRows) || updatedRows.length === 0) {
+    throw new Error(UNAUTHORIZED_UPDATE_MESSAGE)
+  }
+
+  const originByLine = new Map(
+    targets.map((t) => [Number(t.line_number), t.status || 'pending'])
+  )
+
+  for (const row of updatedRows) {
+    if (row.line_number == null) continue
+    const lineNum = Number(row.line_number)
+    const beforeId = beforeEventIds.get(lineNum) ?? null
+    const afterId = await getLastEventId(
+      client,
+      storeId,
+      transactionCode,
+      row.line_number
+    )
+    if (String(afterId) === String(beforeId)) {
+      const { error: insertEventError } = await client
+        .from('pos_item_status_events')
+        .insert({
+          store_id: storeId,
+          transaction_code: transactionCode,
+          line_number: row.line_number,
+          from_status: originByLine.get(lineNum) || 'pending',
+          to_status: 'done',
+          changed_at: nowIso,
+        })
+      if (insertEventError) {
+        if (isSessionExpiredError(insertEventError)) {
+          throw new SessionExpiredError()
+        }
+        throw new Error(UNAUTHORIZED_UPDATE_MESSAGE)
+      }
+    }
+  }
+
+  return updatedRows
+}
+
+/**
+ * Menyelesaikan seluruh item aktif dalam satu transaksi langsung ke status 'done'
+ * dalam satu UPDATE (digunakan saat gesture swipe selesai pada kartu bill).
+ */
+export async function completeTransactionItemsDirectly(
+  storeId,
+  transactionCode,
+  client = supabase
+) {
+  if (!client) {
+    throw new Error('Supabase belum dikonfigurasi.')
+  }
+  if (!storeId || !transactionCode) {
+    throw new Error('Identitas transaksi tidak lengkap.')
+  }
+
+  const { data: rows, error: fetchError } = await client
+    .from('pos_transaction_items')
+    .select('line_number, status, done_at')
+    .eq('store_id', storeId)
+    .eq('transaction_code', transactionCode)
+    .order('line_number', { ascending: true })
+
+  if (fetchError) {
+    if (isSessionExpiredError(fetchError)) {
+      throw new SessionExpiredError()
+    }
+    throw new Error(`Gagal membaca item transaksi: ${fetchError.message}`)
+  }
+
+  const targets = (rows || []).filter(
+    (row) =>
+      row.line_number != null &&
+      row.status !== 'done' &&
+      row.status !== 'cancelled'
+  )
+
+  return completeTargetRowsDirectly(client, storeId, transactionCode, targets)
 }
 
 export function subscribeToOrderChanges({

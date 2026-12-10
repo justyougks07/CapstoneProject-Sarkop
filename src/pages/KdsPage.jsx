@@ -1,4 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import GridLayout, { useContainerWidth, verticalCompactor } from 'react-grid-layout'
+import 'react-grid-layout/css/styles.css'
+import 'react-resizable/css/styles.css'
 import KdsHeader from '../components/KdsHeader.jsx'
 import BillCard from '../components/BillCard.jsx'
 import AllDaySummary from '../components/AllDaySummary.jsx'
@@ -20,6 +23,69 @@ import {
 import { createSimulatedOrder, SIM_STORE_ID } from '../utils/simOrders.js'
 import { playCompletedChime, playNewOrderChime } from '../utils/sound.js'
 
+const RGL_POSITIONS_STORAGE_KEY = 'sarkop.kds.rglPositions'
+const GRID_ROW_HEIGHT = 4
+const GRID_MARGIN = [14, 14]
+const GRID_UNIT_STEP = GRID_ROW_HEIGHT + GRID_MARGIN[1]
+
+function pxToGridH(px) {
+  return Math.max(6, Math.ceil((px + GRID_MARGIN[1]) / GRID_UNIT_STEP))
+}
+
+function estimateBillHeightPx(bill) {
+  const cancelledRows = bill.cancelledItems?.length
+    ? 44 + bill.cancelledItems.length * 26
+    : 0
+  return 132 + bill.items.length * 64 + cancelledRows
+}
+
+function loadSavedGridPositions() {
+  try {
+    const raw = localStorage.getItem(RGL_POSITIONS_STORAGE_KEY)
+    const parsed = raw ? JSON.parse(raw) : null
+    if (
+      parsed &&
+      typeof parsed.cols === 'number' &&
+      parsed.items &&
+      typeof parsed.items === 'object'
+    ) {
+      return parsed
+    }
+    return { cols: 0, items: {} }
+  } catch {
+    return { cols: 0, items: {} }
+  }
+}
+
+function MeasuredBillTile({ billKey, onMeasureHeight, children }) {
+  const innerRef = useRef(null)
+
+  useEffect(() => {
+    const el = innerRef.current
+    if (!el) return undefined
+
+    const report = () => {
+      const height = el.getBoundingClientRect().height
+      if (height > 0) {
+        onMeasureHeight(billKey, height)
+      }
+    }
+
+    report()
+    if (typeof ResizeObserver === 'undefined') return undefined
+
+    const observer = new ResizeObserver(() => report())
+    observer.observe(el)
+    return () => observer.disconnect()
+  }, [billKey, onMeasureHeight])
+
+  return (
+    <div ref={innerRef} className="expo-rgl-card-measure">
+      {children}
+    </div>
+  )
+}
+
 function TicketEmptyIcon() {
   return (
     <svg
@@ -40,13 +106,28 @@ function TicketEmptyIcon() {
 
 export default function KdsPage({ userEmail, onSignOut, onSessionExpired }) {
   const { theme, toggleTheme } = useTheme()
-  const [activeFilter, setActiveFilter] = useState('Semua')
+  const [activeFilter, setActiveFilter] = useState(STATUS_DALAM_PROSES)
   const [summaryOpen, setSummaryOpen] = useState(true)
   const [historyOpen, setHistoryOpen] = useState(false)
   const [soundEnabled, setSoundEnabled] = useState(true)
   const [highlightedItemName, setHighlightedItemName] = useState(null)
-  const [columnCount, setColumnCount] = useState(3)
-  const boardRef = useRef(null)
+  const [savedGridPositions, setSavedGridPositions] = useState(
+    loadSavedGridPositions
+  )
+  const [heightsByKey, setHeightsByKey] = useState({})
+  const [draggedBillKey, setDraggedBillKey] = useState(null)
+
+  const {
+    width: containerWidth,
+    containerRef,
+    mounted: gridMounted,
+  } = useContainerWidth()
+
+  useEffect(() => {
+    return () => {
+      document.body.classList.remove('expo-no-select')
+    }
+  }, [])
 
   // State lokal khusus pesanan simulasi (tetap in-memory, tidak menulis ke Supabase)
   const [simTransactions, setSimTransactions] = useState([])
@@ -70,8 +151,9 @@ export default function KdsPage({ userEmail, onSignOut, onSessionExpired }) {
     isConfigured,
     toggleItemVerification,
     advanceItemNext,
-    setItemStatus,
-    advanceBillNext,
+    completeItem,
+    undoItemCompletion,
+    completeBill,
   } = useKdsOrders({ onSessionExpired })
 
   const handleAddSimulatedOrder = useCallback(() => {
@@ -103,7 +185,10 @@ export default function KdsPage({ userEmail, onSignOut, onSessionExpired }) {
         return a.status === STATUS_DALAM_PROSES ? -1 : 1
       }
       if (a.status === STATUS_DALAM_PROSES) {
-        return a.occurredAtMs - b.occurredAtMs
+        if (a.occurredAtMs !== b.occurredAtMs) {
+          return a.occurredAtMs - b.occurredAtMs
+        }
+        return String(a.transactionCode).localeCompare(String(b.transactionCode))
       }
       return (
         (b.verificationCompletedAtMs ?? b.occurredAtMs) -
@@ -139,6 +224,60 @@ export default function KdsPage({ userEmail, onSignOut, onSessionExpired }) {
       toggleItemVerification(bill, item)
     },
     [toggleItemVerification]
+  )
+
+  const handleCompleteItem = useCallback(
+    (bill, item) => {
+      if (bill.storeId === SIM_STORE_ID) {
+        if (bill.status === STATUS_SELESAI) return
+        setSimVerifiedMap((prev) => {
+          if (prev.has(item.itemKey)) return prev
+          const next = new Map(prev)
+          next.set(item.itemKey, new Date().toISOString())
+          return next
+        })
+        return
+      }
+      completeItem(bill, item)
+    },
+    [completeItem]
+  )
+
+  const handleUndoCompleteItem = useCallback(
+    (bill, item) => {
+      if (bill.storeId === SIM_STORE_ID) {
+        setSimVerifiedMap((prev) => {
+          if (!prev.has(item.itemKey)) return prev
+          const next = new Map(prev)
+          next.delete(item.itemKey)
+          return next
+        })
+        return
+      }
+      undoItemCompletion(bill, item)
+    },
+    [undoItemCompletion]
+  )
+
+  const handleCompleteBill = useCallback(
+    (bill) => {
+      if (bill.storeId === SIM_STORE_ID) {
+        if (bill.status === STATUS_SELESAI) return
+        const nowIso = new Date().toISOString()
+        setSimVerifiedMap((prev) => {
+          const next = new Map(prev)
+          for (const item of bill.items) {
+            if (!item.isVerified) {
+              next.set(item.itemKey, nowIso)
+            }
+          }
+          return next
+        })
+        return
+      }
+      completeBill(bill)
+    },
+    [completeBill]
   )
 
   // Audio feedback saat ada pesanan baru atau bill mencapai Selesai (setelah snapshot awal)
@@ -199,7 +338,7 @@ export default function KdsPage({ userEmail, onSignOut, onSessionExpired }) {
       } else if (key === 'escape') {
         setHighlightedItemName(null)
         setHistoryOpen(false)
-        setActiveFilter('Semua')
+        setActiveFilter(STATUS_DALAM_PROSES)
       }
     }
 
@@ -212,46 +351,104 @@ export default function KdsPage({ userEmail, onSignOut, onSessionExpired }) {
     [bills, activeFilter]
   )
 
-  useEffect(() => {
-    const el = boardRef.current
-    if (!el || typeof ResizeObserver === 'undefined') return undefined
+  const columnCount = useMemo(() => {
+    const usable = Math.max(0, containerWidth || 0)
+    return Math.max(1, Math.min(4, Math.floor((usable + 14) / (260 + 14))))
+  }, [containerWidth])
 
-    const updateCols = (width) => {
-      const usable = Math.max(0, width - 32)
-      const next = Math.max(1, Math.min(4, Math.floor((usable + 14) / (260 + 14))))
-      setColumnCount((prev) => (prev === next ? prev : next))
-    }
-
-    const observer = new ResizeObserver((entries) => {
-      for (const entry of entries) {
-        updateCols(entry.contentRect.width)
+  const handleMeasureHeight = useCallback((billKey, pxHeight) => {
+    setHeightsByKey((prev) => {
+      const prevPx = prev[billKey]
+      if (prevPx != null && pxToGridH(prevPx) === pxToGridH(pxHeight)) {
+        return prev
       }
+      return { ...prev, [billKey]: pxHeight }
     })
-    observer.observe(el)
-    return () => observer.disconnect()
   }, [])
 
-  // Distribusi kartu kiri-ke-kanan berurutan (paling lama di depan) ke kolom terpendek agar tidak ada celah vertikal
-  const billColumns = useMemo(() => {
-    const cols = Array.from({ length: columnCount }, () => [])
-    const colHeights = new Array(columnCount).fill(0)
+  // Susun layout grid dengan react-grid-layout + verticalCompactor (tanpa celah kosong)
+  const gridLayout = useMemo(() => {
+    const colBottoms = new Array(columnCount).fill(0)
+    const canReuseSaved = savedGridPositions.cols === columnCount
+    const rawItems = []
+    const unplaced = []
 
     for (const bill of visibleBills) {
+      const h = pxToGridH(
+        heightsByKey[bill.billKey] ?? estimateBillHeightPx(bill)
+      )
+      const saved = canReuseSaved ? savedGridPositions.items[bill.billKey] : null
+
+      if (saved && typeof saved.x === 'number' && typeof saved.y === 'number') {
+        const clampedX = Math.max(0, Math.min(columnCount - 1, saved.x))
+        const clampedY = Math.max(0, saved.y)
+        colBottoms[clampedX] = Math.max(colBottoms[clampedX], clampedY + h)
+        rawItems.push({
+          i: bill.billKey,
+          x: clampedX,
+          y: clampedY,
+          w: 1,
+          h,
+        })
+      } else {
+        unplaced.push({ bill, h })
+      }
+    }
+
+    for (const { bill, h } of unplaced) {
       let bestCol = 0
       for (let c = 1; c < columnCount; c++) {
-        if (colHeights[c] < colHeights[bestCol]) {
+        if (colBottoms[c] < colBottoms[bestCol]) {
           bestCol = c
         }
       }
-      cols[bestCol].push(bill)
-      const cancelledRows = bill.cancelledItems?.length
-        ? 36 + bill.cancelledItems.length * 26
-        : 0
-      colHeights[bestCol] += 130 + bill.items.length * 64 + cancelledRows
+      rawItems.push({
+        i: bill.billKey,
+        x: bestCol,
+        y: colBottoms[bestCol],
+        w: 1,
+        h,
+      })
+      colBottoms[bestCol] += h
     }
 
-    return cols
-  }, [visibleBills, columnCount])
+    return verticalCompactor.compact(rawItems, columnCount)
+  }, [visibleBills, columnCount, heightsByKey, savedGridPositions])
+
+  const handleRglDragStart = useCallback((_layout, oldItem, newItem) => {
+    const activeKey = newItem?.i || oldItem?.i || null
+    setDraggedBillKey(activeKey)
+    window.getSelection?.()?.removeAllRanges?.()
+    document.body.classList.add('expo-no-select')
+  }, [])
+
+  const handleRglDragStop = useCallback(
+    (finalLayout) => {
+      setDraggedBillKey(null)
+      document.body.classList.remove('expo-no-select')
+      const nextItems = {}
+      for (const item of finalLayout) {
+        nextItems[item.i] = { x: item.x, y: item.y }
+      }
+      setSavedGridPositions((prev) => {
+        const baseItems = prev.cols === columnCount ? prev.items : {}
+        const nextSaved = {
+          cols: columnCount,
+          items: { ...baseItems, ...nextItems },
+        }
+        try {
+          localStorage.setItem(
+            RGL_POSITIONS_STORAGE_KEY,
+            JSON.stringify(nextSaved)
+          )
+        } catch {
+          // Abaikan kegagalan storage kuota
+        }
+        return nextSaved
+      })
+    },
+    [columnCount]
+  )
 
   const completedBills = useMemo(
     () => bills.filter((bill) => bill.status === STATUS_SELESAI),
@@ -310,7 +507,6 @@ export default function KdsPage({ userEmail, onSignOut, onSessionExpired }) {
 
       <div className="expo-workspace">
         <main
-          ref={boardRef}
           className="expo-board"
           aria-label="Papan tiket pesanan dapur"
         >
@@ -339,7 +535,7 @@ export default function KdsPage({ userEmail, onSignOut, onSessionExpired }) {
           {highlightedItemName && (
             <div className="expo-highlight-bar" role="status">
               <span className="expo-highlight-bar__text">
-                Menyorot tiket dengan menu:{' '}
+                Highlight:{' '}
                 <strong>{highlightedItemName}</strong>
               </span>
               <button
@@ -352,41 +548,57 @@ export default function KdsPage({ userEmail, onSignOut, onSessionExpired }) {
             </div>
           )}
 
-          {loading ? (
-            <div className="expo-empty">
-              <div className="expo-empty__icon">
-                <TicketEmptyIcon />
+          <div ref={containerRef} className="expo-rgl-wrap">
+            {loading ? (
+              <div className="expo-empty">
+                <div className="expo-empty__icon">
+                  <TicketEmptyIcon />
+                </div>
+                <p className="expo-empty__title">Memuat antrean pesanan</p>
+                <p className="expo-empty__desc">TANGGAL BISNIS {businessDate}</p>
               </div>
-              <p className="expo-empty__title">Memuat antrean pesanan</p>
-              <p className="expo-empty__desc">TANGGAL BISNIS {businessDate}</p>
-            </div>
-          ) : visibleBills.length === 0 ? (
-            <div className="expo-empty">
-              <div className="expo-empty__icon">
-                <TicketEmptyIcon />
+            ) : visibleBills.length === 0 ? (
+              <div className="expo-empty">
+                <div className="expo-empty__icon">
+                  <TicketEmptyIcon />
+                </div>
+                <p className="expo-empty__title">
+                  {bills.length === 0
+                    ? 'Belum ada pesanan masuk'
+                    : `Tidak ada bill dengan status "${activeFilter}"`}
+                </p>
+                <p className="expo-empty__desc">
+                  {bills.length === 0
+                    ? `TANGGAL BISNIS ${businessDate} · KLIK + SIMULASI ATAU TEKAN N`
+                    : `TANGGAL BISNIS ${businessDate}`}
+                </p>
               </div>
-              <p className="expo-empty__title">
-                {bills.length === 0
-                  ? 'Belum ada pesanan masuk'
-                  : `Tidak ada bill dengan status "${activeFilter}"`}
-              </p>
-              <p className="expo-empty__desc">
-                {bills.length === 0
-                  ? `TANGGAL BISNIS ${businessDate} · KLIK + SIMULASI ATAU TEKAN N`
-                  : `TANGGAL BISNIS ${businessDate}`}
-              </p>
-            </div>
-          ) : (
-            <section
-              className="expo-grid"
-              style={{
-                gridTemplateColumns: `repeat(${columnCount}, minmax(0, 1fr))`,
-              }}
-              aria-label="Daftar bill pesanan"
-            >
-              {billColumns.map((colBills, colIdx) => (
-                <div key={colIdx} className="expo-grid__col">
-                  {colBills.map((bill) => {
+            ) : (
+              gridMounted && (
+                <GridLayout
+                  className="expo-rgl-layout"
+                  width={containerWidth}
+                  layout={gridLayout}
+                  gridConfig={{
+                    cols: columnCount,
+                    rowHeight: GRID_ROW_HEIGHT,
+                    margin: GRID_MARGIN,
+                    containerPadding: [0, 0],
+                  }}
+                  dragConfig={{
+                    enabled: true,
+                    handle: '.expo-drag-handle',
+                    bounded: false,
+                    threshold: 3,
+                    allowMobileScroll: true,
+                    enableUserSelectHack: false,
+                  }}
+                  resizeConfig={{ enabled: false }}
+                  compactor={verticalCompactor}
+                  onDragStart={handleRglDragStart}
+                  onDragStop={handleRglDragStop}
+                >
+                  {visibleBills.map((bill) => {
                     const matchesHighlight = highlightedItemName
                       ? bill.items.some(
                           (item) => item.item_name === highlightedItemName
@@ -394,38 +606,50 @@ export default function KdsPage({ userEmail, onSignOut, onSessionExpired }) {
                       : false
 
                     return (
-                      <BillCard
-                        key={bill.billKey}
-                        bill={bill}
-                        nowMs={nowMs}
-                        storeTimeZone={storeTimeZone}
-                        showStoreTag={
-                          uniqueStoreCount > 1 && bill.storeId !== SIM_STORE_ID
-                        }
-                        pendingItemKeys={pendingItemKeys}
-                        isBillPending={pendingBillKeys.has(bill.billKey)}
-                        onToggleItem={handleToggleItem}
-                        onAdvanceItemNext={advanceItemNext}
-                        onSetItemStatus={setItemStatus}
-                        onAdvanceBillNext={advanceBillNext}
-                        isHighlighted={
-                          Boolean(highlightedItemName) && matchesHighlight
-                        }
-                        isDimmed={
-                          Boolean(highlightedItemName) && !matchesHighlight
-                        }
-                      />
+                      <div key={bill.billKey} className="expo-rgl-item">
+                        <MeasuredBillTile
+                          billKey={bill.billKey}
+                          onMeasureHeight={handleMeasureHeight}
+                        >
+                          <BillCard
+                            bill={bill}
+                            nowMs={nowMs}
+                            storeTimeZone={storeTimeZone}
+                            showStoreTag={
+                              uniqueStoreCount > 1 &&
+                              bill.storeId !== SIM_STORE_ID
+                            }
+                            pendingItemKeys={pendingItemKeys}
+                            isBillPending={pendingBillKeys.has(bill.billKey)}
+                            onToggleItem={handleToggleItem}
+                            onAdvanceItemNext={advanceItemNext}
+                            onCompleteItem={handleCompleteItem}
+                            onUndoCompleteItem={handleUndoCompleteItem}
+                            onCompleteBill={handleCompleteBill}
+                            showReorderHandle
+                            isDragged={draggedBillKey === bill.billKey}
+                            highlightedItemName={highlightedItemName}
+                            isHighlighted={
+                              Boolean(highlightedItemName) && matchesHighlight
+                            }
+                            isDimmed={
+                              Boolean(highlightedItemName) && !matchesHighlight
+                            }
+                          />
+                        </MeasuredBillTile>
+                      </div>
                     )
                   })}
-                </div>
-              ))}
-            </section>
-          )}
+                </GridLayout>
+              )
+            )}
+          </div>
         </main>
 
         <AllDaySummary
           bills={bills}
           isOpen={summaryOpen}
+          storeTimeZone={storeTimeZone}
           highlightedItemName={highlightedItemName}
           onSelectItem={handleToggleHighlight}
         />

@@ -66,7 +66,7 @@ export default function KdsLoginPage({ noticeMessage = null, onClearNotice }) {
       <header className="expo-header">
         <div className="expo-header__left">
           <div className="expo-brand">
-            <h1 className="expo-brand__title">SARKOP · EXPO PASS</h1>
+            <h1 className="expo-brand__title">SARKOP · KITCHEN</h1>
           </div>
         </div>
         <div className="expo-header__right">

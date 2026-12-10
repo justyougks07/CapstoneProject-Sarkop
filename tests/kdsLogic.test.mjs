@@ -2,6 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {
   buildBills,
+  buildSmartQueueItems,
   canTransitionItemStatus,
   computeBillStats,
   computeEventDurations,
@@ -17,6 +18,8 @@ import {
 } from '../src/utils/kdsLogic.js'
 import {
   advanceOrderItemNext,
+  completeOrderItemDirectly,
+  completeTransactionItemsDirectly,
   setOrderItemStatus,
   UNAUTHORIZED_UPDATE_MESSAGE,
   unverifyOrderItem,
@@ -630,4 +633,261 @@ test('15. Perhitungan durasi antar-event pos_item_status_events sesuai bagian 5.
   assert.equal(durations.get('10'), undefined)
   assert.equal(durations.get('15'), 90)
   assert.equal(durations.get('22'), 45)
+})
+
+function createDirectCompleteMockClient({
+  rows,
+  zeroRowsOnUpdate = false,
+  simulateDbTrigger = false,
+}) {
+  const eventSeqByLine = new Map(rows.map((r) => [r.line_number, 50]))
+  const updateCalls = []
+  const insertEventCalls = []
+
+  return {
+    updateCalls,
+    insertEventCalls,
+    from(table) {
+      let mode = 'select'
+      let updatePayload = null
+      let inLines = null
+      let eqLineNumber = null
+
+      const chain = {
+        select() {
+          return chain
+        },
+        update(payload) {
+          mode = 'update'
+          updatePayload = payload
+          return chain
+        },
+        insert(payload) {
+          if (table === 'pos_item_status_events') {
+            const lineNum = payload.line_number
+            const nextId = (eventSeqByLine.get(lineNum) ?? 50) + 1
+            eventSeqByLine.set(lineNum, nextId)
+            insertEventCalls.push(payload)
+            return Promise.resolve({ data: [{ id: nextId }], error: null })
+          }
+          return Promise.resolve({ data: null, error: null })
+        },
+        eq(col, val) {
+          if (col === 'line_number') {
+            eqLineNumber = val
+          }
+          return chain
+        },
+        in(_col, values) {
+          inLines = values
+          return chain
+        },
+        order() {
+          return chain
+        },
+        limit() {
+          return chain
+        },
+        maybeSingle() {
+          if (table === 'pos_item_status_events') {
+            const id = eventSeqByLine.get(eqLineNumber) ?? null
+            return Promise.resolve({ data: id != null ? { id } : null, error: null })
+          }
+          return Promise.resolve({ data: null, error: null })
+        },
+        then(resolve, reject) {
+          if (table === 'pos_transaction_items' && mode === 'select') {
+            return Promise.resolve({ data: rows, error: null }).then(resolve, reject)
+          }
+          if (table === 'pos_transaction_items' && mode === 'update') {
+            updateCalls.push({ payload: updatePayload, inLines })
+            if (zeroRowsOnUpdate) {
+              return Promise.resolve({ data: [], error: null }).then(resolve, reject)
+            }
+            if (simulateDbTrigger) {
+              for (const lineNum of inLines || []) {
+                eventSeqByLine.set(lineNum, (eventSeqByLine.get(lineNum) ?? 50) + 1)
+              }
+            }
+            const updated = rows
+              .filter((r) => inLines?.includes(r.line_number))
+              .map((r) => ({
+                line_number: r.line_number,
+                status: updatePayload.status,
+                done_at: updatePayload.done_at,
+              }))
+            return Promise.resolve({ data: updated, error: null }).then(resolve, reject)
+          }
+          return Promise.resolve({ data: [], error: null }).then(resolve, reject)
+        },
+      }
+      return chain
+    },
+  }
+}
+
+test('16. completeTransactionItemsDirectly lompat langsung ke done dalam satu UPDATE tanpa tahap perantara', async () => {
+  const sampleRows = [
+    { line_number: 0, status: 'pending', done_at: null },
+    { line_number: 1, status: 'cooking', done_at: null },
+    { line_number: 2, status: 'cancelled', done_at: null },
+    { line_number: 3, status: 'done', done_at: '2026-12-08T00:09:00Z' },
+  ]
+
+  // Tanpa trigger DB: hanya 1 UPDATE pada line [0, 1], status langsung 'done'
+  const mockDirect = createDirectCompleteMockClient({ rows: sampleRows })
+  const updated = await completeTransactionItemsDirectly(STORE_A, 'TX-SWIPE', mockDirect)
+  assert.equal(mockDirect.updateCalls.length, 1)
+  assert.deepEqual(mockDirect.updateCalls[0].inLines, [0, 1])
+  assert.equal(mockDirect.updateCalls[0].payload.status, 'done')
+  assert.ok(typeof mockDirect.updateCalls[0].payload.done_at === 'string')
+  assert.deepEqual(
+    updated.map((r) => ({ line: r.line_number, status: r.status })),
+    [
+      { line: 0, status: 'done' },
+      { line: 1, status: 'done' },
+    ]
+  )
+  assert.deepEqual(
+    mockDirect.insertEventCalls.map((e) => ({
+      line: e.line_number,
+      from: e.from_status,
+      to: e.to_status,
+    })),
+    [
+      { line: 0, from: 'pending', to: 'done' },
+      { line: 1, from: 'cooking', to: 'done' },
+    ]
+  )
+
+  // Jika DB trigger sudah mencatat event, tidak boleh ada INSERT duplikat
+  const mockTrigger = createDirectCompleteMockClient({
+    rows: sampleRows,
+    simulateDbTrigger: true,
+  })
+  await completeTransactionItemsDirectly(STORE_A, 'TX-SWIPE', mockTrigger)
+  assert.equal(mockTrigger.updateCalls.length, 1)
+  assert.equal(mockTrigger.insertEventCalls.length, 0)
+
+  // Jika UPDATE ditolak RLS (0 baris), lempar UNAUTHORIZED_UPDATE_MESSAGE tanpa menulis event
+  const mockRlsZero = createDirectCompleteMockClient({
+    rows: sampleRows,
+    zeroRowsOnUpdate: true,
+  })
+  await assert.rejects(
+    () => completeTransactionItemsDirectly(STORE_A, 'TX-SWIPE', mockRlsZero),
+    (err) => err?.message === UNAUTHORIZED_UPDATE_MESSAGE
+  )
+  assert.equal(mockRlsZero.updateCalls.length, 1)
+  assert.equal(mockRlsZero.insertEventCalls.length, 0)
+})
+
+test('17. completeOrderItemDirectly lompat langsung ke done untuk satu item tanpa tahap perantara', async () => {
+  const itemZero = makeSampleItem(STORE_A, 'TX-ITEM-SWIPE', 0, 'Rice Bowl', 'pending', null)
+
+  const mockOk = createMockSupabaseClient({ initialStatus: 'pending' })
+  const res = await completeOrderItemDirectly(itemZero, mockOk)
+  assert.equal(res.status, 'done')
+  assert.ok(typeof res.done_at === 'string' && res.done_at.length > 0)
+  assert.deepEqual(
+    mockOk.updateCalls.map((c) => ({ status: c.status, hasDoneAt: c.done_at !== null })),
+    [{ status: 'done', hasDoneAt: true }]
+  )
+  assert.equal(mockOk.insertEventCalls.length, 1)
+  assert.equal(mockOk.insertEventCalls[0].from_status, 'pending')
+  assert.equal(mockOk.insertEventCalls[0].to_status, 'done')
+
+  const mockZero = createMockSupabaseClient({
+    initialStatus: 'preparing',
+    zeroRowsOnToStatus: 'done',
+  })
+  await assert.rejects(
+    () => completeOrderItemDirectly(itemZero, mockZero),
+    (err) => err?.message === UNAUTHORIZED_UPDATE_MESSAGE
+  )
+  assert.equal(mockZero.updateCalls.length, 1)
+  assert.equal(mockZero.insertEventCalls.length, 0)
+})
+
+test('18. buildSmartQueueItems mengurutkan item aktif berdasarkan occurred_at lalu line_number', () => {
+  const txLate = {
+    ...makeSampleTx(STORE_A, 'TX-LATE', 202),
+    occurred_at: '2026-12-08T00:15:00Z',
+  }
+  const txEarly = {
+    ...makeSampleTx(STORE_A, 'TX-EARLY', 201),
+    occurred_at: '2026-12-08T00:10:00Z',
+  }
+  const txDone = {
+    ...makeSampleTx(STORE_A, 'TX-DONE', 200),
+    occurred_at: '2026-12-08T00:05:00Z',
+  }
+
+  const items = [
+    makeSampleItem(STORE_A, 'TX-LATE', 0, 'Late Line 0', 'pending', null),
+    makeSampleItem(STORE_A, 'TX-EARLY', 2, 'Early Line 2', 'preparing', null),
+    makeSampleItem(STORE_A, 'TX-EARLY', 0, 'Early Line 0', 'pending', null),
+    makeSampleItem(STORE_A, 'TX-EARLY', 1, 'Early Line 1 Done', 'done', '2026-12-08T00:11:00Z'),
+    makeSampleItem(STORE_A, 'TX-DONE', 0, 'Sudah Selesai', 'done', '2026-12-08T00:06:00Z'),
+  ]
+
+  const bills = buildBills({
+    transactions: [txLate, txEarly, txDone],
+    items,
+    verifiedMap: deriveVerifiedMap(items),
+    nowMs: Date.parse('2026-12-08T00:16:00Z'),
+  })
+
+  const queue = buildSmartQueueItems(bills)
+  assert.deepEqual(
+    queue.map((q) => ({ name: q.name, line: q.lineNumber })),
+    [
+      { name: 'Early Line 0', line: 0 },
+      { name: 'Early Line 2', line: 2 },
+      { name: 'Late Line 0', line: 0 },
+    ]
+  )
+})
+
+test('19. Batal selesaikan satu item pada bill Selesai mengembalikan bill ke Dalam Proses dan mengaktifkan antrian/rekap', async () => {
+  const tx = [makeSampleTx(STORE_A, 'TX-UNDO', 301)]
+  const itemsDone = [
+    makeSampleItem(STORE_A, 'TX-UNDO', 0, 'Nasi Goreng', 'done', '2026-12-08T00:10:00Z'),
+    makeSampleItem(STORE_A, 'TX-UNDO', 1, 'Teh Tawar', 'done', '2026-12-08T00:10:00Z'),
+  ]
+  const nowMs = Date.parse('2026-12-08T00:11:00Z') // > 30 detik setelah done_at
+
+  const billsBefore = buildBills({
+    transactions: tx,
+    items: itemsDone,
+    verifiedMap: deriveVerifiedMap(itemsDone),
+    nowMs,
+  })
+  assert.equal(billsBefore[0].status, STATUS_SELESAI)
+  assert.deepEqual(computeBillStats(billsBefore), { total: 1, dalamProses: 0, selesai: 1 })
+  assert.equal(buildSmartQueueItems(billsBefore).length, 0)
+
+  // Geser kiri satu item -> unverifyOrderItem (done -> ready, done_at = null)
+  const mockUndo = createMockSupabaseClient({ initialStatus: 'done' })
+  const undone = await unverifyOrderItem(itemsDone[0], mockUndo)
+  assert.equal(undone.status, 'ready')
+  assert.equal(undone.done_at, null)
+
+  const itemsAfter = [
+    { ...itemsDone[0], status: undone.status, done_at: undone.done_at },
+    itemsDone[1],
+  ]
+  const billsAfter = buildBills({
+    transactions: tx,
+    items: itemsAfter,
+    verifiedMap: deriveVerifiedMap(itemsAfter),
+    nowMs,
+  })
+  assert.equal(billsAfter[0].status, STATUS_DALAM_PROSES)
+  assert.equal(billsAfter[0].verifiedCount, 1)
+  assert.deepEqual(computeBillStats(billsAfter), { total: 1, dalamProses: 1, selesai: 0 })
+  assert.deepEqual(
+    buildSmartQueueItems(billsAfter).map((q) => q.name),
+    ['Nasi Goreng']
+  )
 })

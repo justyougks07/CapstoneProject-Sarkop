@@ -359,3 +359,49 @@ export function filterBillsByStatus(bills, filter) {
   }
   return bills
 }
+
+/**
+ * Menyusun antrian pintar untuk panel Rekap Produksi:
+ * mengurutkan item aktif yang belum selesai berdasarkan occurred_at (terlama dulu) lalu line_number.
+ */
+export function buildSmartQueueItems(bills) {
+  const queue = []
+
+  for (const bill of bills) {
+    if (bill.status !== STATUS_DALAM_PROSES) continue
+
+    for (const item of bill.items) {
+      if (item.isVerified) continue
+      const lineNumber = item.line_number != null ? Number(item.line_number) : 0
+
+      queue.push({
+        itemKey: item.itemKey,
+        billKey: bill.billKey,
+        receiptNumber: bill.receiptNumber,
+        transactionCode: bill.transactionCode,
+        occurredAt: bill.occurredAt,
+        occurredAtMs: bill.occurredAtMs ?? 0,
+        lineNumber,
+        name: item.item_name || 'Item',
+        qty: item.netQuantity,
+        status: item.status || 'pending',
+      })
+    }
+  }
+
+  queue.sort((a, b) => {
+    if (a.occurredAtMs !== b.occurredAtMs) {
+      return a.occurredAtMs - b.occurredAtMs
+    }
+    if (a.lineNumber !== b.lineNumber) {
+      return a.lineNumber - b.lineNumber
+    }
+    const txCmp = String(a.transactionCode).localeCompare(
+      String(b.transactionCode)
+    )
+    if (txCmp !== 0) return txCmp
+    return String(a.billKey).localeCompare(String(b.billKey))
+  })
+
+  return queue
+}

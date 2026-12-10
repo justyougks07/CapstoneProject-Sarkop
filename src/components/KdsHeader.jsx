@@ -201,7 +201,7 @@ export default function KdsHeader({
               role="status"
               aria-label={connectionTitle}
             />
-            <h1 className="expo-brand__title">SARKOP · EXPO PASS</h1>
+            <h1 className="expo-brand__title">SARKOP · KITCHEN</h1>
           </div>
 
           <span className="expo-clock" aria-label="Jam dapur">

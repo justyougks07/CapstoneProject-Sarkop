@@ -15,6 +15,8 @@ import {
 import {
   advanceOrderItemNext,
   advanceTransactionItemsNext,
+  completeOrderItemDirectly,
+  completeTransactionItemsDirectly,
   fetchDailyOrders,
   fetchStoreTimezone,
   isRepositoryConfigured,
@@ -623,6 +625,17 @@ export function useKdsOrders({ onSessionExpired, includeEvents = true } = {}) {
     [runItemMutation]
   )
 
+  const completeItem = useCallback(
+    (bill, item) => runItemMutation(bill, item, completeOrderItemDirectly),
+    [runItemMutation]
+  )
+
+  const undoItemCompletion = useCallback(
+    (bill, item) =>
+      runItemMutation(bill, item, unverifyOrderItem, { allowWhenDone: true }),
+    [runItemMutation]
+  )
+
   const setItemStatus = useCallback(
     (bill, item, toStatus) =>
       runItemMutation(
@@ -634,8 +647,8 @@ export function useKdsOrders({ onSessionExpired, includeEvents = true } = {}) {
     [runItemMutation]
   )
 
-  const advanceBillNext = useCallback(
-    async (bill) => {
+  const runBillMutation = useCallback(
+    async (bill, mutatorFn) => {
       if (!isRepositoryConfigured) return
       if (bill.status === STATUS_SELESAI) return
       if (pendingBillKeys.has(bill.billKey)) return
@@ -648,16 +661,13 @@ export function useKdsOrders({ onSessionExpired, includeEvents = true } = {}) {
       setErrorMessage(null)
 
       try {
-        const updatedRows = await advanceTransactionItemsNext(
-          bill.storeId,
-          bill.transactionCode
-        )
+        const updatedRows = await mutatorFn(bill.storeId, bill.transactionCode)
         const store = stateRef.current
         for (const row of updatedRows) {
           if (row.line_number == null) continue
           const iKey = getItemKey(
             bill.storeId,
-            bill.transaction_code || bill.transactionCode,
+            bill.transactionCode,
             row.line_number
           )
           const existing = store.itemsMap.get(iKey)
@@ -689,6 +699,16 @@ export function useKdsOrders({ onSessionExpired, includeEvents = true } = {}) {
     [pendingBillKeys, commitStateImmediate, refreshFromServer]
   )
 
+  const advanceBillNext = useCallback(
+    (bill) => runBillMutation(bill, advanceTransactionItemsNext),
+    [runBillMutation]
+  )
+
+  const completeBill = useCallback(
+    (bill) => runBillMutation(bill, completeTransactionItemsDirectly),
+    [runBillMutation]
+  )
+
   return {
     businessDate,
     storeTimeZone,
@@ -708,7 +728,10 @@ export function useKdsOrders({ onSessionExpired, includeEvents = true } = {}) {
     repositoryModeLabel: REPOSITORY_MODE_LABEL,
     toggleItemVerification,
     advanceItemNext,
+    completeItem,
+    undoItemCompletion,
     setItemStatus,
     advanceBillNext,
+    completeBill,
   }
 }
