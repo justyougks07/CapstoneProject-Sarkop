@@ -6,6 +6,7 @@ import {
   formatQuantity,
 } from '../utils/kdsLogic.js'
 import { formatOrderTime } from '../utils/dateTime.js'
+import { useEtaEstimates } from '../hooks/useEtaEstimates.js'
 
 export default function CustomerDisplayPage() {
   const {
@@ -16,6 +17,7 @@ export default function CustomerDisplayPage() {
     connectionStatus,
     isConfigured,
   } = useKdsOrders()
+  const etaEstimates = useEtaEstimates(bills)
 
   const inProcessBills = useMemo(
     () => bills.filter((bill) => bill.status === STATUS_DALAM_PROSES),
@@ -116,6 +118,16 @@ export default function CustomerDisplayPage() {
                           </li>
                         ))}
                       </ul>
+                      {etaEstimates.get(bill.billKey) && (
+                        <p className="customer-card__eta">
+                          Estimasi sekitar{' '}
+                          {etaEstimates.get(bill.billKey).rangeMin}-
+                          {etaEstimates.get(bill.billKey).rangeMax} menit sejak dipesan
+                          {etaEstimates.get(bill.billKey).isSynthetic && (
+                            <span> (simulasi)</span>
+                          )}
+                        </p>
+                      )}
                     </article>
                   ))}
                 </div>

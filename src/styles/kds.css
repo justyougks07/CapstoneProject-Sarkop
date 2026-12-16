@@ -620,6 +620,13 @@
   font-size: 0.95rem;
 }
 
+.customer-card__eta {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: 0.82rem;
+  font-weight: 600;
+}
+
 /* Responsive */
 @media (max-width: 960px) {
   .kds-grid,
