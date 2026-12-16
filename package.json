@@ -12,7 +12,9 @@
   "dependencies": {
     "@supabase/supabase-js": "^2.120.0",
     "react": "^19.3.1",
-    "react-dom": "^19.3.1"
+    "react-dom": "^19.3.1",
+    "react-grid-layout": "^2.4.0",
+    "react-resizable": "^4.0.2"
   },
   "devDependencies": {
     "@babel/core": "^7.29.13",
