@@ -14,19 +14,23 @@ export default function StatusFilters({ activeFilter, onChangeFilter, stats }) {
   }
 
   return (
-    <div className="kds-filters" role="group" aria-label="Filter status pesanan">
+    <div
+      className="expo-segmented"
+      role="group"
+      aria-label="Filter status pesanan"
+    >
       {FILTER_OPTIONS.map((option) => {
         const isActive = activeFilter === option.key
         return (
           <button
             key={option.key}
             type="button"
-            className={`kds-filter-btn ${isActive ? 'kds-filter-btn--active' : ''}`}
+            className={`expo-seg-btn ${isActive ? 'expo-seg-btn--active' : ''}`}
             aria-pressed={isActive}
             onClick={() => onChangeFilter(option.key)}
           >
             <span>{option.label}</span>
-            <span className="kds-filter-btn__count">{getCount(option.key)}</span>
+            <span className="expo-seg-btn__count">{getCount(option.key)}</span>
           </button>
         )
       })}
