@@ -1,0 +1,13 @@
+# Versi yang dipakai dan diuji saat pengembangan (Python 3.13)
+pandas==3.1.2
+numpy==2.5.5
+scikit-learn==1.10.0
+joblib==1.6.0
+PyYAML==6.0.5
+fastapi==0.168.1
+uvicorn==0.57.0
+pydantic==2.14.4
+faiss-cpu==1.16.1
+httpx==0.29.0
+python-dotenv==1.2.4
+pytest==9.2.0

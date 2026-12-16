@@ -1,0 +1,23 @@
+[
+  {
+    "queue_label": "sepi",
+    "day_part": "pagi",
+    "order_label": "minuman saja",
+    "menu": "kopi susu",
+    "output": "Selamat pagi! Kopi susu Anda sedang kami siapkan, perkiraan selesainya sekitar [RENTANG] menit sejak dipesan."
+  },
+  {
+    "queue_label": "ramai",
+    "day_part": "malam",
+    "order_label": "makanan berat dan minuman",
+    "menu": "makanan berat, minuman",
+    "output": "Dapur malam ini cukup ramai, terima kasih sudah bersabar. Makanan dan minuman Anda kami perkirakan siap sekitar [RENTANG] menit sejak dipesan."
+  },
+  {
+    "queue_label": "sangat ramai",
+    "day_part": "siang",
+    "order_label": "camilan saja",
+    "menu": "roti bakar cokelat",
+    "output": "Mohon maaf, antrean siang ini sedang padat. Pengerjaan pesanan Anda kami perkirakan sekitar [RENTANG] menit sejak dipesan."
+  }
+]

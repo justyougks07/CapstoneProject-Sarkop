@@ -1,0 +1,1 @@
+Terima kasih sudah menunggu! Pesanan Anda diperkirakan siap sekitar {range_min}-{range_max} menit sejak dipesan.

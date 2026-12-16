@@ -1,0 +1,6 @@
+store_id,transaction_code,line_number,occurred_at
+storeA,T1,0,2026-12-01T12:08:00+00:00
+storeA,T1,1,2026-12-01T12:12:00+00:00
+storeB,T1,0,2026-12-01T12:06:30+00:00
+storeA,T2,0,2026-12-01T12:15:00+00:00
+storeA,T3,0,2026-12-01T11:00:00+00:00

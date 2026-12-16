@@ -1,0 +1,84 @@
+# Konfigurasi modul estimasi waktu pesanan (ml-service)
+# Semua angka aturan label sintetis ada di sini, BUKAN di dalam kode.
+
+paths:
+  items_csv: data/raw/items_all.csv
+  menu_csv: data/raw/menu_macro_category.csv
+  processed_bills: data/processed/bills.csv
+  models_dir: models
+  reports_dir: reports
+
+timezone:
+  # Offset ditentukan dari data (bandingkan occurred_at UTC dengan business_hour).
+  # Jalankan `python -m estimator.preprocess` -> hasil deteksi dicetak dan disimpan di
+  # data/processed/store_offsets.json. Bila store baru tidak terdeteksi, pakai default.
+  default_offset_hours: 8      # Asia/Makassar (WITA)
+  min_match_ratio: 0.95        # offset diterima jika cocok >= 95% baris store tsb.
+
+macro_categories:            # urutan kanonik nama macro_category dari file menu
+  - Minuman
+  - Makanan Berat (Nasi)
+  - Makanan Berat (Mie)
+  - Snack & Roti Bakar
+  - Topping & Tambahan
+  - Lainnya
+unknown_macro: Lainnya
+
+features:
+  queue_windows_minutes: [10, 15]
+  # Jam sibuk dihitung dari data TRAIN saja: jam lokal yang jumlah bill-nya
+  # >= kuantil berikut dari distribusi jumlah bill per jam.
+  busy_hour_quantile: 0.75
+  # Batas atas (winsorize) fitur kuantitas, dihitung dari kuantil data train.
+  quantity_cap_quantile: 0.999
+
+label:
+  # Sumber label: "synthetic" (default, aturan di bawah) atau "kds_export"
+  # (label asli dari done_at / pesanan_selesai.occurred_at hasil ekspor KDS).
+  source: synthetic
+  kds_export_csv: data/raw/kds_verified_items.csv
+  min_minutes: 2
+  max_minutes: 60
+  synthetic:
+    intercept_minutes: 2
+    # waktu dasar kategori terberat dalam bill (menit)
+    base_minutes_by_macro:
+      Makanan Berat (Nasi): 8
+      Makanan Berat (Mie): 7
+      Snack & Roti Bakar: 5
+      Minuman: 3
+      Topping & Tambahan: 1
+      Lainnya: 1
+    per_extra_quantity_minutes: 0.75
+    per_queue_bill_minutes: 0.5
+    queue_window_minutes: 15
+    noise_std_minutes: 1.5
+    random_seed: 42
+
+split:                        # kronologis berdasarkan waktu pesanan bill
+  train_fraction: 0.70
+  validation_fraction: 0.15   # sisanya = test (periode terakhir)
+
+interval:
+  lower_quantile: 0.10        # kuantil residual validasi untuk "sekitar X-Y menit"
+  upper_quantile: 0.90
+
+customer_message:             # pesan Gemini untuk customer
+  cache_ttl_seconds: 21600    # pesan yang sama dipakai ulang selama 6 jam (refresh, dua layar)
+  cache_max_entries: 500      # yang paling lama tidak dipakai dibuang lebih dulu
+  failure_ttl_seconds: 60     # setelah gagal, pesanan yang sama tidak memanggil Gemini lagi selama ini
+  max_concurrent_requests: 2
+  rate_limit_cooldown_seconds: 60   # setelah HTTP 429, semua pesan memakai template selama ini
+  # Batas keras seluruh pembuatan pesan (antre + timeout + retry). Harus di bawah 4 detik,
+  # karena frontend menyerah di 5 detik.
+  max_total_seconds: 3.5
+
+chatbot:
+  min_intent_confidence: 0.4  # di bawah ini chatbot minta pesan ditulis ulang (dipilih dari cross-validation)
+  min_domain_overlap: 0.2     # bagian kata penting yang harus dikenal di domain Sarkop
+  min_similarity: 0.3         # batas kemiripan untuk embedding lokal
+  top_k: 5                    # jumlah dokumen yang dikirim ke Gemini
+  max_answer_seconds: 6
+  cache_ttl_seconds: 3600
+  cache_max_entries: 300
+  owner_forward_per_minute: 5 # batas keluhan yang diteruskan ke pemilik per menit

@@ -1,0 +1,1607 @@
+[
+ {
+  "name": "nasi goreng ayam suwir",
+  "category": "Lainnya",
+  "popular": true
+ },
+ {
+  "name": "rokuba susu",
+  "category": "Lainnya",
+  "popular": true
+ },
+ {
+  "name": "tahu tempe",
+  "category": "Lainnya",
+  "popular": true
+ },
+ {
+  "name": "teh tawar/manis",
+  "category": "Lainnya",
+  "popular": true
+ },
+ {
+  "name": "Creamy Chicken Carbonara",
+  "category": "Makanan Berat (Mie)",
+  "popular": true
+ },
+ {
+  "name": "Indomie Goreng Hype Rasa Ayam Geprek",
+  "category": "Makanan Berat (Mie)",
+  "popular": false
+ },
+ {
+  "name": "Indomie Goreng Hype Rasa Ayam Geprek - Single",
+  "category": "Makanan Berat (Mie)",
+  "popular": false
+ },
+ {
+  "name": "Indomie Goreng Jumbo Rasa Ayam Panggang",
+  "category": "Makanan Berat (Mie)",
+  "popular": false
+ },
+ {
+  "name": "Indomie Goreng Jumbo Rendang",
+  "category": "Makanan Berat (Mie)",
+  "popular": false
+ },
+ {
+  "name": "Indomie Goreng Jumbo Special",
+  "category": "Makanan Berat (Mie)",
+  "popular": true
+ },
+ {
+  "name": "Indomie Goreng Mi Goreng Aceh",
+  "category": "Makanan Berat (Mie)",
+  "popular": false
+ },
+ {
+  "name": "Indomie Goreng Mi Goreng Aceh - Double",
+  "category": "Makanan Berat (Mie)",
+  "popular": false
+ },
+ {
+  "name": "Indomie Goreng Mi Goreng Aceh - Single",
+  "category": "Makanan Berat (Mie)",
+  "popular": false
+ },
+ {
+  "name": "Indomie Goreng Pedas",
+  "category": "Makanan Berat (Mie)",
+  "popular": false
+ },
+ {
+  "name": "Indomie Goreng Pedas - Double",
+  "category": "Makanan Berat (Mie)",
+  "popular": false
+ },
+ {
+  "name": "Indomie Goreng Pedas - Single",
+  "category": "Makanan Berat (Mie)",
+  "popular": false
+ },
+ {
+  "name": "Indomie Goreng Pedas Kriuk 8x",
+  "category": "Makanan Berat (Mie)",
+  "popular": false
+ },
+ {
+  "name": "Indomie Goreng Pedas Kriuk 8x - Double",
+  "category": "Makanan Berat (Mie)",
+  "popular": false
+ },
+ {
+  "name": "Indomie Goreng Pedas Kriuk 8x - Single",
+  "category": "Makanan Berat (Mie)",
+  "popular": false
+ },
+ {
+  "name": "Indomie Goreng Rasa Cabe Ijo",
+  "category": "Makanan Berat (Mie)",
+  "popular": false
+ },
+ {
+  "name": "Indomie Goreng Rasa Cabe Ijo - Double",
+  "category": "Makanan Berat (Mie)",
+  "popular": false
+ },
+ {
+  "name": "Indomie Goreng Rasa Cabe Ijo - Single",
+  "category": "Makanan Berat (Mie)",
+  "popular": false
+ },
+ {
+  "name": "Indomie Goreng Rasa Cakalang",
+  "category": "Makanan Berat (Mie)",
+  "popular": false
+ },
+ {
+  "name": "Indomie Goreng Rasa Cakalang - Double",
+  "category": "Makanan Berat (Mie)",
+  "popular": false
+ },
+ {
+  "name": "Indomie Goreng Rasa Iga Penyet",
+  "category": "Makanan Berat (Mie)",
+  "popular": false
+ },
+ {
+  "name": "Indomie Goreng Rasa Rendang",
+  "category": "Makanan Berat (Mie)",
+  "popular": false
+ },
+ {
+  "name": "Indomie Goreng Rasa Rendang - Double",
+  "category": "Makanan Berat (Mie)",
+  "popular": false
+ },
+ {
+  "name": "Indomie Goreng Rasa Rendang - Single",
+  "category": "Makanan Berat (Mie)",
+  "popular": false
+ },
+ {
+  "name": "Indomie Goreng Rasa Sambal Rica-Rica",
+  "category": "Makanan Berat (Mie)",
+  "popular": false
+ },
+ {
+  "name": "Indomie Goreng Spesial (Original)",
+  "category": "Makanan Berat (Mie)",
+  "popular": true
+ },
+ {
+  "name": "Indomie Goreng Spesial (Original) - Double",
+  "category": "Makanan Berat (Mie)",
+  "popular": true
+ },
+ {
+  "name": "Indomie Goreng Spesial (Original) - Single",
+  "category": "Makanan Berat (Mie)",
+  "popular": true
+ },
+ {
+  "name": "Indomie Hype Abis Mie Nyemek ala Banglahdese rasa Kari - Double",
+  "category": "Makanan Berat (Mie)",
+  "popular": false
+ },
+ {
+  "name": "Indomie Hype Abis Mie Nyemek ala Banglahdese rasa Kari - Single",
+  "category": "Makanan Berat (Mie)",
+  "popular": false
+ },
+ {
+  "name": "Indomie Keriting Goreng Spesial",
+  "category": "Makanan Berat (Mie)",
+  "popular": false
+ },
+ {
+  "name": "Indomie Kuah Hype Rasa Seblak Hot Jeletot",
+  "category": "Makanan Berat (Mie)",
+  "popular": false
+ },
+ {
+  "name": "Indomie Kuah Hype Rasa Seblak Hot Jeletot - Single",
+  "category": "Makanan Berat (Mie)",
+  "popular": false
+ },
+ {
+  "name": "Indomie Kuah Rasa Ayam Bawang",
+  "category": "Makanan Berat (Mie)",
+  "popular": true
+ },
+ {
+  "name": "Indomie Kuah Rasa Ayam Bawang - Double",
+  "category": "Makanan Berat (Mie)",
+  "popular": false
+ },
+ {
+  "name": "Indomie Kuah Rasa Ayam Bawang - Single",
+  "category": "Makanan Berat (Mie)",
+  "popular": false
+ },
+ {
+  "name": "Indomie Kuah Rasa Ayam Spesial",
+  "category": "Makanan Berat (Mie)",
+  "popular": false
+ },
+ {
+  "name": "Indomie Kuah Rasa Cakalang",
+  "category": "Makanan Berat (Mie)",
+  "popular": false
+ },
+ {
+  "name": "Indomie Kuah Rasa Cakalang - Single",
+  "category": "Makanan Berat (Mie)",
+  "popular": false
+ },
+ {
+  "name": "Indomie Kuah Rasa Coto Makassar",
+  "category": "Makanan Berat (Mie)",
+  "popular": false
+ },
+ {
+  "name": "Indomie Kuah Rasa Empal Gentong",
+  "category": "Makanan Berat (Mie)",
+  "popular": false
+ },
+ {
+  "name": "Indomie Kuah Rasa Kaldu Ayam",
+  "category": "Makanan Berat (Mie)",
+  "popular": false
+ },
+ {
+  "name": "Indomie Kuah Rasa Kaldu Ayam - Single",
+  "category": "Makanan Berat (Mie)",
+  "popular": false
+ },
+ {
+  "name": "Indomie Kuah Rasa Kaldu Udang",
+  "category": "Makanan Berat (Mie)",
+  "popular": false
+ },
+ {
+  "name": "Indomie Kuah Rasa Kari Ayam",
+  "category": "Makanan Berat (Mie)",
+  "popular": false
+ },
+ {
+  "name": "Indomie Kuah Rasa Kari Ayam - Double",
+  "category": "Makanan Berat (Mie)",
+  "popular": false
+ },
+ {
+  "name": "Indomie Kuah Rasa Kari Ayam - Single",
+  "category": "Makanan Berat (Mie)",
+  "popular": false
+ },
+ {
+  "name": "Indomie Kuah Rasa Mi Celor",
+  "category": "Makanan Berat (Mie)",
+  "popular": false
+ },
+ {
+  "name": "Indomie Kuah Rasa Mi Kocok Bandung",
+  "category": "Makanan Berat (Mie)",
+  "popular": false
+ },
+ {
+  "name": "Indomie Kuah Rasa Rawon Pedas Mercon",
+  "category": "Makanan Berat (Mie)",
+  "popular": false
+ },
+ {
+  "name": "Indomie Kuah Rasa Soto Banjar",
+  "category": "Makanan Berat (Mie)",
+  "popular": false
+ },
+ {
+  "name": "Indomie Kuah Rasa Soto Banjar - Single",
+  "category": "Makanan Berat (Mie)",
+  "popular": false
+ },
+ {
+  "name": "Indomie Kuah Rasa Soto Banjar Limau Kulit",
+  "category": "Makanan Berat (Mie)",
+  "popular": false
+ },
+ {
+  "name": "Indomie Kuah Rasa Soto Koya Nagih - Single",
+  "category": "Makanan Berat (Mie)",
+  "popular": false
+ },
+ {
+  "name": "Indomie Kuah Rasa Soto Lamongan",
+  "category": "Makanan Berat (Mie)",
+  "popular": false
+ },
+ {
+  "name": "Indomie Kuah Rasa Soto Lamongan - Single",
+  "category": "Makanan Berat (Mie)",
+  "popular": false
+ },
+ {
+  "name": "Indomie Kuah Rasa Soto Medan",
+  "category": "Makanan Berat (Mie)",
+  "popular": false
+ },
+ {
+  "name": "Indomie Kuah Rasa Soto Mie",
+  "category": "Makanan Berat (Mie)",
+  "popular": false
+ },
+ {
+  "name": "Indomie Kuah Rasa Soto Mie - Double",
+  "category": "Makanan Berat (Mie)",
+  "popular": false
+ },
+ {
+  "name": "Indomie Kuah Rasa Soto Mie - Single",
+  "category": "Makanan Berat (Mie)",
+  "popular": false
+ },
+ {
+  "name": "Indomie Kuah Rasa Soto Spesial",
+  "category": "Makanan Berat (Mie)",
+  "popular": false
+ },
+ {
+  "name": "Indomie Kuah Rasa Soto Spesial - Double",
+  "category": "Makanan Berat (Mie)",
+  "popular": false
+ },
+ {
+  "name": "Indomie Kuah Rasa Soto Spesial - Single",
+  "category": "Makanan Berat (Mie)",
+  "popular": false
+ },
+ {
+  "name": "Indomie Kuah Tori Kara Ramen",
+  "category": "Makanan Berat (Mie)",
+  "popular": false
+ },
+ {
+  "name": "Indomie Kuah Tori Miso Ramen",
+  "category": "Makanan Berat (Mie)",
+  "popular": false
+ },
+ {
+  "name": "Mie Carbonara",
+  "category": "Makanan Berat (Mie)",
+  "popular": true
+ },
+ {
+  "name": "Mie Doug-Doug",
+  "category": "Makanan Berat (Mie)",
+  "popular": true
+ },
+ {
+  "name": "Mie Gaga Goreng Original Indonesia",
+  "category": "Makanan Berat (Mie)",
+  "popular": false
+ },
+ {
+  "name": "Mie Sedaap Kuah Kari Ayam",
+  "category": "Makanan Berat (Mie)",
+  "popular": false
+ },
+ {
+  "name": "Mie Sedaap Selection Singapore Spicy Laksa (Kuah)",
+  "category": "Makanan Berat (Mie)",
+  "popular": false
+ },
+ {
+  "name": "Mie Sedaap Tasty Ayam Geprek",
+  "category": "Makanan Berat (Mie)",
+  "popular": false
+ },
+ {
+  "name": "Mie Sedaap Tasty Bakmi Ayam",
+  "category": "Makanan Berat (Mie)",
+  "popular": false
+ },
+ {
+  "name": "Mie Sedaap Tasty Beef Yakiniku",
+  "category": "Makanan Berat (Mie)",
+  "popular": false
+ },
+ {
+  "name": "Ramen Kara Sarkop",
+  "category": "Makanan Berat (Mie)",
+  "popular": false
+ },
+ {
+  "name": "Ramen Miso Sarkop",
+  "category": "Makanan Berat (Mie)",
+  "popular": false
+ },
+ {
+  "name": "(XL) Nasi Creamy Shortplate",
+  "category": "Makanan Berat (Nasi)",
+  "popular": false
+ },
+ {
+  "name": "Nasi Ayam Bawang",
+  "category": "Makanan Berat (Nasi)",
+  "popular": false
+ },
+ {
+  "name": "Nasi Ayam Bawang Pedas",
+  "category": "Makanan Berat (Nasi)",
+  "popular": false
+ },
+ {
+  "name": "Nasi Ayam Smokey Palu",
+  "category": "Makanan Berat (Nasi)",
+  "popular": true
+ },
+ {
+  "name": "Nasi Ayam Suwir + Telur",
+  "category": "Makanan Berat (Nasi)",
+  "popular": false
+ },
+ {
+  "name": "Nasi Ayam Terijaki",
+  "category": "Makanan Berat (Nasi)",
+  "popular": false
+ },
+ {
+  "name": "Nasi Beef Shortplate",
+  "category": "Makanan Berat (Nasi)",
+  "popular": true
+ },
+ {
+  "name": "Nasi Beef Shortplate - Normal",
+  "category": "Makanan Berat (Nasi)",
+  "popular": true
+ },
+ {
+  "name": "Nasi Beef Shortplate - XL",
+  "category": "Makanan Berat (Nasi)",
+  "popular": false
+ },
+ {
+  "name": "Nasi Beef Terijaki",
+  "category": "Makanan Berat (Nasi)",
+  "popular": false
+ },
+ {
+  "name": "Nasi Creamy Beef Shortplate",
+  "category": "Makanan Berat (Nasi)",
+  "popular": true
+ },
+ {
+  "name": "Nasi Goreng Ayam Suwir + Telur",
+  "category": "Makanan Berat (Nasi)",
+  "popular": false
+ },
+ {
+  "name": "Nasi Goreng Beef Shortplate",
+  "category": "Makanan Berat (Nasi)",
+  "popular": false
+ },
+ {
+  "name": "Nasi Goreng Rempah Beef Shortplate",
+  "category": "Makanan Berat (Nasi)",
+  "popular": false
+ },
+ {
+  "name": "Nasi Goreng Rempah Sosis + Nugget",
+  "category": "Makanan Berat (Nasi)",
+  "popular": false
+ },
+ {
+  "name": "Nasi Goreng Rempah Telur",
+  "category": "Makanan Berat (Nasi)",
+  "popular": true
+ },
+ {
+  "name": "Nasi Goreng Rempah Telur + Ayam Suwir",
+  "category": "Makanan Berat (Nasi)",
+  "popular": false
+ },
+ {
+  "name": "Nasi Kolonial Djoko",
+  "category": "Makanan Berat (Nasi)",
+  "popular": false
+ },
+ {
+  "name": "Nasi Kolonial Omlet-Mi",
+  "category": "Makanan Berat (Nasi)",
+  "popular": false
+ },
+ {
+  "name": "Nasi Kolonial Sosis + Nugget",
+  "category": "Makanan Berat (Nasi)",
+  "popular": false
+ },
+ {
+  "name": "Nasi Kolonial Telur",
+  "category": "Makanan Berat (Nasi)",
+  "popular": false
+ },
+ {
+  "name": "Nasi Kolonial Telur + Ayam Suwir",
+  "category": "Makanan Berat (Nasi)",
+  "popular": false
+ },
+ {
+  "name": "Nasi Kolonial Telur + Kornet",
+  "category": "Makanan Berat (Nasi)",
+  "popular": false
+ },
+ {
+  "name": "Nasi Omlet-Mi",
+  "category": "Makanan Berat (Nasi)",
+  "popular": false
+ },
+ {
+  "name": "Nasi Sarjana Telur Crispy",
+  "category": "Makanan Berat (Nasi)",
+  "popular": false
+ },
+ {
+  "name": "Nasi Shortplate Palu",
+  "category": "Makanan Berat (Nasi)",
+  "popular": false
+ },
+ {
+  "name": "Nasi Sosis Nugget",
+  "category": "Makanan Berat (Nasi)",
+  "popular": false
+ },
+ {
+  "name": "Nasi Spesial Sarkop",
+  "category": "Makanan Berat (Nasi)",
+  "popular": true
+ },
+ {
+  "name": "Nasi Telur Ahjong",
+  "category": "Makanan Berat (Nasi)",
+  "popular": true
+ },
+ {
+  "name": "Nasi Telur Ahjong - Double",
+  "category": "Makanan Berat (Nasi)",
+  "popular": false
+ },
+ {
+  "name": "Nasi Telur Ahjong - Single",
+  "category": "Makanan Berat (Nasi)",
+  "popular": false
+ },
+ {
+  "name": "Nasi Telur Ahjong - Triple",
+  "category": "Makanan Berat (Nasi)",
+  "popular": false
+ },
+ {
+  "name": "Nasi Telur Aje",
+  "category": "Makanan Berat (Nasi)",
+  "popular": false
+ },
+ {
+  "name": "Nasi Telur Kornet",
+  "category": "Makanan Berat (Nasi)",
+  "popular": false
+ },
+ {
+  "name": "Nasi Telur Krispi Sarkop",
+  "category": "Makanan Berat (Nasi)",
+  "popular": false
+ },
+ {
+  "name": "Nasi kolonial nugget + kornet",
+  "category": "Makanan Berat (Nasi)",
+  "popular": false
+ },
+ {
+  "name": "Nasi special sarkop",
+  "category": "Makanan Berat (Nasi)",
+  "popular": true
+ },
+ {
+  "name": "ABC Kopi Susu",
+  "category": "Minuman",
+  "popular": false
+ },
+ {
+  "name": "Adem Sari (Panas Dalam)",
+  "category": "Minuman",
+  "popular": false
+ },
+ {
+  "name": "Ademsari",
+  "category": "Minuman",
+  "popular": false
+ },
+ {
+  "name": "Air mineral",
+  "category": "Minuman",
+  "popular": true
+ },
+ {
+  "name": "Beng-Beng Coklat",
+  "category": "Minuman",
+  "popular": false
+ },
+ {
+  "name": "Berry Sensation (Dilmah Exceptional)",
+  "category": "Minuman",
+  "popular": false
+ },
+ {
+  "name": "Black Apple - Kopi Apel",
+  "category": "Minuman",
+  "popular": false
+ },
+ {
+  "name": "Black Lemon - Kopi Lemon",
+  "category": "Minuman",
+  "popular": false
+ },
+ {
+  "name": "Blackcurrant",
+  "category": "Minuman",
+  "popular": false
+ },
+ {
+  "name": "Blackcurrant (Ahmad Tea)",
+  "category": "Minuman",
+  "popular": false
+ },
+ {
+  "name": "Blackcurrant (Dilmah)",
+  "category": "Minuman",
+  "popular": false
+ },
+ {
+  "name": "Cadbury Chocolate Drink",
+  "category": "Minuman",
+  "popular": false
+ },
+ {
+  "name": "Camomile & Lemongrass",
+  "category": "Minuman",
+  "popular": false
+ },
+ {
+  "name": "Camomile & Lemongrass (Ahmad Tea)",
+  "category": "Minuman",
+  "popular": false
+ },
+ {
+  "name": "Camomile Honey - Vanilla",
+  "category": "Minuman",
+  "popular": false
+ },
+ {
+  "name": "Camomile, Honey & Vanilla (Ahmad Tea)",
+  "category": "Minuman",
+  "popular": false
+ },
+ {
+  "name": "Cappucino Good Day",
+  "category": "Minuman",
+  "popular": false
+ },
+ {
+  "name": "Ceylon Green Tea (Dilmah Exceptional)",
+  "category": "Minuman",
+  "popular": false
+ },
+ {
+  "name": "Chamomile Infusion (Sir Thomas J. Lipton)",
+  "category": "Minuman",
+  "popular": false
+ },
+ {
+  "name": "Chocolatos",
+  "category": "Minuman",
+  "popular": false
+ },
+ {
+  "name": "Chocolatos (Cokelat)",
+  "category": "Minuman",
+  "popular": false
+ },
+ {
+  "name": "Coksu",
+  "category": "Minuman",
+  "popular": false
+ },
+ {
+  "name": "Cosu Sarkop",
+  "category": "Minuman",
+  "popular": true
+ },
+ {
+  "name": "Dancow (Cokelat)",
+  "category": "Minuman",
+  "popular": false
+ },
+ {
+  "name": "Dancow (Putih)",
+  "category": "Minuman",
+  "popular": false
+ },
+ {
+  "name": "Darjeeling Tea (Twinnings)",
+  "category": "Minuman",
+  "popular": false
+ },
+ {
+  "name": "Decaffeinated Black Tea (Sir Thomas J. Lipton)",
+  "category": "Minuman",
+  "popular": false
+ },
+ {
+  "name": "Delfi Hot Cocoa",
+  "category": "Minuman",
+  "popular": false
+ },
+ {
+  "name": "Detox (Ahmad Tea)",
+  "category": "Minuman",
+  "popular": false
+ },
+ {
+  "name": "Earl Grey (Ahmad Tea)",
+  "category": "Minuman",
+  "popular": false
+ },
+ {
+  "name": "Earl Grey (Dilmah)",
+  "category": "Minuman",
+  "popular": false
+ },
+ {
+  "name": "Earl Grey Tea",
+  "category": "Minuman",
+  "popular": false
+ },
+ {
+  "name": "Earl Grey Tea (Twinnings)",
+  "category": "Minuman",
+  "popular": false
+ },
+ {
+  "name": "Earl Grey Tea with Vanilla",
+  "category": "Minuman",
+  "popular": false
+ },
+ {
+  "name": "Earl Grey Tea with Vanilla (Dilmah)",
+  "category": "Minuman",
+  "popular": false
+ },
+ {
+  "name": "Elegant Earl Grey (Dilmah Exceptional)",
+  "category": "Minuman",
+  "popular": false
+ },
+ {
+  "name": "English Breakfast (Ahmad Tea)",
+  "category": "Minuman",
+  "popular": false
+ },
+ {
+  "name": "English Breakfast (Sir Thomas J. Lipton)",
+  "category": "Minuman",
+  "popular": false
+ },
+ {
+  "name": "English Breakfast Tea",
+  "category": "Minuman",
+  "popular": false
+ },
+ {
+  "name": "English Breakfast Tea (Twinnings)",
+  "category": "Minuman",
+  "popular": false
+ },
+ {
+  "name": "Evening Tea Decaffeinated (Ahmad Tea)",
+  "category": "Minuman",
+  "popular": false
+ },
+ {
+  "name": "Extra Joss",
+  "category": "Minuman",
+  "popular": false
+ },
+ {
+  "name": "Extra Joss Susu",
+  "category": "Minuman",
+  "popular": false
+ },
+ {
+  "name": "Extra Joss Susu (JOSU)",
+  "category": "Minuman",
+  "popular": false
+ },
+ {
+  "name": "Forrest Berries (Sir Thomas J. Lipton)",
+  "category": "Minuman",
+  "popular": false
+ },
+ {
+  "name": "Four Red Fruits",
+  "category": "Minuman",
+  "popular": false
+ },
+ {
+  "name": "Fragrant Jasmine Green Tea (Dilmah Exceptional)",
+  "category": "Minuman",
+  "popular": false
+ },
+ {
+  "name": "Ginger & Honey (Dilmah)",
+  "category": "Minuman",
+  "popular": false
+ },
+ {
+  "name": "Good Day (Cappuccino)",
+  "category": "Minuman",
+  "popular": false
+ },
+ {
+  "name": "Good Day (Coolin)",
+  "category": "Minuman",
+  "popular": false
+ },
+ {
+  "name": "Green Tea (Sir Thomas J. Lipton)",
+  "category": "Minuman",
+  "popular": false
+ },
+ {
+  "name": "Green Tea Sencha (Sir Thomas J. Lipton)",
+  "category": "Minuman",
+  "popular": false
+ },
+ {
+  "name": "Green Tea with Jasmine",
+  "category": "Minuman",
+  "popular": false
+ },
+ {
+  "name": "Green Tea with Jasmine (Sir Thomas J. Lipton)",
+  "category": "Minuman",
+  "popular": false
+ },
+ {
+  "name": "Hilo (Choco Hazelnut)",
+  "category": "Minuman",
+  "popular": false
+ },
+ {
+  "name": "Hilo (Chocolate)",
+  "category": "Minuman",
+  "popular": false
+ },
+ {
+  "name": "Hot Cocoa Delfi",
+  "category": "Minuman",
+  "popular": false
+ },
+ {
+  "name": "Imboost Effervescent (Suplemen Daya Tahan Tubuh)",
+  "category": "Minuman",
+  "popular": false
+ },
+ {
+  "name": "Indocafe Coffeemix",
+  "category": "Minuman",
+  "popular": false
+ },
+ {
+  "name": "Jasmine Romance (Ahmad Tea)",
+  "category": "Minuman",
+  "popular": false
+ },
+ {
+  "name": "Kapal Api Kopi Hitam",
+  "category": "Minuman",
+  "popular": false
+ },
+ {
+  "name": "Kopi Hitam Kapal Api",
+  "category": "Minuman",
+  "popular": false
+ },
+ {
+  "name": "Kopi Susu ABC",
+  "category": "Minuman",
+  "popular": false
+ },
+ {
+  "name": "Kopi Susu Zero Creamy",
+  "category": "Minuman",
+  "popular": false
+ },
+ {
+  "name": "Kopi hitam drip",
+  "category": "Minuman",
+  "popular": false
+ },
+ {
+  "name": "Kosu Aren",
+  "category": "Minuman",
+  "popular": true
+ },
+ {
+  "name": "Kosu Biscoff",
+  "category": "Minuman",
+  "popular": false
+ },
+ {
+  "name": "Kosu Butterscotch",
+  "category": "Minuman",
+  "popular": false
+ },
+ {
+  "name": "Kosu Coklat",
+  "category": "Minuman",
+  "popular": false
+ },
+ {
+  "name": "Kosu Creamy",
+  "category": "Minuman",
+  "popular": false
+ },
+ {
+  "name": "Kosu Matcha",
+  "category": "Minuman",
+  "popular": false
+ },
+ {
+  "name": "Kosu Sarkop",
+  "category": "Minuman",
+  "popular": true
+ },
+ {
+  "name": "Kukubima",
+  "category": "Minuman",
+  "popular": false
+ },
+ {
+  "name": "Kukubima Susu (Kusu)",
+  "category": "Minuman",
+  "popular": false
+ },
+ {
+  "name": "Lady Grey Tea",
+  "category": "Minuman",
+  "popular": false
+ },
+ {
+  "name": "Lady Grey Tea (Twinnings)",
+  "category": "Minuman",
+  "popular": false
+ },
+ {
+  "name": "Lemon & Ginger",
+  "category": "Minuman",
+  "popular": false
+ },
+ {
+  "name": "Lemon & Ginger (Ahmad Tea)",
+  "category": "Minuman",
+  "popular": false
+ },
+ {
+  "name": "Lemon & Ginger (Twinnings)",
+  "category": "Minuman",
+  "popular": false
+ },
+ {
+  "name": "Lemon & Lime (Ahmad Tea)",
+  "category": "Minuman",
+  "popular": false
+ },
+ {
+  "name": "Lemon & Mint (Ahmad Tea)",
+  "category": "Minuman",
+  "popular": false
+ },
+ {
+  "name": "Lemon Scented Tea (Twinnings)",
+  "category": "Minuman",
+  "popular": false
+ },
+ {
+  "name": "Lychee (Dilmah)",
+  "category": "Minuman",
+  "popular": false
+ },
+ {
+  "name": "Mango & Lychee",
+  "category": "Minuman",
+  "popular": false
+ },
+ {
+  "name": "Mango & Lychee (Ahmad Tea)",
+  "category": "Minuman",
+  "popular": false
+ },
+ {
+  "name": "Matcha",
+  "category": "Minuman",
+  "popular": false
+ },
+ {
+  "name": "Matcha Latte",
+  "category": "Minuman",
+  "popular": false
+ },
+ {
+  "name": "Matsu",
+  "category": "Minuman",
+  "popular": false
+ },
+ {
+  "name": "Max Tea Lemon Tea",
+  "category": "Minuman",
+  "popular": false
+ },
+ {
+  "name": "Max Tea Teh Tarik",
+  "category": "Minuman",
+  "popular": true
+ },
+ {
+  "name": "MaxTea Lemon Tea",
+  "category": "Minuman",
+  "popular": false
+ },
+ {
+  "name": "Milo",
+  "category": "Minuman",
+  "popular": false
+ },
+ {
+  "name": "Mint Green Tea (Ahmad Tea)",
+  "category": "Minuman",
+  "popular": false
+ },
+ {
+  "name": "Mint Mystique (Ahmad Tea)",
+  "category": "Minuman",
+  "popular": false
+ },
+ {
+  "name": "Mixed Berries & Hibiscus (Ahmad Tea)",
+  "category": "Minuman",
+  "popular": false
+ },
+ {
+  "name": "Moroccan Mint (Dilmah)",
+  "category": "Minuman",
+  "popular": false
+ },
+ {
+  "name": "Nutrisari American Sweet Orange",
+  "category": "Minuman",
+  "popular": false
+ },
+ {
+  "name": "Nutrisari Anggur",
+  "category": "Minuman",
+  "popular": false
+ },
+ {
+  "name": "Nutrisari Anggur Hijau",
+  "category": "Minuman",
+  "popular": false
+ },
+ {
+  "name": "Nutrisari Apel Jeruk",
+  "category": "Minuman",
+  "popular": false
+ },
+ {
+  "name": "Nutrisari Blewah",
+  "category": "Minuman",
+  "popular": false
+ },
+ {
+  "name": "Nutrisari Florida Orange",
+  "category": "Minuman",
+  "popular": false
+ },
+ {
+  "name": "Nutrisari Jeju Orange",
+  "category": "Minuman",
+  "popular": false
+ },
+ {
+  "name": "Nutrisari Jeruk Ekstra Manis",
+  "category": "Minuman",
+  "popular": false
+ },
+ {
+  "name": "Nutrisari Jeruk Maroko",
+  "category": "Minuman",
+  "popular": false
+ },
+ {
+  "name": "Nutrisari Jeruk Nipis",
+  "category": "Minuman",
+  "popular": false
+ },
+ {
+  "name": "Nutrisari Jeruk Peras",
+  "category": "Minuman",
+  "popular": false
+ },
+ {
+  "name": "Nutrisari Jus Mangga",
+  "category": "Minuman",
+  "popular": false
+ },
+ {
+  "name": "Nutrisari Leci",
+  "category": "Minuman",
+  "popular": false
+ },
+ {
+  "name": "Nutrisari Lychee Tea",
+  "category": "Minuman",
+  "popular": false
+ },
+ {
+  "name": "Nutrisari Mangga Gandaria",
+  "category": "Minuman",
+  "popular": false
+ },
+ {
+  "name": "Nutrisari Markisa",
+  "category": "Minuman",
+  "popular": false
+ },
+ {
+  "name": "Nutrisari Milky Orange",
+  "category": "Minuman",
+  "popular": false
+ },
+ {
+  "name": "Nutrisari Sirsak",
+  "category": "Minuman",
+  "popular": false
+ },
+ {
+  "name": "Nutrisari Sweet Mango",
+  "category": "Minuman",
+  "popular": false
+ },
+ {
+  "name": "OldTown White Coffee (Classic)",
+  "category": "Minuman",
+  "popular": false
+ },
+ {
+  "name": "OldTown White Coffee (Hazelnut)",
+  "category": "Minuman",
+  "popular": false
+ },
+ {
+  "name": "Oolong Tea",
+  "category": "Minuman",
+  "popular": false
+ },
+ {
+  "name": "Oolong Tea (Dilmah)",
+  "category": "Minuman",
+  "popular": false
+ },
+ {
+  "name": "Ovaltine",
+  "category": "Minuman",
+  "popular": false
+ },
+ {
+  "name": "Passionfruit Mango - Orange",
+  "category": "Minuman",
+  "popular": false
+ },
+ {
+  "name": "Passionfruit, Mango & Orange (Twinnings)",
+  "category": "Minuman",
+  "popular": false
+ },
+ {
+  "name": "Peach & Lychee (Dilmah)",
+  "category": "Minuman",
+  "popular": false
+ },
+ {
+  "name": "Peach & Passion Fruit (Ahmad Tea)",
+  "category": "Minuman",
+  "popular": false
+ },
+ {
+  "name": "Peach (Dilmah)",
+  "category": "Minuman",
+  "popular": false
+ },
+ {
+  "name": "Peach Tea",
+  "category": "Minuman",
+  "popular": false
+ },
+ {
+  "name": "Peppermint & English Toffee",
+  "category": "Minuman",
+  "popular": false
+ },
+ {
+  "name": "Peppermint & English Toffee (Dilmah Exceptional)",
+  "category": "Minuman",
+  "popular": false
+ },
+ {
+  "name": "Peppermint & Lemon (Ahmad Tea)",
+  "category": "Minuman",
+  "popular": false
+ },
+ {
+  "name": "Peppermint (Sir Thomas J. Lipton)",
+  "category": "Minuman",
+  "popular": false
+ },
+ {
+  "name": "Peppermint Leaves with Ceylon Cinnamon (Dilmah Exceptional)",
+  "category": "Minuman",
+  "popular": false
+ },
+ {
+  "name": "Pure Camomile",
+  "category": "Minuman",
+  "popular": false
+ },
+ {
+  "name": "Pure Camomile (Twinnings)",
+  "category": "Minuman",
+  "popular": false
+ },
+ {
+  "name": "Pure Peppermint",
+  "category": "Minuman",
+  "popular": false
+ },
+ {
+  "name": "Pure Peppermint (Twinnings)",
+  "category": "Minuman",
+  "popular": false
+ },
+ {
+  "name": "Raspberry & Pomegranate (Ahmad Tea)",
+  "category": "Minuman",
+  "popular": false
+ },
+ {
+  "name": "Rooibos & Cinnamon (Ahmad Tea)",
+  "category": "Minuman",
+  "popular": false
+ },
+ {
+  "name": "Rose Hib Cherry",
+  "category": "Minuman",
+  "popular": false
+ },
+ {
+  "name": "Rose Hib Cherry (Ahmad Tea)",
+  "category": "Minuman",
+  "popular": false
+ },
+ {
+  "name": "Rose with French Vanilla",
+  "category": "Minuman",
+  "popular": false
+ },
+ {
+  "name": "Rose with French Vanilla (Dilmah Exceptional)",
+  "category": "Minuman",
+  "popular": false
+ },
+ {
+  "name": "Sarabba - Jahe Susu Telur",
+  "category": "Minuman",
+  "popular": false
+ },
+ {
+  "name": "Sarkop Black",
+  "category": "Minuman",
+  "popular": false
+ },
+ {
+  "name": "Sido Muncul C 1000 (Grape)",
+  "category": "Minuman",
+  "popular": false
+ },
+ {
+  "name": "Sido Muncul C 1000 (Lemon)",
+  "category": "Minuman",
+  "popular": false
+ },
+ {
+  "name": "Sosro",
+  "category": "Minuman",
+  "popular": false
+ },
+ {
+  "name": "Strawberry & Mango",
+  "category": "Minuman",
+  "popular": false
+ },
+ {
+  "name": "Strawberry & Mango (Twinnings)",
+  "category": "Minuman",
+  "popular": false
+ },
+ {
+  "name": "Strawberry (Dilmah)",
+  "category": "Minuman",
+  "popular": false
+ },
+ {
+  "name": "Susu Cokelat Dancow",
+  "category": "Minuman",
+  "popular": false
+ },
+ {
+  "name": "Susu Cokelat Milo",
+  "category": "Minuman",
+  "popular": false
+ },
+ {
+  "name": "Susu Jahe Anget Sari",
+  "category": "Minuman",
+  "popular": false
+ },
+ {
+  "name": "Susu Putih Dancow",
+  "category": "Minuman",
+  "popular": false
+ },
+ {
+  "name": "Sweet Kokona by Amanda / Hot Cokelat KAI",
+  "category": "Minuman",
+  "popular": false
+ },
+ {
+  "name": "TWG",
+  "category": "Minuman",
+  "popular": false
+ },
+ {
+  "name": "Teh Sosro",
+  "category": "Minuman",
+  "popular": true
+ },
+ {
+  "name": "Teh Susu Creamy",
+  "category": "Minuman",
+  "popular": true
+ },
+ {
+  "name": "Teh Susu Zero Creamy (Thai Tea)",
+  "category": "Minuman",
+  "popular": true
+ },
+ {
+  "name": "Teh Tarik MaxTea",
+  "category": "Minuman",
+  "popular": false
+ },
+ {
+  "name": "Tesu Creamy",
+  "category": "Minuman",
+  "popular": false
+ },
+ {
+  "name": "Wild Strawberry",
+  "category": "Minuman",
+  "popular": false
+ },
+ {
+  "name": "Wild Strawberry (Ahmad Tea)",
+  "category": "Minuman",
+  "popular": false
+ },
+ {
+  "name": "Kentang Goreng",
+  "category": "Snack & Roti Bakar",
+  "popular": true
+ },
+ {
+  "name": "Martabak Mie",
+  "category": "Snack & Roti Bakar",
+  "popular": true
+ },
+ {
+  "name": "Martabak Mie (Pizza)",
+  "category": "Snack & Roti Bakar",
+  "popular": false
+ },
+ {
+  "name": "Mix Platter",
+  "category": "Snack & Roti Bakar",
+  "popular": true
+ },
+ {
+  "name": "Rokuba Bluberi Susu",
+  "category": "Snack & Roti Bakar",
+  "popular": false
+ },
+ {
+  "name": "Rokuba Bluberi Susu - Bakar",
+  "category": "Snack & Roti Bakar",
+  "popular": false
+ },
+ {
+  "name": "Rokuba Bluberi Susu - Kukus",
+  "category": "Snack & Roti Bakar",
+  "popular": false
+ },
+ {
+  "name": "Rokuba Cokelat Keju Susu",
+  "category": "Snack & Roti Bakar",
+  "popular": false
+ },
+ {
+  "name": "Rokuba Cokelat Keju Susu - Bakar",
+  "category": "Snack & Roti Bakar",
+  "popular": true
+ },
+ {
+  "name": "Rokuba Cokelat Keju Susu - Kukus",
+  "category": "Snack & Roti Bakar",
+  "popular": false
+ },
+ {
+  "name": "Rokuba Cokelat Susu",
+  "category": "Snack & Roti Bakar",
+  "popular": true
+ },
+ {
+  "name": "Rokuba Cokelat Susu - Bakar",
+  "category": "Snack & Roti Bakar",
+  "popular": true
+ },
+ {
+  "name": "Rokuba Cokelat Susu - Kukus",
+  "category": "Snack & Roti Bakar",
+  "popular": false
+ },
+ {
+  "name": "Rokuba Matcha",
+  "category": "Snack & Roti Bakar",
+  "popular": false
+ },
+ {
+  "name": "Rokuba Srikaja",
+  "category": "Snack & Roti Bakar",
+  "popular": false
+ },
+ {
+  "name": "Rokuba Srikaja - Bakar",
+  "category": "Snack & Roti Bakar",
+  "popular": true
+ },
+ {
+  "name": "Rokuba Srikaja - Kukus",
+  "category": "Snack & Roti Bakar",
+  "popular": false
+ },
+ {
+  "name": "Rokuba Stroberi Susu",
+  "category": "Snack & Roti Bakar",
+  "popular": false
+ },
+ {
+  "name": "Rokuba Stroberi Susu - Bakar",
+  "category": "Snack & Roti Bakar",
+  "popular": false
+ },
+ {
+  "name": "Rokuba Stroberi Susu - Kukus",
+  "category": "Snack & Roti Bakar",
+  "popular": false
+ },
+ {
+  "name": "Rokuba Susu - Kukus",
+  "category": "Snack & Roti Bakar",
+  "popular": false
+ },
+ {
+  "name": "Rokuba keju susu",
+  "category": "Snack & Roti Bakar",
+  "popular": false
+ },
+ {
+  "name": "Snack 1k",
+  "category": "Snack & Roti Bakar",
+  "popular": true
+ },
+ {
+  "name": "Snack 2k",
+  "category": "Snack & Roti Bakar",
+  "popular": false
+ },
+ {
+  "name": "Ayam Suvi",
+  "category": "Topping & Tambahan",
+  "popular": false
+ },
+ {
+  "name": "Ayam Suwir",
+  "category": "Topping & Tambahan",
+  "popular": false
+ },
+ {
+  "name": "Beef Shortplate (30 gr)",
+  "category": "Topping & Tambahan",
+  "popular": true
+ },
+ {
+  "name": "Beef Shortplate 30gr",
+  "category": "Topping & Tambahan",
+  "popular": true
+ },
+ {
+  "name": "Keju Parut",
+  "category": "Topping & Tambahan",
+  "popular": false
+ },
+ {
+  "name": "Kornet",
+  "category": "Topping & Tambahan",
+  "popular": true
+ },
+ {
+  "name": "Nasi",
+  "category": "Topping & Tambahan",
+  "popular": false
+ },
+ {
+  "name": "Nasi 1 Porsi",
+  "category": "Topping & Tambahan",
+  "popular": true
+ },
+ {
+  "name": "Nasi 1/2 Porsi",
+  "category": "Topping & Tambahan",
+  "popular": false
+ },
+ {
+  "name": "Nugget",
+  "category": "Topping & Tambahan",
+  "popular": true
+ },
+ {
+  "name": "Omelet Mi",
+  "category": "Topping & Tambahan",
+  "popular": false
+ },
+ {
+  "name": "Omlet-Mi",
+  "category": "Topping & Tambahan",
+  "popular": false
+ },
+ {
+  "name": "Sambal",
+  "category": "Topping & Tambahan",
+  "popular": true
+ },
+ {
+  "name": "Sambal Sarkop",
+  "category": "Topping & Tambahan",
+  "popular": false
+ },
+ {
+  "name": "Sarjana Telur Crispy Aja",
+  "category": "Topping & Tambahan",
+  "popular": false
+ },
+ {
+  "name": "Sosis",
+  "category": "Topping & Tambahan",
+  "popular": true
+ },
+ {
+  "name": "Telur",
+  "category": "Topping & Tambahan",
+  "popular": true
+ },
+ {
+  "name": "Telur Ahjong Single",
+  "category": "Topping & Tambahan",
+  "popular": false
+ },
+ {
+  "name": "Telur Crispy",
+  "category": "Topping & Tambahan",
+  "popular": false
+ }
+]

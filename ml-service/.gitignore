@@ -1,0 +1,11 @@
+.env
+__pycache__/
+.pytest_cache/
+*.pyc
+.venv/
+
+# Data transaksi asli, jangan masuk repo
+data/raw/items_all.csv
+data/processed/bills.csv
+# Dataset publik, diunduh otomatis oleh estimator.train_text_models
+data/raw/smsa/

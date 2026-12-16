@@ -1,0 +1,172 @@
+{
+  "trained_at": "2026-12-16T05:38:05+00:00",
+  "intent": {
+    "data": "kalimat buatan, bukan chat pelanggan asli",
+    "n_train": 654,
+    "n_train_augmented": 654,
+    "n_test": 84,
+    "class_counts_train": {
+      "di_luar_konteks": 130,
+      "info_usaha": 91,
+      "keluhan": 90,
+      "pemesanan": 90,
+      "sapaan": 76,
+      "status_pesanan": 82,
+      "tanya_produk": 95
+    },
+    "candidates": [
+      {
+        "model": "ComplementNB",
+        "augmentasi": false,
+        "macro_f1": 0.7979,
+        "accuracy": 0.7966
+      },
+      {
+        "model": "ComplementNB",
+        "augmentasi": true,
+        "macro_f1": 0.7966,
+        "accuracy": 0.7951
+      },
+      {
+        "model": "LogisticRegression C=3",
+        "augmentasi": false,
+        "macro_f1": 0.8389,
+        "accuracy": 0.8379
+      },
+      {
+        "model": "LogisticRegression C=3",
+        "augmentasi": true,
+        "macro_f1": 0.8347,
+        "accuracy": 0.8333
+      },
+      {
+        "model": "LogisticRegression C=30",
+        "augmentasi": false,
+        "macro_f1": 0.8479,
+        "accuracy": 0.8471
+      },
+      {
+        "model": "LogisticRegression C=30",
+        "augmentasi": true,
+        "macro_f1": 0.8385,
+        "accuracy": 0.8364
+      }
+    ],
+    "selected": {
+      "model": "LogisticRegression C=30",
+      "augmentasi": false,
+      "macro_f1": 0.8479,
+      "accuracy": 0.8471
+    },
+    "test": {
+      "macro_f1": 0.9518,
+      "accuracy": 0.9524,
+      "per_class": {
+        "di_luar_konteks": {
+          "precision": 0.917,
+          "recall": 0.917,
+          "f1": 0.917,
+          "n": 12
+        },
+        "info_usaha": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "n": 12
+        },
+        "keluhan": {
+          "precision": 0.909,
+          "recall": 0.833,
+          "f1": 0.87,
+          "n": 12
+        },
+        "pemesanan": {
+          "precision": 1.0,
+          "recall": 0.917,
+          "f1": 0.957,
+          "n": 12
+        },
+        "sapaan": {
+          "precision": 0.923,
+          "recall": 1.0,
+          "f1": 0.96,
+          "n": 12
+        },
+        "status_pesanan": {
+          "precision": 0.923,
+          "recall": 1.0,
+          "f1": 0.96,
+          "n": 12
+        },
+        "tanya_produk": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "n": 12
+        }
+      }
+    }
+  },
+  "sentiment": {
+    "data": "SmSA (IndoNLU), ulasan publik, bukan ulasan Sarkop",
+    "n_train": 10981,
+    "n_removed_overlap": 19,
+    "n_valid": 1260,
+    "n_test": 500,
+    "class_counts_train": {
+      "positif": 6406,
+      "netral": 1145,
+      "negatif": 3430
+    },
+    "candidates": [
+      {
+        "model": "ComplementNB",
+        "macro_f1": 0.8014,
+        "accuracy": 0.8468,
+        "f1_netral": 0.713
+      },
+      {
+        "model": "LogisticRegression tanpa bobot",
+        "macro_f1": 0.8508,
+        "accuracy": 0.8825,
+        "f1_netral": 0.7884
+      },
+      {
+        "model": "LogisticRegression berbobot kelas",
+        "macro_f1": 0.8484,
+        "accuracy": 0.8802,
+        "f1_netral": 0.7798
+      }
+    ],
+    "selected": {
+      "model": "LogisticRegression tanpa bobot",
+      "macro_f1": 0.8508,
+      "accuracy": 0.8825,
+      "f1_netral": 0.7884
+    },
+    "test": {
+      "macro_f1": 0.7512,
+      "accuracy": 0.81,
+      "per_class": {
+        "negatif": {
+          "precision": 0.75,
+          "recall": 0.956,
+          "f1": 0.841,
+          "n": 204
+        },
+        "netral": {
+          "precision": 0.804,
+          "recall": 0.42,
+          "f1": 0.552,
+          "n": 88
+        },
+        "positif": {
+          "precision": 0.892,
+          "recall": 0.832,
+          "f1": 0.861,
+          "n": 208
+        }
+      }
+    }
+  }
+}

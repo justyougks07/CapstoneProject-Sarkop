@@ -1,0 +1,325 @@
+{
+  "model_version": "eta-20261215060255-synthetic",
+  "trained_at": "2026-12-15T06:02:55.920568+00:00",
+  "is_synthetic": true,
+  "synthetic_warning": "Metrik dihitung terhadap label SINTETIS dari aturan di config; tidak mewakili akurasi dunia nyata. Model kemungkinan besar hanya mempelajari ulang aturan pembuatnya.",
+  "label_source": "synthetic",
+  "label_config": {
+    "source": "synthetic",
+    "kds_export_csv": "data/raw/kds_verified_items.csv",
+    "min_minutes": 2,
+    "max_minutes": 60,
+    "synthetic": {
+      "intercept_minutes": 2,
+      "base_minutes_by_macro": {
+        "Makanan Berat (Nasi)": 8,
+        "Makanan Berat (Mie)": 7,
+        "Snack & Roti Bakar": 5,
+        "Minuman": 3,
+        "Topping & Tambahan": 1,
+        "Lainnya": 1
+      },
+      "per_extra_quantity_minutes": 0.75,
+      "per_queue_bill_minutes": 0.5,
+      "queue_window_minutes": 15,
+      "noise_std_minutes": 1.5,
+      "random_seed": 42
+    }
+  },
+  "selected_model": {
+    "name": "gradient_boosting",
+    "params": {
+      "learning_rate": 0.05,
+      "max_depth": 6,
+      "max_iter": 300
+    }
+  },
+  "feature_columns": [
+    "n_lines",
+    "total_qty",
+    "qty_minuman",
+    "qty_makanan_berat_nasi",
+    "qty_makanan_berat_mie",
+    "qty_snack_roti_bakar",
+    "qty_topping_tambahan",
+    "qty_lainnya",
+    "hour_local",
+    "dow_local",
+    "is_busy_hour",
+    "queue_10m",
+    "queue_15m"
+  ],
+  "macro_categories": [
+    "Minuman",
+    "Makanan Berat (Nasi)",
+    "Makanan Berat (Mie)",
+    "Snack & Roti Bakar",
+    "Topping & Tambahan",
+    "Lainnya"
+  ],
+  "unknown_macro": "Lainnya",
+  "busy_hours_local": [
+    0,
+    19,
+    20,
+    21,
+    22,
+    23
+  ],
+  "quantity_caps": {
+    "n_lines": 14.0,
+    "total_qty": 26.0,
+    "qty_minuman": 13.0,
+    "qty_makanan_berat_nasi": 9.0,
+    "qty_makanan_berat_mie": 4.401000000001659,
+    "qty_snack_roti_bakar": 5.0,
+    "qty_topping_tambahan": 7.0,
+    "qty_lainnya": 1.0
+  },
+  "store_offsets_hours": {
+    "658fc576-2940-4bb4-9b79-a0c1519ff7a0": 7,
+    "f5fc6b5f-6ecf-4f2b-9258-df4ec23dd07e": 8
+  },
+  "default_offset_hours": 8,
+  "queue_default_15m": {
+    "658fc576-2940-4bb4-9b79-a0c1519ff7a0|0": 4.0,
+    "658fc576-2940-4bb4-9b79-a0c1519ff7a0|1": 2.0,
+    "658fc576-2940-4bb4-9b79-a0c1519ff7a0|2": 0.5,
+    "658fc576-2940-4bb4-9b79-a0c1519ff7a0|10": 0.0,
+    "658fc576-2940-4bb4-9b79-a0c1519ff7a0|11": 1.0,
+    "658fc576-2940-4bb4-9b79-a0c1519ff7a0|12": 2.0,
+    "658fc576-2940-4bb4-9b79-a0c1519ff7a0|13": 2.0,
+    "658fc576-2940-4bb4-9b79-a0c1519ff7a0|14": 1.0,
+    "658fc576-2940-4bb4-9b79-a0c1519ff7a0|15": 2.0,
+    "658fc576-2940-4bb4-9b79-a0c1519ff7a0|16": 2.0,
+    "658fc576-2940-4bb4-9b79-a0c1519ff7a0|17": 2.0,
+    "658fc576-2940-4bb4-9b79-a0c1519ff7a0|18": 3.0,
+    "658fc576-2940-4bb4-9b79-a0c1519ff7a0|19": 4.0,
+    "658fc576-2940-4bb4-9b79-a0c1519ff7a0|20": 4.0,
+    "658fc576-2940-4bb4-9b79-a0c1519ff7a0|21": 5.0,
+    "658fc576-2940-4bb4-9b79-a0c1519ff7a0|22": 5.0,
+    "658fc576-2940-4bb4-9b79-a0c1519ff7a0|23": 5.0,
+    "f5fc6b5f-6ecf-4f2b-9258-df4ec23dd07e|0": 2.0,
+    "f5fc6b5f-6ecf-4f2b-9258-df4ec23dd07e|1": 2.0,
+    "f5fc6b5f-6ecf-4f2b-9258-df4ec23dd07e|2": 1.0,
+    "f5fc6b5f-6ecf-4f2b-9258-df4ec23dd07e|3": 1.0,
+    "f5fc6b5f-6ecf-4f2b-9258-df4ec23dd07e|4": 1.0,
+    "f5fc6b5f-6ecf-4f2b-9258-df4ec23dd07e|5": 1.0,
+    "f5fc6b5f-6ecf-4f2b-9258-df4ec23dd07e|6": 0.0,
+    "f5fc6b5f-6ecf-4f2b-9258-df4ec23dd07e|7": 0.0,
+    "f5fc6b5f-6ecf-4f2b-9258-df4ec23dd07e|8": 1.0,
+    "f5fc6b5f-6ecf-4f2b-9258-df4ec23dd07e|9": 1.0,
+    "f5fc6b5f-6ecf-4f2b-9258-df4ec23dd07e|10": 2.0,
+    "f5fc6b5f-6ecf-4f2b-9258-df4ec23dd07e|11": 2.0,
+    "f5fc6b5f-6ecf-4f2b-9258-df4ec23dd07e|12": 3.0,
+    "f5fc6b5f-6ecf-4f2b-9258-df4ec23dd07e|13": 3.0,
+    "f5fc6b5f-6ecf-4f2b-9258-df4ec23dd07e|14": 2.0,
+    "f5fc6b5f-6ecf-4f2b-9258-df4ec23dd07e|15": 2.0,
+    "f5fc6b5f-6ecf-4f2b-9258-df4ec23dd07e|16": 2.0,
+    "f5fc6b5f-6ecf-4f2b-9258-df4ec23dd07e|17": 2.0,
+    "f5fc6b5f-6ecf-4f2b-9258-df4ec23dd07e|18": 2.0,
+    "f5fc6b5f-6ecf-4f2b-9258-df4ec23dd07e|19": 3.0,
+    "f5fc6b5f-6ecf-4f2b-9258-df4ec23dd07e|20": 4.0,
+    "f5fc6b5f-6ecf-4f2b-9258-df4ec23dd07e|21": 4.0,
+    "f5fc6b5f-6ecf-4f2b-9258-df4ec23dd07e|22": 3.0,
+    "f5fc6b5f-6ecf-4f2b-9258-df4ec23dd07e|23": 3.0
+  },
+  "queue_10_to_15_ratio": 0.7032681356771479,
+  "interval": {
+    "lower_residual": -1.9138051246168217,
+    "upper_residual": 2.014982431739206,
+    "quantiles": [
+      0.1,
+      0.9
+    ],
+    "coverage_validation": 0.8001,
+    "coverage_test": 0.8107
+  },
+  "label_bounds": [
+    2,
+    60
+  ],
+  "split": {
+    "train": [
+      "2026-09-26 16:07:16+00:00",
+      "2026-11-26 09:12:12+00:00",
+      17600
+    ],
+    "validation": [
+      "2026-11-26 09:26:20+00:00",
+      "2026-12-06 10:17:06+00:00",
+      3771
+    ],
+    "test": [
+      "2026-12-06 10:22:56+00:00",
+      "2026-12-15 03:13:05+00:00",
+      3772
+    ]
+  },
+  "validation_results": [
+    {
+      "model": "baseline_median_macro_combo",
+      "params": {
+        "min_count": 5
+      },
+      "fit_seconds": 0.0,
+      "val_mae": 1.7469,
+      "val_rmse": 2.2724
+    },
+    {
+      "model": "ridge",
+      "params": {
+        "alpha": 0.1
+      },
+      "fit_seconds": 0.05,
+      "val_mae": 1.5566,
+      "val_rmse": 1.9879
+    },
+    {
+      "model": "ridge",
+      "params": {
+        "alpha": 1.0
+      },
+      "fit_seconds": 0.02,
+      "val_mae": 1.5566,
+      "val_rmse": 1.9875
+    },
+    {
+      "model": "ridge",
+      "params": {
+        "alpha": 10.0
+      },
+      "fit_seconds": 0.02,
+      "val_mae": 1.5562,
+      "val_rmse": 1.9844
+    },
+    {
+      "model": "ridge",
+      "params": {
+        "alpha": 100.0
+      },
+      "fit_seconds": 0.02,
+      "val_mae": 1.5546,
+      "val_rmse": 1.9734
+    },
+    {
+      "model": "random_forest",
+      "params": {
+        "n_estimators": 150,
+        "max_depth": 6,
+        "min_samples_leaf": 1
+      },
+      "fit_seconds": 0.71,
+      "val_mae": 1.255,
+      "val_rmse": 1.57
+    },
+    {
+      "model": "random_forest",
+      "params": {
+        "n_estimators": 150,
+        "max_depth": 6,
+        "min_samples_leaf": 10
+      },
+      "fit_seconds": 0.68,
+      "val_mae": 1.2534,
+      "val_rmse": 1.5669
+    },
+    {
+      "model": "random_forest",
+      "params": {
+        "n_estimators": 150,
+        "max_depth": 12,
+        "min_samples_leaf": 1
+      },
+      "fit_seconds": 1.1,
+      "val_mae": 1.2569,
+      "val_rmse": 1.5722
+    },
+    {
+      "model": "random_forest",
+      "params": {
+        "n_estimators": 150,
+        "max_depth": 12,
+        "min_samples_leaf": 10
+      },
+      "fit_seconds": 0.95,
+      "val_mae": 1.2421,
+      "val_rmse": 1.5554
+    },
+    {
+      "model": "random_forest",
+      "params": {
+        "n_estimators": 150,
+        "max_depth": null,
+        "min_samples_leaf": 1
+      },
+      "fit_seconds": 1.93,
+      "val_mae": 1.3296,
+      "val_rmse": 1.6695
+    },
+    {
+      "model": "random_forest",
+      "params": {
+        "n_estimators": 150,
+        "max_depth": null,
+        "min_samples_leaf": 10
+      },
+      "fit_seconds": 1.1,
+      "val_mae": 1.2449,
+      "val_rmse": 1.5604
+    },
+    {
+      "model": "gradient_boosting",
+      "params": {
+        "learning_rate": 0.05,
+        "max_depth": 3,
+        "max_iter": 300
+      },
+      "fit_seconds": 0.25,
+      "val_mae": 1.2395,
+      "val_rmse": 1.5433
+    },
+    {
+      "model": "gradient_boosting",
+      "params": {
+        "learning_rate": 0.05,
+        "max_depth": 6,
+        "max_iter": 300
+      },
+      "fit_seconds": 0.24,
+      "val_mae": 1.2288,
+      "val_rmse": 1.5323
+    },
+    {
+      "model": "gradient_boosting",
+      "params": {
+        "learning_rate": 0.1,
+        "max_depth": 3,
+        "max_iter": 300
+      },
+      "fit_seconds": 0.11,
+      "val_mae": 1.2393,
+      "val_rmse": 1.5442
+    },
+    {
+      "model": "gradient_boosting",
+      "params": {
+        "learning_rate": 0.1,
+        "max_depth": 6,
+        "max_iter": 300
+      },
+      "fit_seconds": 0.11,
+      "val_mae": 1.2303,
+      "val_rmse": 1.5339
+    }
+  ],
+  "test_metrics": {
+    "mae": 1.1903,
+    "rmse": 1.5015
+  },
+  "baseline_test_metrics": {
+    "mae": 1.943,
+    "rmse": 2.5781
+  },
+  "item_match_rate_pct": 100.0
+}

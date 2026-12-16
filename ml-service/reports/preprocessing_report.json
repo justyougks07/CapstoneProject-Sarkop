@@ -1,0 +1,78 @@
+{
+  "items": {
+    "rows_in": 64197,
+    "rows_dropped_missing_required": 0,
+    "rows_net_quantity_filled": 0,
+    "rows_dropped_duplicate_key": 0,
+    "rows_dropped_nonpositive_qty": 0,
+    "rows_dropped_bad_timestamp": 0,
+    "rows_out": 64197,
+    "uncategorized_rows": 1300
+  },
+  "menu": {
+    "menu_rows": 537,
+    "unique_names": 362,
+    "names_with_conflicting_macro": 3
+  },
+  "menu_conflicts_sample": {
+    "air mineral": {
+      "pilihan": "Minuman",
+      "kandidat": {
+        "Minuman": 2,
+        "Topping & Tambahan": 1,
+        "Lainnya": 1
+      }
+    },
+    "nutrisari jeruk peras": {
+      "pilihan": "Minuman",
+      "kandidat": {
+        "Minuman": 3,
+        "Lainnya": 1
+      }
+    },
+    "sambal": {
+      "pilihan": "Topping & Tambahan",
+      "kandidat": {
+        "Topping & Tambahan": 3,
+        "Lainnya": 1
+      }
+    }
+  },
+  "macro_matching": {
+    "match_rate_rows_pct": 100.0,
+    "unmatched_rows_pct": 0.0,
+    "unmatched_unique_names": [],
+    "uncategorized_rows_macro": {
+      "Minuman": 818,
+      "Topping & Tambahan": 263,
+      "Lainnya": 219
+    }
+  },
+  "timezone": {
+    "658fc576-2940-4bb4-9b79-a0c1519ff7a0": {
+      "offset_hours": 7,
+      "match_ratio": 1.0,
+      "rows": 18552,
+      "used_default": false
+    },
+    "f5fc6b5f-6ecf-4f2b-9258-df4ec23dd07e": {
+      "offset_hours": 8,
+      "match_ratio": 1.0,
+      "rows": 45645,
+      "used_default": false
+    }
+  },
+  "bills": {
+    "n_bills": 25143,
+    "transaction_codes_in_multiple_stores": 818,
+    "total_qty_quantiles": {
+      "0.5": 2.0,
+      "0.9": 6.0,
+      "0.99": 12.0,
+      "0.999": 25.0,
+      "1.0": 73.0
+    },
+    "ordered_at_min": "2026-09-26 16:07:16+00:00",
+    "ordered_at_max": "2026-12-15 03:13:05+00:00"
+  }
+}

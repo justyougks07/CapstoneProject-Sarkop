@@ -1,0 +1,13 @@
+{
+  "sapaan": "Halo, Kak! Saya asisten Sarkop. Silakan tanya soal menu, info warung, atau cara melihat status pesanan.",
+  "terima_kasih": "Sama-sama, Kak! Kalau ada yang mau ditanyakan lagi soal Sarkop, tinggal chat saja.",
+  "pemesanan": "Pemesanan belum bisa lewat chat ini, Kak. Silakan pesan langsung di kasir, ya.",
+  "status_pesanan": "Status pesanan bisa dilihat di layar antrean Sarkop sesuai nomor struk Kakak. Estimasi di sana dihitung sejak pesanan dibuat.",
+  "harga": "Untuk harga dan ketersediaan terbaru, silakan tanya langsung ke kasir ya, Kak.",
+  "keluhan_diteruskan": "Mohon maaf atas pengalaman yang kurang nyaman, Kak. Keluhan ini sudah kami teruskan ke pemilik usaha.",
+  "keluhan_ke_kasir": "Mohon maaf atas pengalaman yang kurang nyaman, Kak. Supaya cepat ditangani, tolong sampaikan langsung ke kasir dengan nomor struknya, ya.",
+  "di_luar_konteks": "Maaf, Kak, saya hanya bisa membantu seputar Sarkop, misalnya menu, info warung, atau status pesanan.",
+  "tidak_paham": "Maaf, Kak, saya belum menangkap maksudnya. Boleh ditulis ulang? Saya bisa bantu soal menu, info warung, atau status pesanan.",
+  "tidak_tahu": "Maaf, Kak, saya belum punya informasi itu. Silakan tanya langsung ke kasir, ya.",
+  "menu_cocok": "Di Sarkop ada {items}. Untuk harga dan ketersediaan, silakan tanya kasir ya, Kak."
+}

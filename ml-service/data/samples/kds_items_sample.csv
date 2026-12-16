@@ -1,0 +1,7 @@
+store_id,transaction_code,line_number,item_code,item_name,category,quantity,returned_quantity,gross_sales,receipt_number,business_date,business_hour,occurred_at,subtotal,grand_total,payment_type,net_quantity
+storeA,T1,0,X,Nasi Beef Shortplate,03 sarjana shortplate,1,0,24000,1,2026-12-01,20,2026-12-01T12:00:00+00:00,0,0,tunai,1
+storeA,T1,1,X,Earl Grey (Dilmah),11 teh,1,0,8000,1,2026-12-01,20,2026-12-01T12:00:00+00:00,0,0,tunai,1
+storeB,T1,0,X,Mie Doug-Doug,04 sarjana mie,1,0,16000,1,2026-12-01,19,2026-12-01T12:00:00+00:00,0,0,tunai,1
+storeA,T2,0,X,Nasi Telur Aje,05 nasi kolonial,1,0,12000,2,2026-12-01,20,2026-12-01T12:05:00+00:00,0,0,tunai,1
+storeA,T2,1,X,Air mineral,Uncategorized,1,0,5000,2,2026-12-01,20,2026-12-01T12:05:00+00:00,0,0,tunai,1
+storeA,T3,0,X,Nasi Telur Aje,05 nasi kolonial,1,0,12000,3,2026-12-01,20,2026-12-01T12:10:00+00:00,0,0,tunai,1
