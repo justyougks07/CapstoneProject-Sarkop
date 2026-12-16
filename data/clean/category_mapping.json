@@ -1,0 +1,152 @@
+{
+  "Spesial Sarkop": {
+    "macro_category": "Makanan Berat (Nasi)",
+    "unified_category": "Signature Shortplate & Spesial",
+    "store_presence": "Tanjung Satu",
+    "notes": "Menu andalan nasi shortplate dan spesial di Tanjung Satu (Nasi Spesial Sarkop, Nasi Beef Shortplate, Nasi Telur Ahjong, Nasi Ayam Smokey Palu); setara dengan Sarjana Shortplate dan sebagian Sarjana Nasi di Jatinangor."
+  },
+  "Sarjana Shortplate": {
+    "macro_category": "Makanan Berat (Nasi)",
+    "unified_category": "Signature Shortplate & Spesial",
+    "store_presence": "Jatinangor",
+    "notes": "Menu andalan nasi beef shortplate dan Nasi Special Sarkop di Jatinangor; setara dengan Spesial Sarkop di Tanjung Satu."
+  },
+  "Nasi Goreng": {
+    "macro_category": "Makanan Berat (Nasi)",
+    "unified_category": "Nasi Goreng",
+    "store_presence": "Tanjung Satu",
+    "notes": "Varian Nasi Goreng Rempah (Telur, Ayam Suwir, Sosis+Nugget, Beef Shortplate) di Tanjung Satu; di Jatinangor menu setara masuk ke Sarjana Nasi dan Sarjana Shortplate."
+  },
+  "Nasi Kolonial": {
+    "macro_category": "Makanan Berat (Nasi)",
+    "unified_category": "Nasi Reguler & Kolonial",
+    "store_presence": "Keduanya",
+    "notes": "Menu nasi ekonomis/kolonial di kedua cabang (Nasi Kolonial Djoko/Telur di Tanjung Satu; Nasi Telur Kornet/Aje/Omlet-Mi di Jatinangor)."
+  },
+  "Sarjana Nasi": {
+    "macro_category": "Makanan Berat (Nasi)",
+    "unified_category": "Nasi Reguler & Kolonial",
+    "store_presence": "Jatinangor",
+    "notes": "Menu nasi reguler Jatinangor (Nasi Telur Ahjong, Nasi Sarjana Telur Crispy, serta varian Nasi Goreng Rempah); setara dengan sebagian Spesial Sarkop dan Nasi Goreng di Tanjung Satu."
+  },
+  "Sarapan": {
+    "macro_category": "Makanan Berat (Nasi)",
+    "unified_category": "Sarapan",
+    "store_presence": "Tanjung Satu",
+    "notes": "Kategori khusus sarapan di Tanjung Satu (hanya 1 transaksi: Nasi Kuning Sarkop - Komplit); tidak ada padanan di Jatinangor."
+  },
+  "Mie Sarkop": {
+    "macro_category": "Makanan Berat (Mie)",
+    "unified_category": "Mie Signature",
+    "store_presence": "Tanjung Satu",
+    "notes": "Menu mie signature Tanjung Satu (Mie Doug-Doug, Creamy Chicken Carbonara, Mie Carbonara); setara langsung dengan Sarjana Mie di Jatinangor."
+  },
+  "Sarjana Mie": {
+    "macro_category": "Makanan Berat (Mie)",
+    "unified_category": "Mie Signature",
+    "store_presence": "Jatinangor",
+    "notes": "Menu mie signature Jatinangor (Creamy Chicken Carbonara, Mie Carbonara, Mie Doug-Doug, plus Ramen Kara/Miso); setara dengan Mie Sarkop di Tanjung Satu."
+  },
+  "Indomie": {
+    "macro_category": "Makanan Berat (Mie)",
+    "unified_category": "Mie Instan / Indomie",
+    "store_presence": "Tanjung Satu",
+    "notes": "Berbagai varian Indomie Goreng dan Kuah (Single/Double/Jumbo, 45 SKU) di Tanjung Satu; setara langsung dengan Mie Instan di Jatinangor."
+  },
+  "Mie Instan": {
+    "macro_category": "Makanan Berat (Mie)",
+    "unified_category": "Mie Instan / Indomie",
+    "store_presence": "Jatinangor",
+    "notes": "Berbagai varian Indomie Goreng dan Kuah (39 SKU) di Jatinangor; setara langsung dengan kategori Indomie di Tanjung Satu."
+  },
+  "Minuman Spesial": {
+    "macro_category": "Minuman",
+    "unified_category": "Minuman Signature (Kosu & Teh Susu)",
+    "store_presence": "Tanjung Satu",
+    "notes": "Minuman signature Tanjung Satu (Teh Susu Creamy, Cosu Sarkop, Kosu Sarkop, Matcha, Kosu Butterscotch/Aren/Biscoff); setara dengan Sarjana Minuman dan sebagian Minuman di Jatinangor."
+  },
+  "Sarjana Minuman": {
+    "macro_category": "Minuman",
+    "unified_category": "Minuman Signature (Kosu & Teh Susu)",
+    "store_presence": "Jatinangor",
+    "notes": "Minuman signature Jatinangor (Teh Susu Zero Creamy dan Kopi Susu Zero Creamy); setara dengan lini utama Minuman Spesial di Tanjung Satu."
+  },
+  "Teh": {
+    "macro_category": "Minuman",
+    "unified_category": "Teh",
+    "store_presence": "Keduanya",
+    "notes": "Aneka teh reguler dan flavored tea di kedua cabang (Teh Sosro, Max Tea Teh Tarik, Blackcurrant, dll., total 66 SKU lintas cabang)."
+  },
+  "Kopi": {
+    "macro_category": "Minuman",
+    "unified_category": "Kopi Reguler / Sachet",
+    "store_presence": "Keduanya",
+    "notes": "Kopi reguler/sachet di kedua cabang (Good Day Cappuccino, Kapal Api Kopi Hitam, Indocafe Coffeemix), terpisah dari kopi susu signature."
+  },
+  "Susu - Cokelat": {
+    "macro_category": "Minuman",
+    "unified_category": "Susu & Cokelat",
+    "store_presence": "Tanjung Satu",
+    "notes": "Minuman berbasis susu, cokelat, dan teh tarik sachet di Tanjung Satu (Milo, Dancow, Maxtea Teh Tarik, Susu Jahe); setara dengan Cokelat Susu Oat di Jatinangor."
+  },
+  "Cokelat Susu Oat": {
+    "macro_category": "Minuman",
+    "unified_category": "Susu & Cokelat",
+    "store_presence": "Jatinangor",
+    "notes": "Minuman berbasis cokelat, susu, dan oat di Jatinangor (Milo, Cadbury, Dancow, Beng-Beng); setara dengan Susu - Cokelat di Tanjung Satu."
+  },
+  "Minuman Segar": {
+    "macro_category": "Minuman",
+    "unified_category": "Minuman Segar & Nutrisari",
+    "store_presence": "Tanjung Satu",
+    "notes": "Minuman penyegar sachet di Tanjung Satu (Extra Joss Susu dan aneka rasa Nutrisari); di Jatinangor dipecah menjadi kategori Kesegaran dan Nutrisari."
+  },
+  "Nutrisari": {
+    "macro_category": "Minuman",
+    "unified_category": "Minuman Segar & Nutrisari",
+    "store_presence": "Jatinangor",
+    "notes": "Berbagai varian rasa Nutrisari (23 SKU) yang dipisah khusus di Jatinangor; di Tanjung Satu tergabung dalam Minuman Segar."
+  },
+  "Kesegaran": {
+    "macro_category": "Minuman",
+    "unified_category": "Minuman Segar & Nutrisari",
+    "store_presence": "Jatinangor",
+    "notes": "Minuman energi dan penyegar di Jatinangor (Extra Joss Susu/Josu, Kukubima Susu, Adem Sari); di Tanjung Satu tergabung dalam Minuman Segar."
+  },
+  "Minuman": {
+    "macro_category": "Minuman",
+    "unified_category": "Minuman Umum",
+    "store_presence": "Jatinangor",
+    "notes": "Kategori umum di Jatinangor berisi Matcha Latte, Air Mineral, dan Vietnam Drip; di Tanjung Satu menu setara tersebar di Minuman Spesial dan Tambahan."
+  },
+  "Snack": {
+    "macro_category": "Snack & Roti Bakar",
+    "unified_category": "Snack & Rokuba",
+    "store_presence": "Tanjung Satu",
+    "notes": "Camilan gurih dan roti bakar (Martabak Mie, Mix Platter, Kentang Goreng, aneka Rokuba Bakar) di Tanjung Satu; di Jatinangor dipecah menjadi Cemal-Cemil dan Sweet Rokuba."
+  },
+  "Cemal-Cemil": {
+    "macro_category": "Snack & Roti Bakar",
+    "unified_category": "Snack & Rokuba",
+    "store_presence": "Jatinangor",
+    "notes": "Camilan gurih di Jatinangor (Martabak Mie/Pizza, Kentang Goreng, Mix Platter, Snack 1K/2K); setara dengan bagian camilan gurih pada Snack di Tanjung Satu."
+  },
+  "Sweet Rokuba": {
+    "macro_category": "Snack & Roti Bakar",
+    "unified_category": "Snack & Rokuba",
+    "store_presence": "Keduanya",
+    "notes": "Varian roti bakar manis (Rokuba Cokelat/Keju/Srikaja/Bluberi) yang utamanya dipakai di Jatinangor dan sebagian kecil (Rokuba Keju Susu) di Tanjung Satu."
+  },
+  "Tambahan": {
+    "macro_category": "Topping & Tambahan",
+    "unified_category": "Topping & Tambahan",
+    "store_presence": "Keduanya",
+    "notes": "Add-on dan pelengkap di kedua cabang (Telur, Beef Shortplate 30gr, Nasi 1 Porsi, Kornet, Sambal, Nugget, serta Air Mineral di Tanjung Satu)."
+  },
+  "Lainnya": {
+    "macro_category": "Lainnya",
+    "unified_category": "Lainnya (Uncategorized)",
+    "store_presence": "Tanjung Satu",
+    "notes": "Item berstatus Uncategorized di POS Tanjung Satu (didominasi Air Mineral, Sambal, Kopi Hitam, Teh Tawar/Manis) yang perlu pemetaan ulang di master POS."
+  }
+}

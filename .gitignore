@@ -25,3 +25,13 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+# Python / analitik
+.venv/
+__pycache__/
+*.pyc
+.streamlit/secrets.toml
+data/raw/
+data/clean/*.csv
+data/snapshot.json
+data/snapshot.tmp

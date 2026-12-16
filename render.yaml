@@ -1,0 +1,14 @@
+services:
+  - type: web
+    name: sarkop-analytics-api
+    runtime: python
+    rootDir: .
+    plan: free
+    buildCommand: pip install -r api/requirements.txt
+    startCommand: uvicorn api.main:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /health
+    envVars:
+      - key: API_PUSH_TOKEN
+        sync: false
+      - key: PYTHON_VERSION
+        value: 3.12.7
