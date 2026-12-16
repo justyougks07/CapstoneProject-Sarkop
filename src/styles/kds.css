@@ -1898,3 +1898,225 @@ body.expo-no-select * {
   font-size: 10px;
   color: var(--ink-muted);
 }
+
+/* ==========================================================================
+   Display Session Control (Buka / Tutup Sesi Tampilan Data)
+   ========================================================================== */
+.expo-tool-btn--danger {
+  border-color: var(--sla-late);
+  background-color: var(--sla-late-soft);
+  color: var(--sla-late);
+}
+
+.expo-tool-btn--danger:hover {
+  background-color: var(--sla-late);
+  border-color: var(--sla-late);
+  color: #ffffff;
+}
+
+.expo-session-menu {
+  position: relative;
+}
+
+.expo-session-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.expo-session-dot--open {
+  background-color: var(--sla-safe);
+}
+
+.expo-session-dot--closed {
+  background-color: var(--sla-late);
+}
+
+.expo-session-btn--open {
+  border-color: var(--sla-safe);
+}
+
+.expo-session-btn--closed {
+  border-color: var(--border-strong);
+  color: var(--ink-secondary);
+}
+
+.expo-session-popover {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  width: 320px;
+  max-width: calc(100vw - 24px);
+  background-color: var(--bg-surface);
+  border: 1px solid var(--border-strong);
+  border-radius: 8px;
+  box-shadow: var(--card-shadow);
+  padding: 14px;
+  z-index: 40;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.expo-session-popover__head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.expo-session-popover__title {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--ink-primary);
+}
+
+.expo-session-popover__meta {
+  margin-top: 2px;
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  color: var(--ink-muted);
+}
+
+.expo-session-pill {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  padding: 2px 7px;
+  border-radius: 4px;
+  white-space: nowrap;
+}
+
+.expo-session-pill--open {
+  background-color: var(--sla-safe-soft);
+  color: var(--sla-safe);
+}
+
+.expo-session-pill--closed {
+  background-color: var(--sla-late-soft);
+  color: var(--sla-late);
+}
+
+.expo-session-popover__section {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-top: 10px;
+  border-top: 1px solid var(--border-hairline);
+}
+
+.expo-session-popover__label {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--ink-muted);
+}
+
+.expo-session-scope-toggle {
+  width: 100%;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+}
+
+.expo-session-scope-toggle .expo-seg-btn {
+  justify-content: center;
+}
+
+.expo-session-popover__hint {
+  margin: 0;
+  font-size: 11.5px;
+  line-height: 1.45;
+  color: var(--ink-secondary);
+}
+
+.expo-session-popover__actions,
+.expo-session-popover__footer {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-top: 10px;
+  border-top: 1px solid var(--border-hairline);
+}
+
+.expo-session-full-btn {
+  width: 100%;
+}
+
+.expo-session-confirm {
+  padding: 10px;
+  border-radius: 6px;
+  border: 1px solid var(--sla-warn);
+  background-color: var(--sla-warn-soft);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.expo-session-confirm__text {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.45;
+  color: var(--ink-primary);
+}
+
+.expo-session-confirm__actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.expo-session-gate {
+  max-width: 520px;
+  gap: 12px;
+}
+
+.expo-session-gate__body {
+  margin: 0;
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: var(--ink-secondary);
+}
+
+.expo-session-gate__actions {
+  margin-top: 6px;
+  width: 100%;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+}
+
+.expo-session-gate__last {
+  margin-top: 6px;
+  width: 100%;
+  padding-top: 12px;
+  border-top: 1px solid var(--border-hairline);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+  text-align: left;
+}
+
+.expo-session-gate__last-info {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: 11.5px;
+  color: var(--ink-secondary);
+}
+
+.expo-session-gate__last-info strong {
+  color: var(--ink-primary);
+  font-size: 12px;
+}
+
+.expo-empty__action {
+  margin-top: 8px;
+}

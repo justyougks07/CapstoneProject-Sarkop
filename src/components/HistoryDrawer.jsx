@@ -1,3 +1,5 @@
+import { memo } from 'react'
+import { useLiveClock } from '../hooks/useLiveClock.js'
 import { formatOrderTime } from '../utils/dateTime.js'
 import { formatQuantity, getBillKey, ITEM_STATUS_LABELS } from '../utils/kdsLogic.js'
 import { formatElapsedSla, getElapsedSeconds } from '../utils/sla.js'
@@ -19,15 +21,15 @@ function CloseIcon() {
   )
 }
 
-export default function HistoryDrawer({
+const HistoryDrawer = memo(function HistoryDrawer({
   isOpen,
   onClose,
   completedBills,
-  nowMs,
   storeTimeZone,
   events = [],
   eventDurations = new Map(),
 }) {
+  const nowMs = useLiveClock(isOpen)
   if (!isOpen) return null
 
   const eventsByBill = new Map()
@@ -141,4 +143,6 @@ export default function HistoryDrawer({
       </div>
     </div>
   )
-}
+})
+
+export default HistoryDrawer

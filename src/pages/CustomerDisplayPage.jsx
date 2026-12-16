@@ -1,32 +1,31 @@
-import { useEffect, useMemo } from 'react'
+import { memo, useEffect, useMemo } from 'react'
 import { ThemeIcon } from '../components/KdsHeader.jsx'
 import { useKdsOrders } from '../hooks/useKdsOrders.js'
+import { useLiveClock } from '../hooks/useLiveClock.js'
 import { useTheme } from '../hooks/useTheme.js'
 import {
   STATUS_DALAM_PROSES,
   STATUS_SELESAI,
   formatQuantity,
 } from '../utils/kdsLogic.js'
-import { DEFAULT_STORE_TIMEZONE, formatOrderTime } from '../utils/dateTime.js'
+import { formatDigitalClock, formatOrderTime } from '../utils/dateTime.js'
 
-function formatDigitalClock(nowMs, timeZone = DEFAULT_STORE_TIMEZONE) {
-  return new Intl.DateTimeFormat('id-ID', {
-    timeZone,
-    hour: '2-digit',
-    minute: '2-digit',
-    second: '2-digit',
-    hour12: false,
-  })
-    .format(new Date(nowMs))
-    .replace(/\./g, ':')
-}
+const CustomerDigitalClock = memo(function CustomerDigitalClock({
+  storeTimeZone,
+}) {
+  const nowMs = useLiveClock(true)
+  return (
+    <span className="expo-clock" aria-label="Jam saat ini">
+      {formatDigitalClock(nowMs, storeTimeZone)}
+    </span>
+  )
+})
 
 export default function CustomerDisplayPage() {
   const { theme, toggleTheme } = useTheme()
   const {
     businessDate,
     storeTimeZone,
-    nowMs,
     bills,
     loading,
     errorMessage,
@@ -77,9 +76,7 @@ export default function CustomerDisplayPage() {
             <h1 className="expo-brand__title">SARKOP · STATUS PESANAN</h1>
           </div>
 
-          <span className="expo-clock" aria-label="Jam saat ini">
-            {formatDigitalClock(nowMs, storeTimeZone)}
-          </span>
+          <CustomerDigitalClock storeTimeZone={storeTimeZone} />
         </div>
 
         <div className="expo-header__right">

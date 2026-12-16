@@ -7,16 +7,32 @@ import {
   canTransitionItemStatus,
   computeBillStats,
   computeEventDurations,
+  DEFAULT_GRID_LEFT_PRIORITY_THRESHOLD,
   deriveVerifiedMap,
   filterBillsByStatus,
   getItemKey,
   getNextItemStatus,
   getTransitionStepsToDone,
   getUncheckTransitionSteps,
+  sortBillsByOrderTime,
   STATUS_DALAM_PROSES,
   STATUS_FLOW,
   STATUS_SELESAI,
 } from '../src/utils/kdsLogic.js'
+import {
+  closeDisplaySession,
+  createDefaultDisplaySession,
+  DISPLAY_SESSION_STORAGE_KEY,
+  filterBillsByDisplaySession,
+  filterEventsBySessionBills,
+  loadDisplaySession,
+  openNewDisplaySession,
+  resumeLastDisplaySession,
+  saveDisplaySession,
+  SESSION_SCOPE_ALL_TODAY,
+  SESSION_SCOPE_SINCE_OPEN,
+  updateDisplaySessionScope,
+} from '../src/utils/displaySession.js'
 import {
   advanceOrderItemNext,
   completeOrderItemDirectly,
@@ -893,43 +909,246 @@ test('19. Batal selesaikan satu item pada bill Selesai mengembalikan bill ke Dal
   )
 })
 
-test('20. buildSequentialGridItems menjaga urutan card kiri-ke-kanan sesuai urutan pesanan masuk', () => {
+test('20. buildSequentialGridItems memakai threshold prioritas kiri saat selisih tipis dan lompat ke kolom atas saat selisih jauh', () => {
+  // Kasus A: selisih tinggi tipis (TX-1 h=16 vs TX-2/TX-3 h=12, beda 4 <= threshold 6)
+  // -> TX-4 tetap masuk kolom paling kiri (col 0, y=16), lalu TX-5 ke col 1 (y=12), TX-6 ke col 2 (y=12)
+  const smallDiffBills = [
+    { billKey: `${STORE_A}::TX-1`, h: 16 },
+    { billKey: `${STORE_A}::TX-2`, h: 12 },
+    { billKey: `${STORE_A}::TX-3`, h: 12 },
+    { billKey: `${STORE_A}::TX-4`, h: 12 },
+    { billKey: `${STORE_A}::TX-5`, h: 12 },
+    { billKey: `${STORE_A}::TX-6`, h: 12 },
+  ]
+  const smallDiffGrid = buildSequentialGridItems(
+    smallDiffBills,
+    3,
+    (b) => b.h,
+    DEFAULT_GRID_LEFT_PRIORITY_THRESHOLD
+  )
+  assert.deepEqual(
+    smallDiffGrid.map((g) => ({ i: g.i, x: g.x, y: g.y })),
+    [
+      { i: `${STORE_A}::TX-1`, x: 0, y: 0 },
+      { i: `${STORE_A}::TX-2`, x: 1, y: 0 },
+      { i: `${STORE_A}::TX-3`, x: 2, y: 0 },
+      { i: `${STORE_A}::TX-4`, x: 0, y: 16 },
+      { i: `${STORE_A}::TX-5`, x: 1, y: 12 },
+      { i: `${STORE_A}::TX-6`, x: 2, y: 12 },
+    ]
+  )
+
+  // Kasus B: selisih tinggi besar (TX-1 h=24 vs TX-2/TX-3 h=12, beda 12 > threshold 6)
+  // -> TX-4 langsung mengisi ruang kosong teratas paling kiri (col 1, y=12), lalu TX-5 ke col 2 (y=12)
+  const largeDiffBills = [
+    { billKey: `${STORE_A}::TX-1`, h: 24 },
+    { billKey: `${STORE_A}::TX-2`, h: 12 },
+    { billKey: `${STORE_A}::TX-3`, h: 12 },
+    { billKey: `${STORE_A}::TX-4`, h: 12 },
+    { billKey: `${STORE_A}::TX-5`, h: 12 },
+  ]
+  const largeDiffGrid = buildSequentialGridItems(
+    largeDiffBills,
+    3,
+    (b) => b.h,
+    DEFAULT_GRID_LEFT_PRIORITY_THRESHOLD
+  )
+  assert.deepEqual(
+    largeDiffGrid.map((g) => ({ i: g.i, x: g.x, y: g.y })),
+    [
+      { i: `${STORE_A}::TX-1`, x: 0, y: 0 },
+      { i: `${STORE_A}::TX-2`, x: 1, y: 0 },
+      { i: `${STORE_A}::TX-3`, x: 2, y: 0 },
+      { i: `${STORE_A}::TX-4`, x: 1, y: 12 },
+      { i: `${STORE_A}::TX-5`, x: 2, y: 12 },
+    ]
+  )
+})
+
+test('21. buildSequentialGridItems rapat tanpa gap vertikal dan menjaga keseimbangan kolom saat 227 data panjang bervariasi', () => {
+  // Simulasikan 227 bill dengan tinggi sangat bervariasi (1..8 item)
+  const fakeBills = Array.from({ length: 227 }, (_, idx) => ({
+    billKey: `${STORE_A}::TX-${String(idx + 1).padStart(4, '0')}`,
+    itemsCount: idx % 3 === 1 ? 8 : (idx % 4) + 1,
+  }))
+
+  const getH = (b) => 8 + b.itemsCount * 4
+  const layout = buildSequentialGridItems(
+    fakeBills,
+    3,
+    getH,
+    DEFAULT_GRID_LEFT_PRIORITY_THRESHOLD
+  )
+  assert.equal(layout.length, 227)
+
+  // Cek di setiap kolom: tidak ada gap vertikal sama sekali (setiap kartu menempel tepat di bawah kartu sebelumnya)
+  const byCol = [[], [], []]
+  for (const item of layout) {
+    byCol[item.x].push(item)
+  }
+
+  const colBottoms = byCol.map((colItems) => {
+    let cursorY = 0
+    for (const item of colItems) {
+      assert.equal(item.y, cursorY, `Tidak boleh ada gap vertikal di kolom ${item.x}`)
+      cursorY += item.h
+    }
+    return cursorY
+  })
+
+  // Selisih tinggi antara kolom tertinggi dan terpendek tetap dibatasi (<= tinggi 1 kartu maks + threshold)
+  const maxCardH = Math.max(...fakeBills.map(getH))
+  const spread = Math.max(...colBottoms) - Math.min(...colBottoms)
+  assert.ok(
+    spread <= maxCardH + DEFAULT_GRID_LEFT_PRIORITY_THRESHOLD,
+    `Selisih kolom (${spread}) harus <= tinggi 1 kartu maks + threshold (${maxCardH + DEFAULT_GRID_LEFT_PRIORITY_THRESHOLD})`
+  )
+})
+
+function createMemoryStorage() {
+  const map = new Map()
+  return {
+    getItem: (key) => (map.has(key) ? map.get(key) : null),
+    setItem: (key, val) => map.set(key, String(val)),
+    removeItem: (key) => map.delete(key),
+  }
+}
+
+test('22. Manajemen sesi tampilan: buka/tutup manual, tetap terbuka saat refresh, dan menyaring data dengan benar', () => {
+  const storage = createMemoryStorage()
+
+  // Kondisi awal sebelum sesi dibuka -> tertutup & data tidak ditampilkan
+  const initial = loadDisplaySession(storage)
+  assert.equal(initial.isOpen, false)
+
   const txs = [
-    { ...makeSampleTx(STORE_A, 'TX-3', 103), occurred_at: '2026-12-08T00:12:00Z' },
-    { ...makeSampleTx(STORE_A, 'TX-1', 101), occurred_at: '2026-12-08T00:10:00Z' },
-    { ...makeSampleTx(STORE_A, 'TX-4', 104), occurred_at: '2026-12-08T00:13:00Z' },
-    { ...makeSampleTx(STORE_A, 'TX-2', 102), occurred_at: '2026-12-08T00:11:00Z' },
+    { ...makeSampleTx(STORE_A, 'TX-OLD', 101), occurred_at: '2026-12-16T08:00:00Z' },
+    { ...makeSampleTx(STORE_A, 'TX-NEW-1', 102), occurred_at: '2026-12-16T12:05:00Z' },
+    { ...makeSampleTx(STORE_A, 'TX-NEW-2', 103), occurred_at: '2026-12-16T12:10:00Z' },
   ]
   const items = [
-    makeSampleItem(STORE_A, 'TX-3', 0, 'Item 3', 'pending', null),
-    makeSampleItem(STORE_A, 'TX-1', 0, 'Item 1a', 'pending', null),
-    makeSampleItem(STORE_A, 'TX-1', 1, 'Item 1b', 'pending', null),
-    makeSampleItem(STORE_A, 'TX-1', 2, 'Item 1c', 'pending', null),
-    makeSampleItem(STORE_A, 'TX-4', 0, 'Item 4', 'pending', null),
-    makeSampleItem(STORE_A, 'TX-2', 0, 'Item 2', 'pending', null),
+    makeSampleItem(STORE_A, 'TX-OLD', 0, 'Kopi Pagi', 'pending', null),
+    makeSampleItem(STORE_A, 'TX-NEW-1', 0, 'Nasi Sarkop', 'pending', null),
+    makeSampleItem(STORE_A, 'TX-NEW-2', 0, 'Teh Tarik', 'done', '2026-12-16T12:12:00Z'),
+  ]
+  const allBills = buildBills({
+    transactions: txs,
+    items,
+    verifiedMap: deriveVerifiedMap(items),
+    nowMs: Date.parse('2026-12-16T12:15:00Z'),
+  })
+  const allEvents = [
+    { id: 1, store_id: STORE_A, transaction_code: 'TX-OLD', line_number: 0 },
+    { id: 2, store_id: STORE_A, transaction_code: 'TX-NEW-2', line_number: 0 },
   ]
 
+  // Saat sesi tertutup -> tidak ada bill maupun event yang tampil
+  assert.equal(filterBillsByDisplaySession(allBills, initial).length, 0)
+
+  // Buka sesi baru pada 12:00 UTC dengan scope default 'since_open'
+  const opened = openNewDisplaySession(initial, {
+    scope: SESSION_SCOPE_SINCE_OPEN,
+    businessDate: '2026-12-16',
+    nowMs: Date.parse('2026-12-16T12:00:00Z'),
+  })
+  saveDisplaySession(opened, storage)
+
+  // Simulasi refresh halaman: baca ulang dari storage -> sesi HARUS tetap terbuka dengan openedAt sama
+  const afterRefresh = loadDisplaySession(storage)
+  assert.equal(afterRefresh.isOpen, true)
+  assert.equal(afterRefresh.sessionNumber, 1)
+  assert.equal(afterRefresh.openedAt, '2026-12-16T12:00:00.000Z')
+  assert.equal(afterRefresh.scope, SESSION_SCOPE_SINCE_OPEN)
+
+  const sinceOpenBills = filterBillsByDisplaySession(allBills, afterRefresh)
+  assert.deepEqual(
+    sinceOpenBills.map((b) => b.transactionCode),
+    ['TX-NEW-1', 'TX-NEW-2']
+  )
+  assert.deepEqual(
+    filterEventsBySessionBills(allEvents, sinceOpenBills).map((e) => e.id),
+    [2]
+  )
+
+  // Ubah cakupan ke Semua Hari Ini -> semua 3 bill tampil, openedAt tetap terjaga
+  const allTodaySession = saveDisplaySession(
+    updateDisplaySessionScope(afterRefresh, SESSION_SCOPE_ALL_TODAY),
+    storage
+  )
+  assert.equal(allTodaySession.openedAt, '2026-12-16T12:00:00.000Z')
+  assert.equal(filterBillsByDisplaySession(allBills, allTodaySession).length, 3)
+
+  // Tutup sesi secara manual -> tersimpan ke storage & simpan ringkasan sesi terakhir
+  const closed = saveDisplaySession(
+    closeDisplaySession(allTodaySession, {
+      summary: computeBillStats(sinceOpenBills),
+      nowMs: Date.parse('2026-12-16T14:00:00Z'),
+    }),
+    storage
+  )
+  const afterCloseRefresh = loadDisplaySession(storage)
+  assert.equal(afterCloseRefresh.isOpen, false)
+  assert.equal(filterBillsByDisplaySession(allBills, afterCloseRefresh).length, 0)
+  assert.equal(afterCloseRefresh.lastClosedSession?.sessionNumber, 1)
+  assert.deepEqual(afterCloseRefresh.lastClosedSession?.summary, {
+    total: 2,
+    dalamProses: 1,
+    selesai: 1,
+  })
+
+  // Lanjutkan sesi terakhir (misal tak sengaja tertutup) -> openedAt asli kembali aktif
+  const resumed = saveDisplaySession(
+    resumeLastDisplaySession(closed),
+    storage
+  )
+  assert.equal(resumed.isOpen, true)
+  assert.equal(resumed.sessionNumber, 1)
+  assert.equal(resumed.openedAt, '2026-12-16T12:00:00.000Z')
+
+  // Storage rusak -> fallback aman ke default tertutup tanpa error
+  storage.setItem(DISPLAY_SESSION_STORAGE_KEY, '{broken json')
+  assert.deepEqual(loadDisplaySession(storage), createDefaultDisplaySession())
+})
+
+test('23. sortBillsByOrderTime menyusun bill kiri-ke-kanan ketat berdasarkan waktu masuk (terlama dulu) dan nomor struk', () => {
+  const txs = [
+    { ...makeSampleTx(STORE_A, 'TX-LATE', 210), occurred_at: '2026-12-16T12:20:00Z' },
+    { ...makeSampleTx(STORE_A, 'TX-SAME-2', 202), occurred_at: '2026-12-16T12:10:00Z' },
+    { ...makeSampleTx(STORE_A, 'TX-DONE-EARLY', 199), occurred_at: '2026-12-16T12:05:00Z' },
+    { ...makeSampleTx(STORE_A, 'TX-SAME-1', 201), occurred_at: '2026-12-16T12:10:00Z' },
+  ]
+  const items = [
+    makeSampleItem(STORE_A, 'TX-LATE', 0, 'Menu Late', 'pending', null),
+    makeSampleItem(STORE_A, 'TX-SAME-2', 0, 'Menu Same 2', 'pending', null),
+    makeSampleItem(STORE_A, 'TX-DONE-EARLY', 0, 'Menu Done', 'done', '2026-12-16T12:06:00Z'),
+    makeSampleItem(STORE_A, 'TX-SAME-1', 0, 'Menu Same 1', 'pending', null),
+  ]
   const bills = buildBills({
     transactions: txs,
     items,
-    verifiedMap: new Map(),
-    nowMs: Date.parse('2026-12-08T00:14:00Z'),
+    verifiedMap: deriveVerifiedMap(items),
+    nowMs: Date.parse('2026-12-16T12:25:00Z'),
   })
 
-  // Urutan bills wajib TX-1 -> TX-2 -> TX-3 -> TX-4 meskipun TX-1 lebih tinggi
+  const sorted = sortBillsByOrderTime(bills)
   assert.deepEqual(
-    bills.map((b) => b.transactionCode),
-    ['TX-1', 'TX-2', 'TX-3', 'TX-4']
+    sorted.map((b) => ({ code: b.transactionCode, receipt: b.receiptNumber })),
+    [
+      { code: 'TX-DONE-EARLY', receipt: 199 },
+      { code: 'TX-SAME-1', receipt: 201 },
+      { code: 'TX-SAME-2', receipt: 202 },
+      { code: 'TX-LATE', receipt: 210 },
+    ]
   )
 
-  const grid = buildSequentialGridItems(bills, 3, (b) => 8 + b.items.length * 4)
+  const layout = buildSequentialGridItems(sorted, 3, () => 12)
   assert.deepEqual(
-    grid.map((g) => ({ i: g.i, x: g.x, yRow: g.y / 10000 })),
+    layout.map((g) => ({ i: g.i, x: g.x, y: g.y })),
     [
-      { i: `${STORE_A}::TX-1`, x: 0, yRow: 0 },
-      { i: `${STORE_A}::TX-2`, x: 1, yRow: 0 },
-      { i: `${STORE_A}::TX-3`, x: 2, yRow: 0 },
-      { i: `${STORE_A}::TX-4`, x: 0, yRow: 1 },
+      { i: `${STORE_A}::TX-DONE-EARLY`, x: 0, y: 0 },
+      { i: `${STORE_A}::TX-SAME-1`, x: 1, y: 0 },
+      { i: `${STORE_A}::TX-SAME-2`, x: 2, y: 0 },
+      { i: `${STORE_A}::TX-LATE`, x: 0, y: 12 },
     ]
   )
 })

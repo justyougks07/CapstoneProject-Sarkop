@@ -311,15 +311,13 @@ export function buildBills({
       return a.status === STATUS_DALAM_PROSES ? -1 : 1
     }
     if (a.status === STATUS_DALAM_PROSES) {
-      if (a.occurredAtMs !== b.occurredAtMs) {
-        return a.occurredAtMs - b.occurredAtMs
-      }
-      return String(a.transactionCode).localeCompare(String(b.transactionCode))
+      return compareBillsByOrderTime(a, b)
     }
-    return (
+    const compDiff =
       (b.verificationCompletedAtMs ?? b.occurredAtMs) -
       (a.verificationCompletedAtMs ?? a.occurredAtMs)
-    )
+    if (compDiff !== 0) return compDiff
+    return compareBillsByOrderTime(a, b)
   })
 
   return bills
@@ -345,6 +343,41 @@ export function computeBillStats(bills) {
     dalamProses,
     selesai,
   }
+}
+
+/**
+ * Pembanding kronologis bill berdasarkan waktu pesanan masuk (terlama dulu),
+ * lalu nomor struk (numerik), kode transaksi, dan billKey sebagai tie-breaker deterministik.
+ */
+export function compareBillsByOrderTime(a, b) {
+  const timeA = a?.occurredAtMs ?? 0
+  const timeB = b?.occurredAtMs ?? 0
+  if (timeA !== timeB) {
+    return timeA - timeB
+  }
+
+  const receiptA = Number(a?.receiptNumber)
+  const receiptB = Number(b?.receiptNumber)
+  if (
+    Number.isFinite(receiptA) &&
+    Number.isFinite(receiptB) &&
+    receiptA !== receiptB
+  ) {
+    return receiptA - receiptB
+  }
+
+  const txCmp = String(a?.transactionCode ?? '').localeCompare(
+    String(b?.transactionCode ?? '')
+  )
+  if (txCmp !== 0) return txCmp
+  return String(a?.billKey ?? '').localeCompare(String(b?.billKey ?? ''))
+}
+
+/**
+ * Mengurutkan daftar bill secara kronologis berdasarkan waktu pesanan masuk (terlama -> terbaru).
+ */
+export function sortBillsByOrderTime(bills = []) {
+  return [...bills].sort(compareBillsByOrderTime)
 }
 
 /**
@@ -406,17 +439,55 @@ export function buildSmartQueueItems(bills) {
   return queue
 }
 
+// Toleransi selisih tinggi kolom (6 unit grid ≈ 108px / ~2 baris item) agar beda tipis
+// tetap memprioritaskan penempatan di kolom paling kiri sesuai urutan waktu.
+export const DEFAULT_GRID_LEFT_PRIORITY_THRESHOLD = 6
+
 /**
- * Menyusun koordinat grid berurutan kiri-ke-kanan sesuai urutan bill masuk
- * agar posisi kartu tidak teracak oleh penempatan greedy kolom terpendek.
+ * Menyusun koordinat grid rapat secara vertikal tanpa celah (masonry) sambil
+ * menjaga urutan waktu dari kiri ke kanan:
+ * - Cari posisi kosong paling atas (minHeight) di antara semua kolom.
+ * - Pilih kolom paling kiri yang memenuhi colHeight <= minHeight + leftPriorityThreshold.
+ * - Jika selisih tinggi masih tipis (<= threshold), kartu tetap di kolom paling kiri;
+ *   jika kolom kiri jauh lebih panjang (> threshold), kartu mengisi kolom teratas yang kosong.
  */
-export function buildSequentialGridItems(bills, columnCount, getHeightUnits) {
+export function buildSequentialGridItems(
+  bills,
+  columnCount,
+  getHeightUnits,
+  leftPriorityThreshold = DEFAULT_GRID_LEFT_PRIORITY_THRESHOLD
+) {
   const cols = Math.max(1, Number(columnCount) || 1)
-  return bills.map((bill, idx) => ({
-    i: bill.billKey,
-    x: idx % cols,
-    y: Math.floor(idx / cols) * 10000,
-    w: 1,
-    h: getHeightUnits(bill),
-  }))
+  const threshold = Math.max(0, Number(leftPriorityThreshold) || 0)
+  const colHeights = new Array(cols).fill(0)
+
+  return bills.map((bill) => {
+    let minHeight = colHeights[0]
+    for (let c = 1; c < cols; c++) {
+      if (colHeights[c] < minHeight) {
+        minHeight = colHeights[c]
+      }
+    }
+
+    const maxAllowedY = minHeight + threshold
+    let bestCol = 0
+    for (let c = 0; c < cols; c++) {
+      if (colHeights[c] <= maxAllowedY) {
+        bestCol = c
+        break
+      }
+    }
+
+    const h = Math.max(1, Number(getHeightUnits(bill)) || 1)
+    const y = colHeights[bestCol]
+    colHeights[bestCol] = y + h
+
+    return {
+      i: bill.billKey,
+      x: bestCol,
+      y,
+      w: 1,
+      h,
+    }
+  })
 }

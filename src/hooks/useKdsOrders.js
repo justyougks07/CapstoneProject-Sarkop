@@ -105,6 +105,7 @@ export function useKdsOrders({ onSessionExpired, includeEvents = true } = {}) {
         (a, b) => Number(b.id) - Number(a.id)
       )
     )
+    setNowMs(Date.now())
     if (store.transactionsMap.size > 0) {
       setRlsWarning(null)
     }
@@ -122,6 +123,7 @@ export function useKdsOrders({ onSessionExpired, includeEvents = true } = {}) {
           (a, b) => Number(b.id) - Number(a.id)
         )
       )
+      setNowMs(Date.now())
       if (store.transactionsMap.size > 0) {
         setRlsWarning(null)
       }
@@ -533,16 +535,12 @@ export function useKdsOrders({ onSessionExpired, includeEvents = true } = {}) {
     }
   }, [includeEvents, scheduleFlush])
 
-  // Ticker 1 detik HANYA untuk memperbarui tampilan countdown (sumber waktu tetap timestamp DB)
-  // sekaligus mendeteksi pergantian tanggal bisnis di tengah malam.
+  // Pantau pergantian tanggal bisnis di tengah malam secara ringan tanpa rebuild bills tiap detik.
   useEffect(() => {
     const intervalId = setInterval(() => {
-      const current = new Date()
-      setNowMs(current.getTime())
-
-      const today = getTodayBusinessDate(current, storeTimeZoneRef.current)
+      const today = getTodayBusinessDate(new Date(), storeTimeZoneRef.current)
       setBusinessDate((prev) => (prev === today ? prev : today))
-    }, 1000)
+    }, 30000)
 
     return () => clearInterval(intervalId)
   }, [])
@@ -559,6 +557,21 @@ export function useKdsOrders({ onSessionExpired, includeEvents = true } = {}) {
       }),
     [transactions, items, verifiedMap, nowMs]
   )
+
+  const hasActiveCountdown = useMemo(
+    () => bills.some((bill) => bill.isCountingDown),
+    [bills]
+  )
+
+  // Ticker 1 detik HANYA aktif saat ada bill yang sedang dalam countdown finalisasi 30 detik.
+  useEffect(() => {
+    if (!hasActiveCountdown) return undefined
+    const intervalId = setInterval(() => {
+      setNowMs(Date.now())
+    }, 1000)
+
+    return () => clearInterval(intervalId)
+  }, [hasActiveCountdown])
 
   const eventDurations = useMemo(() => computeEventDurations(events), [events])
 

@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { memo, useMemo, useState } from 'react'
 import { formatOrderTime } from '../utils/dateTime.js'
 import {
   buildSmartQueueItems,
@@ -17,7 +17,7 @@ function loadRekapMode() {
   }
 }
 
-export default function AllDaySummary({
+const AllDaySummary = memo(function AllDaySummary({
   bills,
   isOpen,
   storeTimeZone,
@@ -76,7 +76,10 @@ export default function AllDaySummary({
     }
   }, [bills])
 
-  const smartQueueItems = useMemo(() => buildSmartQueueItems(bills), [bills])
+  const smartQueueItems = useMemo(
+    () => (isOpen && mode === 'smart_queue' ? buildSmartQueueItems(bills) : []),
+    [bills, isOpen, mode]
+  )
 
   return (
     <aside
@@ -225,4 +228,6 @@ export default function AllDaySummary({
       </div>
     </aside>
   )
-}
+})
+
+export default AllDaySummary

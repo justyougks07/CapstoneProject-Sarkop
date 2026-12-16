@@ -1,18 +1,60 @@
+import { memo, useEffect, useMemo, useRef, useState } from 'react'
 import StatusFilters from './StatusFilters.jsx'
 import StatsRow from './StatsRow.jsx'
-import { DEFAULT_STORE_TIMEZONE } from '../utils/dateTime.js'
+import { useLiveClock } from '../hooks/useLiveClock.js'
+import {
+  formatDigitalClock,
+  formatSessionTimestamp,
+} from '../utils/dateTime.js'
+import {
+  SESSION_SCOPE_ALL_TODAY,
+  SESSION_SCOPE_SINCE_OPEN,
+} from '../utils/displaySession.js'
+import { STATUS_DALAM_PROSES } from '../utils/kdsLogic.js'
+import {
+  formatElapsedSla,
+  getElapsedSeconds,
+  SLA_TARGET_SECONDS,
+} from '../utils/sla.js'
 
-function formatDigitalClock(nowMs, timeZone = DEFAULT_STORE_TIMEZONE) {
-  return new Intl.DateTimeFormat('id-ID', {
-    timeZone,
-    hour: '2-digit',
-    minute: '2-digit',
-    second: '2-digit',
-    hour12: false,
-  })
-    .format(new Date(nowMs))
-    .replace(/\./g, ':')
-}
+const LiveDigitalClock = memo(function LiveDigitalClock({ storeTimeZone }) {
+  const nowMs = useLiveClock(true)
+  return (
+    <span className="expo-clock" aria-label="Jam dapur">
+      {formatDigitalClock(nowMs, storeTimeZone)}
+    </span>
+  )
+})
+
+const LiveStatsStrip = memo(function LiveStatsStrip({ bills, stats }) {
+  const hasActiveBills = stats.dalamProses > 0
+  const nowMs = useLiveClock(hasActiveBills)
+
+  const { lateCount, avgLabel } = useMemo(() => {
+    let late = 0
+    let totalSeconds = 0
+    let counted = 0
+
+    for (const bill of bills) {
+      const elapsed = getElapsedSeconds(bill, nowMs)
+      if (bill.status === STATUS_DALAM_PROSES && elapsed >= SLA_TARGET_SECONDS) {
+        late++
+      }
+      if (bill.occurredAtMs) {
+        totalSeconds += elapsed
+        counted++
+      }
+    }
+
+    const avg =
+      counted > 0
+        ? formatElapsedSla(Math.round(totalSeconds / counted))
+        : '--:--'
+    return { lateCount: late, avgLabel: avg }
+  }, [bills, nowMs])
+
+  return <StatsRow stats={stats} lateCount={lateCount} avgLabel={avgLabel} />
+})
 
 function SoundIcon({ muted }) {
   if (muted) {
@@ -141,15 +183,15 @@ function LogOutIcon() {
   )
 }
 
-export default function KdsHeader({
+const KdsHeader = memo(function KdsHeader({
   connectionStatus,
-  nowMs,
   storeTimeZone,
+  businessDate,
   activeFilter,
   onChangeFilter,
+  bills = [],
   stats,
-  lateCount,
-  avgLabel,
+  totalTodayBills = 0,
   soundEnabled,
   onToggleSound,
   theme,
@@ -157,9 +199,35 @@ export default function KdsHeader({
   summaryOpen,
   onToggleSummary,
   onOpenHistory,
+  displaySession,
+  sessionPanelOpen = false,
+  onToggleSessionPanel,
+  onCloseSessionPanel,
+  onOpenSession,
+  onCloseSession,
+  onResumeLastSession,
+  onChangeSessionScope,
   userEmail,
   onSignOut,
 }) {
+  const [confirmingClose, setConfirmingClose] = useState(false)
+  const sessionMenuRef = useRef(null)
+
+  useEffect(() => {
+    if (!sessionPanelOpen) return undefined
+    const handlePointerDown = (event) => {
+      if (
+        sessionMenuRef.current &&
+        !sessionMenuRef.current.contains(event.target)
+      ) {
+        setConfirmingClose(false)
+        onCloseSessionPanel?.()
+      }
+    }
+    document.addEventListener('mousedown', handlePointerDown)
+    return () => document.removeEventListener('mousedown', handlePointerDown)
+  }, [sessionPanelOpen, onCloseSessionPanel])
+
   const isOnline = connectionStatus === 'ONLINE'
   const dotModifier = isOnline
     ? 'expo-live-dot--online'
@@ -172,6 +240,50 @@ export default function KdsHeader({
     : connectionStatus === 'CONNECTING'
       ? 'Menyambung ke Supabase'
       : 'Koneksi Terputus'
+
+  const isSessionOpen = Boolean(displaySession?.isOpen)
+  const openedLabel = isSessionOpen
+    ? formatSessionTimestamp(
+        displaySession.openedAt,
+        storeTimeZone,
+        businessDate
+      )
+    : null
+  const hiddenOlderCount =
+    isSessionOpen && displaySession.scope === SESSION_SCOPE_SINCE_OPEN
+      ? Math.max(0, totalTodayBills - stats.total)
+      : 0
+  const lastClosed = displaySession?.lastClosedSession || null
+  const lastOpenedLabel = lastClosed
+    ? formatSessionTimestamp(lastClosed.openedAt, storeTimeZone, businessDate)
+    : null
+
+  const handleToggleMenu = () => {
+    setConfirmingClose(false)
+    onToggleSessionPanel?.()
+  }
+
+  const handleRequestClose = () => {
+    if (stats.dalamProses > 0 && !confirmingClose) {
+      setConfirmingClose(true)
+      return
+    }
+    setConfirmingClose(false)
+    onCloseSession?.()
+    onCloseSessionPanel?.()
+  }
+
+  const handleOpenWithScope = (scope) => {
+    setConfirmingClose(false)
+    onOpenSession?.(scope)
+    onCloseSessionPanel?.()
+  }
+
+  const handleResume = () => {
+    setConfirmingClose(false)
+    onResumeLastSession?.()
+    onCloseSessionPanel?.()
+  }
 
   return (
     <>
@@ -186,9 +298,7 @@ export default function KdsHeader({
             <h1 className="expo-brand__title">SARKOP · KITCHEN</h1>
           </div>
 
-          <span className="expo-clock" aria-label="Jam dapur">
-            {formatDigitalClock(nowMs, storeTimeZone)}
-          </span>
+          <LiveDigitalClock storeTimeZone={storeTimeZone} />
 
           <StatusFilters
             activeFilter={activeFilter}
@@ -198,10 +308,204 @@ export default function KdsHeader({
         </div>
 
         <div className="expo-header__center">
-          <StatsRow stats={stats} lateCount={lateCount} avgLabel={avgLabel} />
+          <LiveStatsStrip bills={bills} stats={stats} />
         </div>
 
         <div className="expo-header__right">
+          {displaySession && (
+            <div className="expo-session-menu" ref={sessionMenuRef}>
+              <button
+                type="button"
+                className={`expo-tool-btn expo-session-btn ${
+                  isSessionOpen
+                    ? 'expo-session-btn--open'
+                    : 'expo-session-btn--closed'
+                } ${sessionPanelOpen ? 'expo-tool-btn--active' : ''}`}
+                onClick={handleToggleMenu}
+                aria-expanded={sessionPanelOpen}
+                aria-haspopup="dialog"
+                title="Kelola sesi tampilan data dapur (S)"
+              >
+                <span
+                  className={`expo-session-dot ${
+                    isSessionOpen
+                      ? 'expo-session-dot--open'
+                      : 'expo-session-dot--closed'
+                  }`}
+                  aria-hidden="true"
+                />
+                <span>
+                  {isSessionOpen
+                    ? `Sesi #${displaySession.sessionNumber}`
+                    : 'Sesi Tutup'}
+                </span>
+                {isSessionOpen && (
+                  <span className="expo-tool-badge">
+                    {displaySession.scope === SESSION_SCOPE_ALL_TODAY
+                      ? 'Semua'
+                      : openedLabel}
+                  </span>
+                )}
+              </button>
+
+              {sessionPanelOpen && (
+                <div
+                  className="expo-session-popover"
+                  role="dialog"
+                  aria-label="Manajemen sesi tampilan dapur"
+                >
+                  {isSessionOpen ? (
+                    <>
+                      <div className="expo-session-popover__head">
+                        <div>
+                          <div className="expo-session-popover__title">
+                            Sesi #{displaySession.sessionNumber} Aktif
+                          </div>
+                          <div className="expo-session-popover__meta">
+                            Dibuka {openedLabel} · Tetap aktif saat refresh
+                          </div>
+                        </div>
+                        <span className="expo-session-pill expo-session-pill--open">
+                          TERBUKA
+                        </span>
+                      </div>
+
+                      <div className="expo-session-popover__section">
+                        <span className="expo-session-popover__label">
+                          Cakupan Tampilan Data
+                        </span>
+                        <div
+                          className="expo-segmented expo-session-scope-toggle"
+                          role="group"
+                          aria-label="Cakupan data sesi"
+                        >
+                          <button
+                            type="button"
+                            className={`expo-seg-btn ${
+                              displaySession.scope === SESSION_SCOPE_SINCE_OPEN
+                                ? 'expo-seg-btn--active'
+                                : ''
+                            }`}
+                            onClick={() =>
+                              onChangeSessionScope?.(SESSION_SCOPE_SINCE_OPEN)
+                            }
+                          >
+                            <span>Sejak Buka</span>
+                          </button>
+                          <button
+                            type="button"
+                            className={`expo-seg-btn ${
+                              displaySession.scope === SESSION_SCOPE_ALL_TODAY
+                                ? 'expo-seg-btn--active'
+                                : ''
+                            }`}
+                            onClick={() =>
+                              onChangeSessionScope?.(SESSION_SCOPE_ALL_TODAY)
+                            }
+                          >
+                            <span>Semua Hari Ini</span>
+                            <span className="expo-seg-btn__count">
+                              {totalTodayBills}
+                            </span>
+                          </button>
+                        </div>
+                        <p className="expo-session-popover__hint">
+                          {displaySession.scope === SESSION_SCOPE_SINCE_OPEN
+                            ? hiddenOlderCount > 0
+                              ? `Menampilkan ${stats.total} bill sejak ${openedLabel}. ${hiddenOlderCount} bill sebelumnya disembunyikan.`
+                              : `Menampilkan ${stats.total} bill yang masuk sejak ${openedLabel}.`
+                            : `Menampilkan seluruh ${stats.total} bill pada tanggal bisnis ${businessDate}.`}
+                        </p>
+                      </div>
+
+                      {confirmingClose ? (
+                        <div className="expo-session-confirm">
+                          <p className="expo-session-confirm__text">
+                            Masih ada <strong>{stats.dalamProses} bill</strong>{' '}
+                            dalam proses. Tutup sesi tampilan sekarang?
+                          </p>
+                          <div className="expo-session-confirm__actions">
+                            <button
+                              type="button"
+                              className="expo-tool-btn"
+                              onClick={() => setConfirmingClose(false)}
+                            >
+                              Batal
+                            </button>
+                            <button
+                              type="button"
+                              className="expo-tool-btn expo-tool-btn--danger"
+                              onClick={handleRequestClose}
+                            >
+                              Ya, Tutup Sesi
+                            </button>
+                          </div>
+                        </div>
+                      ) : (
+                        <div className="expo-session-popover__footer">
+                          <button
+                            type="button"
+                            className="expo-tool-btn expo-tool-btn--danger expo-session-full-btn"
+                            onClick={handleRequestClose}
+                          >
+                            Tutup Sesi
+                          </button>
+                        </div>
+                      )}
+                    </>
+                  ) : (
+                    <>
+                      <div className="expo-session-popover__head">
+                        <div>
+                          <div className="expo-session-popover__title">
+                            Sesi Tampilan Ditutup
+                          </div>
+                          <div className="expo-session-popover__meta">
+                            Data tidak ditampilkan sampai sesi dibuka
+                          </div>
+                        </div>
+                        <span className="expo-session-pill expo-session-pill--closed">
+                          TUTUP
+                        </span>
+                      </div>
+
+                      <div className="expo-session-popover__actions">
+                        <button
+                          type="button"
+                          className="expo-tool-btn expo-tool-btn--primary expo-session-full-btn"
+                          onClick={() =>
+                            handleOpenWithScope(SESSION_SCOPE_SINCE_OPEN)
+                          }
+                        >
+                          Buka Sesi Baru (Mulai Sekarang)
+                        </button>
+                        <button
+                          type="button"
+                          className="expo-tool-btn expo-session-full-btn"
+                          onClick={() =>
+                            handleOpenWithScope(SESSION_SCOPE_ALL_TODAY)
+                          }
+                        >
+                          Buka Sesi (Semua Hari Ini · {totalTodayBills})
+                        </button>
+                        {lastClosed && (
+                          <button
+                            type="button"
+                            className="expo-tool-btn expo-session-full-btn"
+                            onClick={handleResume}
+                          >
+                            Lanjutkan Sesi #{lastClosed.sessionNumber} (
+                            {lastOpenedLabel})
+                          </button>
+                        )}
+                      </div>
+                    </>
+                  )}
+                </div>
+              )}
+            </div>
+          )}
+
           <button
             type="button"
             className={`expo-tool-btn expo-tool-btn--icon ${
@@ -274,8 +578,10 @@ export default function KdsHeader({
       </header>
 
       <div className="expo-subbar">
-        <StatsRow stats={stats} lateCount={lateCount} avgLabel={avgLabel} />
+        <LiveStatsStrip bills={bills} stats={stats} />
       </div>
     </>
   )
-}
+})
+
+export default KdsHeader

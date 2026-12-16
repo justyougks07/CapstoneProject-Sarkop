@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState } from 'react'
+import { memo, useEffect, useRef, useState } from 'react'
+import { useLiveClock } from '../hooks/useLiveClock.js'
 import { formatCountdown, formatOrderTime } from '../utils/dateTime.js'
 import {
   FINALIZATION_COUNTDOWN_SECONDS,
@@ -236,7 +237,7 @@ function useHorizontalSwipe({
   }
 }
 
-function SwipeableItemRow({
+const SwipeableItemRow = memo(function SwipeableItemRow({
   bill,
   item,
   isCompleted,
@@ -374,11 +375,50 @@ function SwipeableItemRow({
       </div>
     </li>
   )
-}
+})
 
-export default function BillCard({
+const BillPaceBar = memo(function BillPaceBar({ bill, isCompleted }) {
+  const liveNowMs = useLiveClock(!isCompleted)
+  const elapsedSeconds = getElapsedSeconds(bill, liveNowMs)
+  const slaTier = getSlaTier(elapsedSeconds, isCompleted)
+  const paceRatio = isCompleted
+    ? 1
+    : Math.min(1, elapsedSeconds / SLA_TARGET_SECONDS)
+
+  return (
+    <div className="expo-ticket__pace" aria-hidden="true">
+      <div
+        className={`expo-ticket__pace-fill expo-ticket__pace-fill--${slaTier}`}
+        style={{ transform: `scaleX(${paceRatio})` }}
+      />
+    </div>
+  )
+})
+
+const BillSlaPill = memo(function BillSlaPill({ bill, isCompleted }) {
+  const liveNowMs = useLiveClock(!isCompleted)
+  const elapsedSeconds = getElapsedSeconds(bill, liveNowMs)
+  const slaTier = getSlaTier(elapsedSeconds, isCompleted)
+
+  return (
+    <div
+      className={`expo-sla-pill expo-sla-pill--${slaTier}`}
+      title={
+        isCompleted
+          ? 'Durasi penyelesaian pesanan'
+          : 'Durasi berjalan sejak pesanan masuk'
+      }
+    >
+      {slaTier === 'late' && !isCompleted && (
+        <span className="expo-sla-pill__pulse" aria-hidden="true" />
+      )}
+      <span>{formatElapsedSla(elapsedSeconds)}</span>
+    </div>
+  )
+})
+
+const BillCard = memo(function BillCard({
   bill,
-  nowMs,
   storeTimeZone,
   showStoreTag,
   pendingItemKeys,
@@ -396,11 +436,6 @@ export default function BillCard({
 }) {
   const isCompleted = bill.status === STATUS_SELESAI
   const shortStore = bill.storeId ? String(bill.storeId).slice(0, 6) : ''
-  const elapsedSeconds = getElapsedSeconds(bill, nowMs)
-  const slaTier = getSlaTier(elapsedSeconds, isCompleted)
-  const paceRatio = isCompleted
-    ? 1
-    : Math.min(1, elapsedSeconds / SLA_TARGET_SECONDS)
   const countdownRatio = bill.isCountingDown
     ? Math.max(
         0,
@@ -455,12 +490,7 @@ export default function BillCard({
         }}
         aria-label={`Bill #${bill.receiptNumber}`}
       >
-        <div className="expo-ticket__pace" aria-hidden="true">
-          <div
-            className={`expo-ticket__pace-fill expo-ticket__pace-fill--${slaTier}`}
-            style={{ transform: `scaleX(${paceRatio})` }}
-          />
-        </div>
+        <BillPaceBar bill={bill} isCompleted={isCompleted} />
 
         <div className="expo-ticket__head">
           <div className="expo-ticket__id-col">
@@ -492,19 +522,7 @@ export default function BillCard({
 
           <div className="expo-ticket__head-right">
             <div className="expo-ticket__sla-col">
-              <div
-                className={`expo-sla-pill expo-sla-pill--${slaTier}`}
-                title={
-                  isCompleted
-                    ? 'Durasi penyelesaian pesanan'
-                    : 'Durasi berjalan sejak pesanan masuk'
-                }
-              >
-                {slaTier === 'late' && !isCompleted && (
-                  <span className="expo-sla-pill__pulse" aria-hidden="true" />
-                )}
-                <span>{formatElapsedSla(elapsedSeconds)}</span>
-              </div>
+              <BillSlaPill bill={bill} isCompleted={isCompleted} />
               <span className="expo-ticket__ratio">
                 {bill.verifiedCount}/{bill.totalItems} item
               </span>
@@ -609,4 +627,6 @@ export default function BillCard({
       </article>
     </div>
   )
-}
+})
+
+export default BillCard

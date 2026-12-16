@@ -1,25 +1,35 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import GridLayout, { useContainerWidth, verticalCompactor } from 'react-grid-layout'
+import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import GridLayout, { useContainerWidth } from 'react-grid-layout'
+import { fastVerticalCompactor } from 'react-grid-layout/extras'
 import 'react-grid-layout/css/styles.css'
 import 'react-resizable/css/styles.css'
 import KdsHeader from '../components/KdsHeader.jsx'
 import BillCard from '../components/BillCard.jsx'
 import AllDaySummary from '../components/AllDaySummary.jsx'
 import HistoryDrawer from '../components/HistoryDrawer.jsx'
+import { useDisplaySession } from '../hooks/useDisplaySession.js'
 import { useKdsOrders } from '../hooks/useKdsOrders.js'
 import { useTheme } from '../hooks/useTheme.js'
+import { formatSessionTimestamp } from '../utils/dateTime.js'
+import {
+  filterBillsByDisplaySession,
+  filterEventsBySessionBills,
+  SESSION_SCOPE_ALL_TODAY,
+  SESSION_SCOPE_SINCE_OPEN,
+} from '../utils/displaySession.js'
 import {
   buildSequentialGridItems,
+  compareBillsByOrderTime,
+  computeBillStats,
+  DEFAULT_GRID_LEFT_PRIORITY_THRESHOLD,
   filterBillsByStatus,
+  sortBillsByOrderTime,
   STATUS_DALAM_PROSES,
   STATUS_SELESAI,
 } from '../utils/kdsLogic.js'
-import {
-  formatElapsedSla,
-  getElapsedSeconds,
-  SLA_TARGET_SECONDS,
-} from '../utils/sla.js'
 import { playCompletedChime, playNewOrderChime } from '../utils/sound.js'
+
+const EMPTY_PENDING_SET = new Set()
 
 const GRID_ROW_HEIGHT = 4
 const GRID_MARGIN = [14, 14]
@@ -33,7 +43,11 @@ function estimateBillHeightPx(bill) {
   return 120 + bill.items.length * 52
 }
 
-function MeasuredBillTile({ billKey, onMeasureHeight, children }) {
+const MeasuredBillTile = memo(function MeasuredBillTile({
+  billKey,
+  onMeasureHeight,
+  children,
+}) {
   const innerRef = useRef(null)
 
   useEffect(() => {
@@ -60,7 +74,7 @@ function MeasuredBillTile({ billKey, onMeasureHeight, children }) {
       {children}
     </div>
   )
-}
+})
 
 function TicketEmptyIcon() {
   return (
@@ -82,9 +96,17 @@ function TicketEmptyIcon() {
 
 export default function KdsPage({ userEmail, onSignOut, onSessionExpired }) {
   const { theme, toggleTheme } = useTheme()
+  const {
+    displaySession,
+    openSession,
+    closeSession,
+    resumeLastSession,
+    setSessionScope,
+  } = useDisplaySession()
   const [activeFilter, setActiveFilter] = useState(STATUS_DALAM_PROSES)
   const [summaryOpen, setSummaryOpen] = useState(true)
   const [historyOpen, setHistoryOpen] = useState(false)
+  const [sessionPanelOpen, setSessionPanelOpen] = useState(false)
   const [soundEnabled, setSoundEnabled] = useState(true)
   const [highlightedItemName, setHighlightedItemName] = useState(null)
   const [manualOrder, setManualOrder] = useState([])
@@ -112,12 +134,9 @@ export default function KdsPage({ userEmail, onSignOut, onSessionExpired }) {
   const {
     businessDate,
     storeTimeZone,
-    nowMs,
     bills,
     events,
     eventDurations,
-    stats,
-    uniqueStoreCount,
     loading,
     errorMessage,
     rlsWarning,
@@ -132,11 +151,67 @@ export default function KdsPage({ userEmail, onSignOut, onSessionExpired }) {
     completeBill,
   } = useKdsOrders({ onSessionExpired })
 
-  // Audio feedback saat ada pesanan baru atau bill mencapai Selesai (setelah snapshot awal)
+  const sessionBills = useMemo(
+    () => filterBillsByDisplaySession(bills, displaySession),
+    [bills, displaySession]
+  )
+
+  const sessionStats = useMemo(
+    () => computeBillStats(sessionBills),
+    [sessionBills]
+  )
+
+  const sessionEvents = useMemo(
+    () => filterEventsBySessionBills(events, sessionBills),
+    [events, sessionBills]
+  )
+
+  const sessionUniqueStoreCount = useMemo(() => {
+    const ids = new Set(sessionBills.map((b) => b.storeId))
+    return ids.size
+  }, [sessionBills])
+
+  const handleOpenSession = useCallback(
+    (scope = SESSION_SCOPE_SINCE_OPEN) => {
+      setManualOrder([])
+      setHighlightedItemName(null)
+      openSession({ scope, businessDate })
+    },
+    [openSession, businessDate]
+  )
+
+  const handleCloseSession = useCallback(() => {
+    setManualOrder([])
+    setHighlightedItemName(null)
+    closeSession({ summary: sessionStats })
+  }, [closeSession, sessionStats])
+
+  const handleResumeLastSession = useCallback(() => {
+    setManualOrder([])
+    setHighlightedItemName(null)
+    resumeLastSession()
+  }, [resumeLastSession])
+
+  const handleChangeSessionScope = useCallback(
+    (nextScope) => {
+      setManualOrder([])
+      setSessionScope(nextScope)
+    },
+    [setSessionScope]
+  )
+
+  // Audio feedback saat ada pesanan baru atau bill mencapai Selesai pada sesi aktif
+  const sessionSignature = `${displaySession.isOpen ? '1' : '0'}:${displaySession.sessionId || ''}:${displaySession.scope}`
   const prevBillStatusRef = useRef(null)
+  const prevSessionSignatureRef = useRef(sessionSignature)
   useEffect(() => {
-    if (loading) return
-    const nextMap = new Map(bills.map((b) => [b.billKey, b.status]))
+    if (prevSessionSignatureRef.current !== sessionSignature) {
+      prevSessionSignatureRef.current = sessionSignature
+      prevBillStatusRef.current = null
+    }
+
+    if (loading || !displaySession.isOpen) return
+    const nextMap = new Map(sessionBills.map((b) => [b.billKey, b.status]))
 
     if (prevBillStatusRef.current !== null && soundEnabled) {
       let hasNewOrder = false
@@ -159,9 +234,9 @@ export default function KdsPage({ userEmail, onSignOut, onSessionExpired }) {
     }
 
     prevBillStatusRef.current = nextMap
-  }, [bills, loading, soundEnabled])
+  }, [sessionBills, loading, soundEnabled, displaySession.isOpen, sessionSignature])
 
-  // Pintasan keyboard KDS Bump Bar (1-3 Filter, D Tema, B Rekap, R Riwayat, Esc Reset)
+  // Pintasan keyboard KDS Bump Bar (1-3 Filter, S Sesi, D Tema, B Rekap, R Riwayat, Esc Reset)
   useEffect(() => {
     const handleKeyDown = (event) => {
       if (event.metaKey || event.ctrlKey || event.altKey) return
@@ -169,7 +244,10 @@ export default function KdsPage({ userEmail, onSignOut, onSessionExpired }) {
       if (tag === 'input' || tag === 'textarea' || tag === 'select') return
 
       const key = event.key.toLowerCase()
-      if (key === 'd') {
+      if (key === 's') {
+        event.preventDefault()
+        setSessionPanelOpen((prev) => !prev)
+      } else if (key === 'd') {
         event.preventDefault()
         toggleTheme()
       } else if (key === 'b') {
@@ -185,6 +263,7 @@ export default function KdsPage({ userEmail, onSignOut, onSessionExpired }) {
       } else if (key === '3') {
         setActiveFilter(STATUS_SELESAI)
       } else if (key === 'escape') {
+        setSessionPanelOpen(false)
         setHighlightedItemName(null)
         setHistoryOpen(false)
         setActiveFilter(STATUS_DALAM_PROSES)
@@ -197,14 +276,15 @@ export default function KdsPage({ userEmail, onSignOut, onSessionExpired }) {
   }, [toggleTheme])
 
   const visibleBills = useMemo(
-    () => filterBillsByStatus(bills, activeFilter),
-    [bills, activeFilter]
+    () => filterBillsByStatus(sessionBills, activeFilter),
+    [sessionBills, activeFilter]
   )
 
   const orderedVisibleBills = useMemo(() => {
-    if (manualOrder.length === 0) return visibleBills
+    const timeSorted = sortBillsByOrderTime(visibleBills)
+    if (manualOrder.length === 0) return timeSorted
     const orderMap = new Map(manualOrder.map((key, idx) => [key, idx]))
-    return [...visibleBills].sort((a, b) => {
+    return [...timeSorted].sort((a, b) => {
       const idxA = orderMap.has(a.billKey)
         ? orderMap.get(a.billKey)
         : Number.MAX_SAFE_INTEGER
@@ -212,7 +292,7 @@ export default function KdsPage({ userEmail, onSignOut, onSessionExpired }) {
         ? orderMap.get(b.billKey)
         : Number.MAX_SAFE_INTEGER
       if (idxA !== idxB) return idxA - idxB
-      return 0
+      return compareBillsByOrderTime(a, b)
     })
   }, [visibleBills, manualOrder])
 
@@ -221,25 +301,59 @@ export default function KdsPage({ userEmail, onSignOut, onSessionExpired }) {
     return Math.max(1, Math.min(4, Math.floor((usable + 14) / (260 + 14))))
   }, [containerWidth])
 
-  const handleMeasureHeight = useCallback((billKey, pxHeight) => {
-    setHeightsByKey((prev) => {
-      const prevPx = prev[billKey]
-      if (prevPx != null && pxToGridH(prevPx) === pxToGridH(pxHeight)) {
-        return prev
+  // Batch pengukuran tinggi ResizeObserver per frame agar mount ratusan kartu hanya memicu 1 render
+  const pendingHeightsRef = useRef(new Map())
+  const heightRafRef = useRef(null)
+
+  useEffect(() => {
+    const pendingMap = pendingHeightsRef.current
+    return () => {
+      if (heightRafRef.current !== null) {
+        cancelAnimationFrame(heightRafRef.current)
+        heightRafRef.current = null
       }
-      return { ...prev, [billKey]: pxHeight }
+      pendingMap.clear()
+    }
+  }, [])
+
+  const handleMeasureHeight = useCallback((billKey, pxHeight) => {
+    pendingHeightsRef.current.set(billKey, pxHeight)
+    if (heightRafRef.current !== null) return
+
+    heightRafRef.current = requestAnimationFrame(() => {
+      heightRafRef.current = null
+      const batch = pendingHeightsRef.current
+      if (batch.size === 0) return
+
+      const entries = [...batch.entries()]
+      batch.clear()
+
+      setHeightsByKey((prev) => {
+        let next = prev
+        for (const [key, height] of entries) {
+          const prevPx = next[key]
+          if (prevPx == null || pxToGridH(prevPx) !== pxToGridH(height)) {
+            if (next === prev) next = { ...prev }
+            next[key] = height
+          }
+        }
+        return next
+      })
     })
   }, [])
 
-  // Susun layout grid berurutan kiri-ke-kanan sesuai urutan pesanan masuk + verticalCompactor
-  const gridLayout = useMemo(() => {
-    const rawItems = buildSequentialGridItems(
-      orderedVisibleBills,
-      columnCount,
-      (bill) => pxToGridH(heightsByKey[bill.billKey] ?? estimateBillHeightPx(bill))
-    )
-    return verticalCompactor.compact(rawItems, columnCount)
-  }, [orderedVisibleBills, columnCount, heightsByKey])
+  // Susun layout grid rapat vertikal tanpa gap dengan threshold prioritas kiri-ke-kanan sesuai waktu
+  const gridLayout = useMemo(
+    () =>
+      buildSequentialGridItems(
+        orderedVisibleBills,
+        columnCount,
+        (bill) =>
+          pxToGridH(heightsByKey[bill.billKey] ?? estimateBillHeightPx(bill)),
+        DEFAULT_GRID_LEFT_PRIORITY_THRESHOLD
+      ),
+    [orderedVisibleBills, columnCount, heightsByKey]
+  )
 
   const handleRglDragStart = useCallback((_layout, oldItem, newItem) => {
     const activeKey = newItem?.i || oldItem?.i || null
@@ -251,62 +365,99 @@ export default function KdsPage({ userEmail, onSignOut, onSessionExpired }) {
   const handleRglDragStop = useCallback((finalLayout, oldItem, newItem) => {
     setDraggedBillKey(null)
     document.body.classList.remove('expo-no-select')
-    if (oldItem && newItem && (oldItem.x !== newItem.x || oldItem.y !== newItem.y)) {
+    const activeKey = newItem?.i || oldItem?.i
+    const finalItem = activeKey
+      ? finalLayout.find((item) => item.i === activeKey)
+      : newItem
+    if (
+      oldItem &&
+      finalItem &&
+      (oldItem.x !== finalItem.x || oldItem.y !== finalItem.y)
+    ) {
       const sorted = [...finalLayout].sort((a, b) => a.y - b.y || a.x - b.x)
       setManualOrder(sorted.map((item) => item.i))
     }
   }, [])
 
   const completedBills = useMemo(
-    () => bills.filter((bill) => bill.status === STATUS_SELESAI),
-    [bills]
+    () => sessionBills.filter((bill) => bill.status === STATUS_SELESAI),
+    [sessionBills]
   )
 
-  const { lateCount, avgLabel } = useMemo(() => {
-    let late = 0
-    let totalSeconds = 0
-    let counted = 0
-
-    for (const bill of bills) {
-      const elapsed = getElapsedSeconds(bill, nowMs)
-      if (bill.status === STATUS_DALAM_PROSES && elapsed >= SLA_TARGET_SECONDS) {
-        late++
-      }
-      if (bill.occurredAtMs) {
-        totalSeconds += elapsed
-        counted++
-      }
-    }
-
-    const avg =
-      counted > 0
-        ? formatElapsedSla(Math.round(totalSeconds / counted))
-        : '--:--'
-    return { lateCount: late, avgLabel: avg }
-  }, [bills, nowMs])
-
-  const handleToggleHighlight = (itemName) => {
+  const handleToggleHighlight = useCallback((itemName) => {
     setHighlightedItemName((prev) => (prev === itemName ? null : itemName))
-  }
+  }, [])
+
+  const handleToggleSound = useCallback(() => {
+    setSoundEnabled((prev) => !prev)
+  }, [])
+
+  const handleToggleSummary = useCallback(() => {
+    setSummaryOpen((prev) => !prev)
+  }, [])
+
+  const handleOpenHistory = useCallback(() => {
+    setHistoryOpen(true)
+  }, [])
+
+  const handleCloseHistory = useCallback(() => {
+    setHistoryOpen(false)
+  }, [])
+
+  const handleToggleSessionPanel = useCallback(() => {
+    setSessionPanelOpen((prev) => !prev)
+  }, [])
+
+  const handleCloseSessionPanel = useCallback(() => {
+    setSessionPanelOpen(false)
+  }, [])
+
+  const sessionOpenedLabel = displaySession.isOpen
+    ? formatSessionTimestamp(
+        displaySession.openedAt,
+        storeTimeZone,
+        businessDate
+      )
+    : null
+  const lastClosedSession = displaySession.lastClosedSession
+  const lastClosedRangeLabel = lastClosedSession
+    ? `${formatSessionTimestamp(
+        lastClosedSession.openedAt,
+        storeTimeZone,
+        businessDate
+      )} – ${formatSessionTimestamp(
+        lastClosedSession.closedAt,
+        storeTimeZone,
+        businessDate
+      )}`
+    : null
 
   return (
     <div className="expo-shell">
       <KdsHeader
         connectionStatus={connectionStatus}
-        nowMs={nowMs}
         storeTimeZone={storeTimeZone}
+        businessDate={businessDate}
         activeFilter={activeFilter}
         onChangeFilter={setActiveFilter}
-        stats={stats}
-        lateCount={lateCount}
-        avgLabel={avgLabel}
+        bills={sessionBills}
+        stats={sessionStats}
+        totalTodayBills={bills.length}
         soundEnabled={soundEnabled}
-        onToggleSound={() => setSoundEnabled((prev) => !prev)}
+        onToggleSound={handleToggleSound}
         theme={theme}
         onToggleTheme={toggleTheme}
         summaryOpen={summaryOpen}
-        onToggleSummary={() => setSummaryOpen((prev) => !prev)}
-        onOpenHistory={() => setHistoryOpen(true)}
+        onToggleSummary={handleToggleSummary}
+        onOpenHistory={handleOpenHistory}
+        displaySession={displaySession}
+        sessionPanelOpen={sessionPanelOpen}
+        onToggleSessionPanel={handleToggleSessionPanel}
+        onCloseSessionPanel={handleCloseSessionPanel}
+        onOpenSession={handleOpenSession}
+        onCloseSession={handleCloseSession}
+        onResumeLastSession={handleResumeLastSession}
+        onChangeSessionScope={handleChangeSessionScope}
         userEmail={userEmail}
         onSignOut={onSignOut}
       />
@@ -338,7 +489,7 @@ export default function KdsPage({ userEmail, onSignOut, onSessionExpired }) {
             </div>
           )}
 
-          {highlightedItemName && (
+          {displaySession.isOpen && highlightedItemName && (
             <div className="expo-highlight-bar" role="status">
               <span className="expo-highlight-bar__text">
                 Highlight:{' '}
@@ -355,7 +506,70 @@ export default function KdsPage({ userEmail, onSignOut, onSessionExpired }) {
           )}
 
           <div ref={containerRef} className="expo-rgl-wrap">
-            {loading ? (
+            {!displaySession.isOpen ? (
+              <section
+                className="expo-empty expo-session-gate"
+                aria-label="Sesi tampilan dapur ditutup"
+              >
+                <span className="expo-session-pill expo-session-pill--closed">
+                  SESI TUTUP
+                </span>
+                <p className="expo-empty__title">
+                  Sesi tampilan dapur belum dibuka
+                </p>
+                <p className="expo-session-gate__body">
+                  Buka sesi untuk menampilkan antrean pesanan di layar ini.
+                  Sesi tetap aktif meskipun halaman di-refresh, dan hanya
+                  ditutup secara manual melalui tombol Tutup Sesi.
+                </p>
+                <p className="expo-empty__desc">
+                  TANGGAL BISNIS {businessDate} ·{' '}
+                  {loading
+                    ? 'MEMUAT DATA HARI INI'
+                    : `${bills.length} PESANAN TERCATAT HARI INI`}
+                </p>
+
+                <div className="expo-session-gate__actions">
+                  <button
+                    type="button"
+                    className="expo-tool-btn expo-tool-btn--primary"
+                    onClick={() => handleOpenSession(SESSION_SCOPE_SINCE_OPEN)}
+                  >
+                    Buka Sesi Baru (Mulai Sekarang)
+                  </button>
+                  <button
+                    type="button"
+                    className="expo-tool-btn"
+                    onClick={() => handleOpenSession(SESSION_SCOPE_ALL_TODAY)}
+                  >
+                    Buka Sesi (Semua Hari Ini · {bills.length})
+                  </button>
+                </div>
+
+                {lastClosedSession && (
+                  <div className="expo-session-gate__last">
+                    <div className="expo-session-gate__last-info">
+                      <strong>
+                        Sesi #{lastClosedSession.sessionNumber} terakhir
+                      </strong>
+                      <span>
+                        {lastClosedRangeLabel}
+                        {lastClosedSession.summary
+                          ? ` · ${lastClosedSession.summary.total} bill (${lastClosedSession.summary.selesai} selesai)`
+                          : ''}
+                      </span>
+                    </div>
+                    <button
+                      type="button"
+                      className="expo-tool-btn"
+                      onClick={handleResumeLastSession}
+                    >
+                      Lanjutkan Sesi #{lastClosedSession.sessionNumber}
+                    </button>
+                  </div>
+                )}
+              </section>
+            ) : loading ? (
               <div className="expo-empty">
                 <div className="expo-empty__icon">
                   <TicketEmptyIcon />
@@ -369,11 +583,31 @@ export default function KdsPage({ userEmail, onSignOut, onSessionExpired }) {
                   <TicketEmptyIcon />
                 </div>
                 <p className="expo-empty__title">
-                  {bills.length === 0
-                    ? 'Belum ada pesanan masuk'
+                  {sessionBills.length === 0
+                    ? displaySession.scope === SESSION_SCOPE_SINCE_OPEN
+                      ? `Menunggu pesanan baru pada Sesi #${displaySession.sessionNumber}`
+                      : 'Belum ada pesanan masuk'
                     : `Tidak ada bill dengan status "${activeFilter}"`}
                 </p>
-                <p className="expo-empty__desc">TANGGAL BISNIS {businessDate}</p>
+                <p className="expo-empty__desc">
+                  {sessionBills.length === 0 &&
+                  displaySession.scope === SESSION_SCOPE_SINCE_OPEN
+                    ? `SESI DIBUKA ${sessionOpenedLabel} · ${bills.length} PESANAN SEBELUMNYA DISEMBUNYIKAN`
+                    : `TANGGAL BISNIS ${businessDate}`}
+                </p>
+                {sessionBills.length === 0 &&
+                  displaySession.scope === SESSION_SCOPE_SINCE_OPEN &&
+                  bills.length > 0 && (
+                    <button
+                      type="button"
+                      className="expo-tool-btn expo-empty__action"
+                      onClick={() =>
+                        handleChangeSessionScope(SESSION_SCOPE_ALL_TODAY)
+                      }
+                    >
+                      Tampilkan Semua Hari Ini ({bills.length})
+                    </button>
+                  )}
               </div>
             ) : (
               gridMounted && (
@@ -396,7 +630,7 @@ export default function KdsPage({ userEmail, onSignOut, onSessionExpired }) {
                     enableUserSelectHack: false,
                   }}
                   resizeConfig={{ enabled: false }}
-                  compactor={verticalCompactor}
+                  compactor={fastVerticalCompactor}
                   onDragStart={handleRglDragStart}
                   onDragStop={handleRglDragStop}
                 >
@@ -406,6 +640,11 @@ export default function KdsPage({ userEmail, onSignOut, onSessionExpired }) {
                           (item) => item.item_name === highlightedItemName
                         )
                       : false
+                    const hasBillPendingItem =
+                      pendingItemKeys.size > 0 &&
+                      bill.items.some((item) =>
+                        pendingItemKeys.has(item.itemKey)
+                      )
 
                     return (
                       <div key={bill.billKey} className="expo-rgl-item">
@@ -415,10 +654,13 @@ export default function KdsPage({ userEmail, onSignOut, onSessionExpired }) {
                         >
                           <BillCard
                             bill={bill}
-                            nowMs={nowMs}
                             storeTimeZone={storeTimeZone}
-                            showStoreTag={uniqueStoreCount > 1}
-                            pendingItemKeys={pendingItemKeys}
+                            showStoreTag={sessionUniqueStoreCount > 1}
+                            pendingItemKeys={
+                              hasBillPendingItem
+                                ? pendingItemKeys
+                                : EMPTY_PENDING_SET
+                            }
                             isBillPending={pendingBillKeys.has(bill.billKey)}
                             onToggleItem={toggleItemVerification}
                             onAdvanceItemNext={advanceItemNext}
@@ -446,7 +688,7 @@ export default function KdsPage({ userEmail, onSignOut, onSessionExpired }) {
         </main>
 
         <AllDaySummary
-          bills={bills}
+          bills={sessionBills}
           isOpen={summaryOpen}
           storeTimeZone={storeTimeZone}
           highlightedItemName={highlightedItemName}
@@ -464,6 +706,10 @@ export default function KdsPage({ userEmail, onSignOut, onSessionExpired }) {
             <kbd className="expo-kbd">2</kbd>
             <kbd className="expo-kbd">3</kbd>
             <span>Filter</span>
+          </span>
+          <span className="expo-shortcut">
+            <kbd className="expo-kbd">S</kbd>
+            <span>Sesi</span>
           </span>
           <span className="expo-shortcut">
             <kbd className="expo-kbd">D</kbd>
@@ -491,11 +737,10 @@ export default function KdsPage({ userEmail, onSignOut, onSessionExpired }) {
 
       <HistoryDrawer
         isOpen={historyOpen}
-        onClose={() => setHistoryOpen(false)}
+        onClose={handleCloseHistory}
         completedBills={completedBills}
-        nowMs={nowMs}
         storeTimeZone={storeTimeZone}
-        events={events}
+        events={sessionEvents}
         eventDurations={eventDurations}
       />
     </div>
