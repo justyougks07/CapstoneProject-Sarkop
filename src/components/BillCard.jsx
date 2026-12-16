@@ -12,7 +12,6 @@ import {
   getSlaTier,
   SLA_TARGET_SECONDS,
 } from '../utils/sla.js'
-import { SIM_STORE_ID } from '../utils/simOrders.js'
 
 const SWIPE_COMPLETE_THRESHOLD_PX = 120
 const ITEM_SWIPE_THRESHOLD_PX = 90
@@ -240,7 +239,6 @@ function useHorizontalSwipe({
 function SwipeableItemRow({
   bill,
   item,
-  isSimulated,
   isCompleted,
   isPending,
   isItemHighlighted,
@@ -258,7 +256,7 @@ function SwipeableItemRow({
       ? item.category.trim()
       : null
   const itemStatus = item.status || 'pending'
-  const nextStage = !isSimulated ? getNextItemStatus(itemStatus) : null
+  const nextStage = getNextItemStatus(itemStatus)
 
   const {
     swipeOffset,
@@ -294,7 +292,7 @@ function SwipeableItemRow({
       suppressNextClickRef.current = false
       return
     }
-    if (isSimulated || item.isVerified) {
+    if (item.isVerified) {
       onToggleItem(bill, item)
     } else if (onAdvanceItemNext && nextStage) {
       onAdvanceItemNext(bill, item)
@@ -397,7 +395,6 @@ export default function BillCard({
   isDimmed = false,
 }) {
   const isCompleted = bill.status === STATUS_SELESAI
-  const isSimulated = bill.storeId === SIM_STORE_ID
   const shortStore = bill.storeId ? String(bill.storeId).slice(0, 6) : ''
   const elapsedSeconds = getElapsedSeconds(bill, nowMs)
   const slaTier = getSlaTier(elapsedSeconds, isCompleted)
@@ -543,7 +540,6 @@ export default function BillCard({
                 key={item.itemKey}
                 bill={bill}
                 item={item}
-                isSimulated={isSimulated}
                 isCompleted={isCompleted}
                 isPending={isPending}
                 isItemHighlighted={isItemHighlighted}

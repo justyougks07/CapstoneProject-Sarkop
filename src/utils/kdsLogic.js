@@ -405,3 +405,18 @@ export function buildSmartQueueItems(bills) {
 
   return queue
 }
+
+/**
+ * Menyusun koordinat grid berurutan kiri-ke-kanan sesuai urutan bill masuk
+ * agar posisi kartu tidak teracak oleh penempatan greedy kolom terpendek.
+ */
+export function buildSequentialGridItems(bills, columnCount, getHeightUnits) {
+  const cols = Math.max(1, Number(columnCount) || 1)
+  return bills.map((bill, idx) => ({
+    i: bill.billKey,
+    x: idx % cols,
+    y: Math.floor(idx / cols) * 10000,
+    w: 1,
+    h: getHeightUnits(bill),
+  }))
+}

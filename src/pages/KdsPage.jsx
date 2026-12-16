@@ -9,8 +9,7 @@ import HistoryDrawer from '../components/HistoryDrawer.jsx'
 import { useKdsOrders } from '../hooks/useKdsOrders.js'
 import { useTheme } from '../hooks/useTheme.js'
 import {
-  buildBills,
-  computeBillStats,
+  buildSequentialGridItems,
   filterBillsByStatus,
   STATUS_DALAM_PROSES,
   STATUS_SELESAI,
@@ -20,10 +19,8 @@ import {
   getElapsedSeconds,
   SLA_TARGET_SECONDS,
 } from '../utils/sla.js'
-import { createSimulatedOrder, SIM_STORE_ID } from '../utils/simOrders.js'
 import { playCompletedChime, playNewOrderChime } from '../utils/sound.js'
 
-const RGL_POSITIONS_STORAGE_KEY = 'sarkop.kds.rglPositions'
 const GRID_ROW_HEIGHT = 4
 const GRID_MARGIN = [14, 14]
 const GRID_UNIT_STEP = GRID_ROW_HEIGHT + GRID_MARGIN[1]
@@ -33,28 +30,7 @@ function pxToGridH(px) {
 }
 
 function estimateBillHeightPx(bill) {
-  const cancelledRows = bill.cancelledItems?.length
-    ? 44 + bill.cancelledItems.length * 26
-    : 0
-  return 132 + bill.items.length * 64 + cancelledRows
-}
-
-function loadSavedGridPositions() {
-  try {
-    const raw = localStorage.getItem(RGL_POSITIONS_STORAGE_KEY)
-    const parsed = raw ? JSON.parse(raw) : null
-    if (
-      parsed &&
-      typeof parsed.cols === 'number' &&
-      parsed.items &&
-      typeof parsed.items === 'object'
-    ) {
-      return parsed
-    }
-    return { cols: 0, items: {} }
-  } catch {
-    return { cols: 0, items: {} }
-  }
+  return 120 + bill.items.length * 52
 }
 
 function MeasuredBillTile({ billKey, onMeasureHeight, children }) {
@@ -111,9 +87,7 @@ export default function KdsPage({ userEmail, onSignOut, onSessionExpired }) {
   const [historyOpen, setHistoryOpen] = useState(false)
   const [soundEnabled, setSoundEnabled] = useState(true)
   const [highlightedItemName, setHighlightedItemName] = useState(null)
-  const [savedGridPositions, setSavedGridPositions] = useState(
-    loadSavedGridPositions
-  )
+  const [manualOrder, setManualOrder] = useState([])
   const [heightsByKey, setHeightsByKey] = useState({})
   const [draggedBillKey, setDraggedBillKey] = useState(null)
 
@@ -124,24 +98,26 @@ export default function KdsPage({ userEmail, onSignOut, onSessionExpired }) {
   } = useContainerWidth()
 
   useEffect(() => {
+    try {
+      localStorage.removeItem('sarkop.kds.rglPositions')
+      localStorage.removeItem('sarkop.kds.billOrder')
+    } catch {
+      // Abaikan kegagalan storage
+    }
     return () => {
       document.body.classList.remove('expo-no-select')
     }
   }, [])
 
-  // State lokal khusus pesanan simulasi (tetap in-memory, tidak menulis ke Supabase)
-  const [simTransactions, setSimTransactions] = useState([])
-  const [simItems, setSimItems] = useState([])
-  const [simVerifiedMap, setSimVerifiedMap] = useState(() => new Map())
-  const simCounterRef = useRef(0)
-
   const {
     businessDate,
     storeTimeZone,
     nowMs,
-    bills: liveBills,
+    bills,
     events,
     eventDurations,
+    stats,
+    uniqueStoreCount,
     loading,
     errorMessage,
     rlsWarning,
@@ -155,130 +131,6 @@ export default function KdsPage({ userEmail, onSignOut, onSessionExpired }) {
     undoItemCompletion,
     completeBill,
   } = useKdsOrders({ onSessionExpired })
-
-  const handleAddSimulatedOrder = useCallback(() => {
-    simCounterRef.current += 1
-    const { transaction, items } = createSimulatedOrder(
-      simCounterRef.current,
-      businessDate
-    )
-    setSimTransactions((prev) => [...prev, transaction])
-    setSimItems((prev) => [...prev, ...items])
-  }, [businessDate])
-
-  const simBills = useMemo(
-    () =>
-      buildBills({
-        transactions: simTransactions,
-        items: simItems,
-        verifiedMap: simVerifiedMap,
-        nowMs,
-      }),
-    [simTransactions, simItems, simVerifiedMap, nowMs]
-  )
-
-  // Gabungkan pesanan live Supabase + pesanan simulasi lokal dengan urutan yang konsisten
-  const bills = useMemo(() => {
-    if (simBills.length === 0) return liveBills
-    return [...liveBills, ...simBills].sort((a, b) => {
-      if (a.status !== b.status) {
-        return a.status === STATUS_DALAM_PROSES ? -1 : 1
-      }
-      if (a.status === STATUS_DALAM_PROSES) {
-        if (a.occurredAtMs !== b.occurredAtMs) {
-          return a.occurredAtMs - b.occurredAtMs
-        }
-        return String(a.transactionCode).localeCompare(String(b.transactionCode))
-      }
-      return (
-        (b.verificationCompletedAtMs ?? b.occurredAtMs) -
-        (a.verificationCompletedAtMs ?? a.occurredAtMs)
-      )
-    })
-  }, [liveBills, simBills])
-
-  const stats = useMemo(() => computeBillStats(bills), [bills])
-
-  const uniqueStoreCount = useMemo(() => {
-    const realIds = new Set(
-      bills.filter((b) => b.storeId !== SIM_STORE_ID).map((b) => b.storeId)
-    )
-    return realIds.size
-  }, [bills])
-
-  const handleToggleItem = useCallback(
-    (bill, item) => {
-      if (bill.storeId === SIM_STORE_ID) {
-        if (bill.status === STATUS_SELESAI) return
-        setSimVerifiedMap((prev) => {
-          const next = new Map(prev)
-          if (item.isVerified) {
-            next.delete(item.itemKey)
-          } else {
-            next.set(item.itemKey, new Date().toISOString())
-          }
-          return next
-        })
-        return
-      }
-      toggleItemVerification(bill, item)
-    },
-    [toggleItemVerification]
-  )
-
-  const handleCompleteItem = useCallback(
-    (bill, item) => {
-      if (bill.storeId === SIM_STORE_ID) {
-        if (bill.status === STATUS_SELESAI) return
-        setSimVerifiedMap((prev) => {
-          if (prev.has(item.itemKey)) return prev
-          const next = new Map(prev)
-          next.set(item.itemKey, new Date().toISOString())
-          return next
-        })
-        return
-      }
-      completeItem(bill, item)
-    },
-    [completeItem]
-  )
-
-  const handleUndoCompleteItem = useCallback(
-    (bill, item) => {
-      if (bill.storeId === SIM_STORE_ID) {
-        setSimVerifiedMap((prev) => {
-          if (!prev.has(item.itemKey)) return prev
-          const next = new Map(prev)
-          next.delete(item.itemKey)
-          return next
-        })
-        return
-      }
-      undoItemCompletion(bill, item)
-    },
-    [undoItemCompletion]
-  )
-
-  const handleCompleteBill = useCallback(
-    (bill) => {
-      if (bill.storeId === SIM_STORE_ID) {
-        if (bill.status === STATUS_SELESAI) return
-        const nowIso = new Date().toISOString()
-        setSimVerifiedMap((prev) => {
-          const next = new Map(prev)
-          for (const item of bill.items) {
-            if (!item.isVerified) {
-              next.set(item.itemKey, nowIso)
-            }
-          }
-          return next
-        })
-        return
-      }
-      completeBill(bill)
-    },
-    [completeBill]
-  )
 
   // Audio feedback saat ada pesanan baru atau bill mencapai Selesai (setelah snapshot awal)
   const prevBillStatusRef = useRef(null)
@@ -309,7 +161,7 @@ export default function KdsPage({ userEmail, onSignOut, onSessionExpired }) {
     prevBillStatusRef.current = nextMap
   }, [bills, loading, soundEnabled])
 
-  // Pintasan keyboard KDS Bump Bar (1-3 Filter, N Simulasi, D Tema, B Rekap, R Riwayat, Esc Reset)
+  // Pintasan keyboard KDS Bump Bar (1-3 Filter, D Tema, B Rekap, R Riwayat, Esc Reset)
   useEffect(() => {
     const handleKeyDown = (event) => {
       if (event.metaKey || event.ctrlKey || event.altKey) return
@@ -317,10 +169,7 @@ export default function KdsPage({ userEmail, onSignOut, onSessionExpired }) {
       if (tag === 'input' || tag === 'textarea' || tag === 'select') return
 
       const key = event.key.toLowerCase()
-      if (key === 'n') {
-        event.preventDefault()
-        handleAddSimulatedOrder()
-      } else if (key === 'd') {
+      if (key === 'd') {
         event.preventDefault()
         toggleTheme()
       } else if (key === 'b') {
@@ -339,17 +188,33 @@ export default function KdsPage({ userEmail, onSignOut, onSessionExpired }) {
         setHighlightedItemName(null)
         setHistoryOpen(false)
         setActiveFilter(STATUS_DALAM_PROSES)
+        setManualOrder([])
       }
     }
 
     window.addEventListener('keydown', handleKeyDown)
     return () => window.removeEventListener('keydown', handleKeyDown)
-  }, [toggleTheme, handleAddSimulatedOrder])
+  }, [toggleTheme])
 
   const visibleBills = useMemo(
     () => filterBillsByStatus(bills, activeFilter),
     [bills, activeFilter]
   )
+
+  const orderedVisibleBills = useMemo(() => {
+    if (manualOrder.length === 0) return visibleBills
+    const orderMap = new Map(manualOrder.map((key, idx) => [key, idx]))
+    return [...visibleBills].sort((a, b) => {
+      const idxA = orderMap.has(a.billKey)
+        ? orderMap.get(a.billKey)
+        : Number.MAX_SAFE_INTEGER
+      const idxB = orderMap.has(b.billKey)
+        ? orderMap.get(b.billKey)
+        : Number.MAX_SAFE_INTEGER
+      if (idxA !== idxB) return idxA - idxB
+      return 0
+    })
+  }, [visibleBills, manualOrder])
 
   const columnCount = useMemo(() => {
     const usable = Math.max(0, containerWidth || 0)
@@ -366,54 +231,15 @@ export default function KdsPage({ userEmail, onSignOut, onSessionExpired }) {
     })
   }, [])
 
-  // Susun layout grid dengan react-grid-layout + verticalCompactor (tanpa celah kosong)
+  // Susun layout grid berurutan kiri-ke-kanan sesuai urutan pesanan masuk + verticalCompactor
   const gridLayout = useMemo(() => {
-    const colBottoms = new Array(columnCount).fill(0)
-    const canReuseSaved = savedGridPositions.cols === columnCount
-    const rawItems = []
-    const unplaced = []
-
-    for (const bill of visibleBills) {
-      const h = pxToGridH(
-        heightsByKey[bill.billKey] ?? estimateBillHeightPx(bill)
-      )
-      const saved = canReuseSaved ? savedGridPositions.items[bill.billKey] : null
-
-      if (saved && typeof saved.x === 'number' && typeof saved.y === 'number') {
-        const clampedX = Math.max(0, Math.min(columnCount - 1, saved.x))
-        const clampedY = Math.max(0, saved.y)
-        colBottoms[clampedX] = Math.max(colBottoms[clampedX], clampedY + h)
-        rawItems.push({
-          i: bill.billKey,
-          x: clampedX,
-          y: clampedY,
-          w: 1,
-          h,
-        })
-      } else {
-        unplaced.push({ bill, h })
-      }
-    }
-
-    for (const { bill, h } of unplaced) {
-      let bestCol = 0
-      for (let c = 1; c < columnCount; c++) {
-        if (colBottoms[c] < colBottoms[bestCol]) {
-          bestCol = c
-        }
-      }
-      rawItems.push({
-        i: bill.billKey,
-        x: bestCol,
-        y: colBottoms[bestCol],
-        w: 1,
-        h,
-      })
-      colBottoms[bestCol] += h
-    }
-
+    const rawItems = buildSequentialGridItems(
+      orderedVisibleBills,
+      columnCount,
+      (bill) => pxToGridH(heightsByKey[bill.billKey] ?? estimateBillHeightPx(bill))
+    )
     return verticalCompactor.compact(rawItems, columnCount)
-  }, [visibleBills, columnCount, heightsByKey, savedGridPositions])
+  }, [orderedVisibleBills, columnCount, heightsByKey])
 
   const handleRglDragStart = useCallback((_layout, oldItem, newItem) => {
     const activeKey = newItem?.i || oldItem?.i || null
@@ -422,33 +248,14 @@ export default function KdsPage({ userEmail, onSignOut, onSessionExpired }) {
     document.body.classList.add('expo-no-select')
   }, [])
 
-  const handleRglDragStop = useCallback(
-    (finalLayout) => {
-      setDraggedBillKey(null)
-      document.body.classList.remove('expo-no-select')
-      const nextItems = {}
-      for (const item of finalLayout) {
-        nextItems[item.i] = { x: item.x, y: item.y }
-      }
-      setSavedGridPositions((prev) => {
-        const baseItems = prev.cols === columnCount ? prev.items : {}
-        const nextSaved = {
-          cols: columnCount,
-          items: { ...baseItems, ...nextItems },
-        }
-        try {
-          localStorage.setItem(
-            RGL_POSITIONS_STORAGE_KEY,
-            JSON.stringify(nextSaved)
-          )
-        } catch {
-          // Abaikan kegagalan storage kuota
-        }
-        return nextSaved
-      })
-    },
-    [columnCount]
-  )
+  const handleRglDragStop = useCallback((finalLayout, oldItem, newItem) => {
+    setDraggedBillKey(null)
+    document.body.classList.remove('expo-no-select')
+    if (oldItem && newItem && (oldItem.x !== newItem.x || oldItem.y !== newItem.y)) {
+      const sorted = [...finalLayout].sort((a, b) => a.y - b.y || a.x - b.x)
+      setManualOrder(sorted.map((item) => item.i))
+    }
+  }, [])
 
   const completedBills = useMemo(
     () => bills.filter((bill) => bill.status === STATUS_SELESAI),
@@ -500,7 +307,6 @@ export default function KdsPage({ userEmail, onSignOut, onSessionExpired }) {
         summaryOpen={summaryOpen}
         onToggleSummary={() => setSummaryOpen((prev) => !prev)}
         onOpenHistory={() => setHistoryOpen(true)}
-        onAddSimulatedOrder={handleAddSimulatedOrder}
         userEmail={userEmail}
         onSignOut={onSignOut}
       />
@@ -567,11 +373,7 @@ export default function KdsPage({ userEmail, onSignOut, onSessionExpired }) {
                     ? 'Belum ada pesanan masuk'
                     : `Tidak ada bill dengan status "${activeFilter}"`}
                 </p>
-                <p className="expo-empty__desc">
-                  {bills.length === 0
-                    ? `TANGGAL BISNIS ${businessDate} · KLIK + SIMULASI ATAU TEKAN N`
-                    : `TANGGAL BISNIS ${businessDate}`}
-                </p>
+                <p className="expo-empty__desc">TANGGAL BISNIS {businessDate}</p>
               </div>
             ) : (
               gridMounted && (
@@ -598,7 +400,7 @@ export default function KdsPage({ userEmail, onSignOut, onSessionExpired }) {
                   onDragStart={handleRglDragStart}
                   onDragStop={handleRglDragStop}
                 >
-                  {visibleBills.map((bill) => {
+                  {orderedVisibleBills.map((bill) => {
                     const matchesHighlight = highlightedItemName
                       ? bill.items.some(
                           (item) => item.item_name === highlightedItemName
@@ -615,17 +417,14 @@ export default function KdsPage({ userEmail, onSignOut, onSessionExpired }) {
                             bill={bill}
                             nowMs={nowMs}
                             storeTimeZone={storeTimeZone}
-                            showStoreTag={
-                              uniqueStoreCount > 1 &&
-                              bill.storeId !== SIM_STORE_ID
-                            }
+                            showStoreTag={uniqueStoreCount > 1}
                             pendingItemKeys={pendingItemKeys}
                             isBillPending={pendingBillKeys.has(bill.billKey)}
-                            onToggleItem={handleToggleItem}
+                            onToggleItem={toggleItemVerification}
                             onAdvanceItemNext={advanceItemNext}
-                            onCompleteItem={handleCompleteItem}
-                            onUndoCompleteItem={handleUndoCompleteItem}
-                            onCompleteBill={handleCompleteBill}
+                            onCompleteItem={completeItem}
+                            onUndoCompleteItem={undoItemCompletion}
+                            onCompleteBill={completeBill}
                             showReorderHandle
                             isDragged={draggedBillKey === bill.billKey}
                             highlightedItemName={highlightedItemName}
@@ -665,10 +464,6 @@ export default function KdsPage({ userEmail, onSignOut, onSessionExpired }) {
             <kbd className="expo-kbd">2</kbd>
             <kbd className="expo-kbd">3</kbd>
             <span>Filter</span>
-          </span>
-          <span className="expo-shortcut">
-            <kbd className="expo-kbd">N</kbd>
-            <span>Simulasi</span>
           </span>
           <span className="expo-shortcut">
             <kbd className="expo-kbd">D</kbd>

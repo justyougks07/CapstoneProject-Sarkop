@@ -2,6 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {
   buildBills,
+  buildSequentialGridItems,
   buildSmartQueueItems,
   canTransitionItemStatus,
   computeBillStats,
@@ -889,5 +890,46 @@ test('19. Batal selesaikan satu item pada bill Selesai mengembalikan bill ke Dal
   assert.deepEqual(
     buildSmartQueueItems(billsAfter).map((q) => q.name),
     ['Nasi Goreng']
+  )
+})
+
+test('20. buildSequentialGridItems menjaga urutan card kiri-ke-kanan sesuai urutan pesanan masuk', () => {
+  const txs = [
+    { ...makeSampleTx(STORE_A, 'TX-3', 103), occurred_at: '2026-12-08T00:12:00Z' },
+    { ...makeSampleTx(STORE_A, 'TX-1', 101), occurred_at: '2026-12-08T00:10:00Z' },
+    { ...makeSampleTx(STORE_A, 'TX-4', 104), occurred_at: '2026-12-08T00:13:00Z' },
+    { ...makeSampleTx(STORE_A, 'TX-2', 102), occurred_at: '2026-12-08T00:11:00Z' },
+  ]
+  const items = [
+    makeSampleItem(STORE_A, 'TX-3', 0, 'Item 3', 'pending', null),
+    makeSampleItem(STORE_A, 'TX-1', 0, 'Item 1a', 'pending', null),
+    makeSampleItem(STORE_A, 'TX-1', 1, 'Item 1b', 'pending', null),
+    makeSampleItem(STORE_A, 'TX-1', 2, 'Item 1c', 'pending', null),
+    makeSampleItem(STORE_A, 'TX-4', 0, 'Item 4', 'pending', null),
+    makeSampleItem(STORE_A, 'TX-2', 0, 'Item 2', 'pending', null),
+  ]
+
+  const bills = buildBills({
+    transactions: txs,
+    items,
+    verifiedMap: new Map(),
+    nowMs: Date.parse('2026-12-08T00:14:00Z'),
+  })
+
+  // Urutan bills wajib TX-1 -> TX-2 -> TX-3 -> TX-4 meskipun TX-1 lebih tinggi
+  assert.deepEqual(
+    bills.map((b) => b.transactionCode),
+    ['TX-1', 'TX-2', 'TX-3', 'TX-4']
+  )
+
+  const grid = buildSequentialGridItems(bills, 3, (b) => 8 + b.items.length * 4)
+  assert.deepEqual(
+    grid.map((g) => ({ i: g.i, x: g.x, yRow: g.y / 10000 })),
+    [
+      { i: `${STORE_A}::TX-1`, x: 0, yRow: 0 },
+      { i: `${STORE_A}::TX-2`, x: 1, yRow: 0 },
+      { i: `${STORE_A}::TX-3`, x: 2, yRow: 0 },
+      { i: `${STORE_A}::TX-4`, x: 0, yRow: 1 },
+    ]
   )
 })

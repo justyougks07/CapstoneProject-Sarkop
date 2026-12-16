@@ -123,23 +123,6 @@ function HistoryIcon() {
   )
 }
 
-function PlusIcon() {
-  return (
-    <svg
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="1.75"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-hidden="true"
-    >
-      <line x1="12" y1="5" x2="12" y2="19" />
-      <line x1="5" y1="12" x2="19" y2="12" />
-    </svg>
-  )
-}
-
 function LogOutIcon() {
   return (
     <svg
@@ -174,7 +157,6 @@ export default function KdsHeader({
   summaryOpen,
   onToggleSummary,
   onOpenHistory,
-  onAddSimulatedOrder,
   userEmail,
   onSignOut,
 }) {
@@ -275,16 +257,6 @@ export default function KdsHeader({
             <HistoryIcon />
             <span>Riwayat</span>
             <span className="expo-tool-badge">{stats.selesai}</span>
-          </button>
-
-          <button
-            type="button"
-            className="expo-tool-btn expo-tool-btn--primary"
-            onClick={onAddSimulatedOrder}
-            title="Tambah pesanan buatan lokal (N)"
-          >
-            <PlusIcon />
-            <span>Simulasi</span>
           </button>
 
           {onSignOut && (
