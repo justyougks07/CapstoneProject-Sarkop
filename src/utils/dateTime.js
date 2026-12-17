@@ -1,5 +1,5 @@
 export const DEFAULT_STORE_TIMEZONE =
-  import.meta.env?.VITE_STORE_TIMEZONE || 'Asia/Makassar'
+  import.meta.env.VITE_STORE_TIMEZONE
 
 const businessDateFormatters = new Map()
 const orderTimeFormatters = new Map()
