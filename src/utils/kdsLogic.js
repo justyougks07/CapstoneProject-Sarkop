@@ -2,7 +2,7 @@ import { parseTimestampMs } from './dateTime.js'
 
 export const STATUS_DALAM_PROSES = 'Dalam Proses'
 export const STATUS_SELESAI = 'Selesai'
-export const FINALIZATION_COUNTDOWN_SECONDS = 30
+export const FINALIZATION_COUNTDOWN_SECONDS = 10
 
 export const STATUS_FLOW = {
   ongoing: ['preparing', 'cancelled'],
@@ -22,6 +22,280 @@ export const ITEM_STATUS_LABELS = {
   ready: 'Siap Saji',
   done: 'Selesai',
   cancelled: 'Batal',
+}
+
+export const STATUS_STAGE_ORDER = {
+  ongoing: 0,
+  pending: 0,
+  preparing: 1,
+  cooking: 2,
+  ready: 3,
+  done: 4,
+  cancelled: -1,
+}
+
+export const PREVIOUS_ITEM_STATUS = {
+  done: 'ready',
+  ready: 'cooking',
+  cooking: 'preparing',
+  preparing: 'pending',
+  pending: null,
+  ongoing: null,
+  cancelled: null,
+}
+
+export function normalizeItemStage(status) {
+  const raw = String(status || 'pending').trim().toLowerCase()
+  if (raw === 'ongoing') return 'pending'
+  if (raw in ITEM_STATUS_LABELS) return raw
+  return 'pending'
+}
+
+export function getPreviousItemStatus(status) {
+  const stage = normalizeItemStage(status)
+  return PREVIOUS_ITEM_STATUS[stage] ?? null
+}
+
+function compareEventsChronological(a, b) {
+  const msA = parseTimestampMs(a?.changed_at)
+  const msB = parseTimestampMs(b?.changed_at)
+  if (msA !== null && msB !== null && msA !== msB) {
+    return msA - msB
+  }
+  return Number(a?.id ?? 0) - Number(b?.id ?? 0)
+}
+
+/**
+ * Menentukan status tujuan saat swipe kiri (mundur 1 tahap / smart undo):
+ * - Mencari event terbaru (berdasarkan changed_at, tie-breaker id) yang memajukan
+ *   unit ke `currentStatus` (from_status lebih awal dari currentStatus).
+ * - Jika ada (mis. barusan salah swipe kanan pending -> done), langsung kembalikan
+ *   ke from_status asalnya (pending).
+ * - Jika tidak ada, fallback ke tahap sebelumnya (done -> ready -> cooking -> preparing -> pending).
+ */
+export function resolvePreviousUnitStatus(currentStatus, itemEvents = []) {
+  const stage = normalizeItemStage(currentStatus)
+  const fallback = getPreviousItemStatus(stage)
+  if (!fallback) return null
+
+  const currentOrder = STATUS_STAGE_ORDER[stage] ?? 0
+  const sortedDesc = (itemEvents || [])
+    .filter((ev) => ev && ev.from_status && ev.to_status)
+    .slice()
+    .sort((a, b) => compareEventsChronological(b, a))
+
+  for (const ev of sortedDesc) {
+    const toStage = normalizeItemStage(ev.to_status)
+    const fromStage = normalizeItemStage(ev.from_status)
+    const fromOrder = STATUS_STAGE_ORDER[fromStage] ?? -1
+    if (toStage === stage && fromOrder >= 0 && fromOrder < currentOrder) {
+      return fromStage
+    }
+  }
+
+  return fallback
+}
+
+/**
+ * Menurunkan array status per-unit dari 1 baris pos_transaction_items dengan
+ * memutar ulang (replay) riwayat pos_item_status_events secara kronologis
+ * berdasarkan timestamp changed_at (tie-breaker id).
+ * Setiap event mewakili transisi 1 unit (from_status -> to_status).
+ */
+export function computeItemUnitStatuses(item, itemEvents = []) {
+  const netQty = getNetQuantity(item)
+  const unitCount =
+    Number.isInteger(netQty) && netQty >= 1 ? netQty : 1
+  const dbStatus = normalizeItemStage(item?.status)
+
+  if (dbStatus === 'cancelled') {
+    return Array(unitCount).fill('cancelled')
+  }
+  if (dbStatus === 'done') {
+    return Array(unitCount).fill('done')
+  }
+
+  const validEvents = (itemEvents || [])
+    .filter((ev) => ev && ev.to_status)
+    .slice()
+    .sort(compareEventsChronological)
+
+  if (validEvents.length === 0) {
+    return Array(unitCount).fill(dbStatus)
+  }
+
+  const units = Array(unitCount).fill('pending')
+  for (const ev of validEvents) {
+    const fromStage = normalizeItemStage(ev.from_status)
+    const toStage = normalizeItemStage(ev.to_status)
+    const exactIdx = units.findIndex((u) => u === fromStage)
+    if (exactIdx >= 0) {
+      units[exactIdx] = toStage
+    } else if (unitCount === 1) {
+      units[0] = toStage
+    } else {
+      const fallbackIdx = units.findIndex((u) => u !== toStage)
+      if (fallbackIdx >= 0) {
+        units[fallbackIdx] = toStage
+      }
+    }
+  }
+
+  // Untuk item 1 unit, pastikan tetap sinkron bila ada update eksternal langsung di tabel item
+  if (unitCount === 1 && units[0] !== dbStatus) {
+    units[0] = dbStatus
+  }
+
+  return units
+}
+
+/**
+ * Menghitung status agregat kolom pos_transaction_items.status dari seluruh status unit.
+ * Hanya mengembalikan 'done' bila SELURUH unit sudah 'done'.
+ */
+export function computeAggregateItemStatus(unitStatuses = []) {
+  if (!unitStatuses || unitStatuses.length === 0) return 'pending'
+  const normalized = unitStatuses.map(normalizeItemStage)
+  if (normalized.every((s) => s === 'cancelled')) return 'cancelled'
+  const active = normalized.filter((s) => s !== 'cancelled')
+  if (active.length === 0) return 'cancelled'
+  if (active.every((s) => s === 'done')) return 'done'
+
+  // Pilih tahap progres tertinggi di antara unit yang belum done; bila sisanya
+  // masih pending sementara sebagian sudah done, tandai 'ready' agar tetap aktif di DB.
+  const nonDone = active.filter((s) => s !== 'done')
+  let best = 'pending'
+  let bestOrder = 0
+  for (const st of nonDone) {
+    const ord = STATUS_STAGE_ORDER[st] ?? 0
+    if (ord > bestOrder) {
+      best = st
+      bestOrder = ord
+    }
+  }
+  if (best === 'pending' && active.some((s) => s === 'done')) {
+    return 'preparing'
+  }
+  return best
+}
+
+/**
+ * Menghitung status agregat berikutnya jika `count` unit (default 1, atau Infinity untuk semua)
+ * berpindah dari fromStatus -> toStatus.
+ */
+export function computeBatchUnitTransition(
+  unitStatuses = [],
+  fromStatus,
+  toStatus,
+  count = 1
+) {
+  const nextUnits = unitStatuses.map(normalizeItemStage)
+  const fromNorm = normalizeItemStage(fromStatus)
+  const toNorm = normalizeItemStage(toStatus)
+  const transitions = []
+  let remaining = count
+
+  for (let i = 0; i < nextUnits.length && remaining > 0; i++) {
+    if (nextUnits[i] === fromNorm) {
+      if (fromNorm !== toNorm) {
+        nextUnits[i] = toNorm
+        transitions.push({ fromStatus: fromNorm, toStatus: toNorm })
+      }
+      remaining -= 1
+    }
+  }
+
+  return {
+    nextUnits,
+    transitions,
+    nextAggregateStatus: computeAggregateItemStatus(nextUnits),
+  }
+}
+
+/**
+ * Menghitung status agregat berikutnya jika 1 unit berpindah dari fromStatus -> toStatus.
+ */
+export function computeNextUnitTransition(unitStatuses = [], fromStatus, toStatus) {
+  const { nextUnits, nextAggregateStatus } = computeBatchUnitTransition(
+    unitStatuses,
+    fromStatus,
+    toStatus,
+    1
+  )
+  return {
+    nextUnits,
+    nextAggregateStatus,
+  }
+}
+
+/**
+ * Menumpuk unit-unit di dalam 1 bill yang memiliki payload mirip (kode, nama, kategori)
+ * DAN status yang sama. Unit dengan status berbeda tampil terpisah secara otomatis.
+ */
+export function buildDisplayItemGroups(billKey, billItems = []) {
+  const groupMap = new Map()
+
+  for (const item of billItems) {
+    const unitStatuses =
+      Array.isArray(item.unitStatuses) && item.unitStatuses.length > 0
+        ? item.unitStatuses
+        : [normalizeItemStage(item.status)]
+    const isDiscrete =
+      Number.isInteger(item.netQuantity) && item.netQuantity >= 1
+    const perUnitQty = isDiscrete ? 1 : item.netQuantity
+
+    for (const unitStatus of unitStatuses) {
+      const stage = normalizeItemStage(unitStatus)
+      const payloadSig = [
+        String(item.item_code || '').trim().toLowerCase(),
+        String(item.item_name || '').trim().toLowerCase(),
+        String(item.category || '').trim().toLowerCase(),
+        stage,
+      ].join('::')
+
+      let group = groupMap.get(payloadSig)
+      if (!group) {
+        group = {
+          groupKey: `${billKey}::${payloadSig}`,
+          billKey,
+          item_code: item.item_code || '',
+          item_name: item.item_name || 'Item',
+          category: item.category || '',
+          status: stage,
+          isVerified: stage === 'done',
+          qty: 0,
+          unitCount: 0,
+          firstLineNumber: Number(item.line_number ?? 0),
+          stageOrder: STATUS_STAGE_ORDER[stage] ?? 0,
+          targetItem: item,
+          sourceItems: [],
+          itemKeys: [],
+        }
+        groupMap.set(payloadSig, group)
+      }
+
+      group.qty += perUnitQty
+      group.unitCount += 1
+      if (!group.itemKeys.includes(item.itemKey)) {
+        group.itemKeys.push(item.itemKey)
+        group.sourceItems.push(item)
+      }
+      if (Number(item.line_number ?? 0) < group.firstLineNumber) {
+        group.firstLineNumber = Number(item.line_number ?? 0)
+        group.targetItem = item
+      }
+    }
+  }
+
+  return [...groupMap.values()].sort((a, b) => {
+    if (a.firstLineNumber !== b.firstLineNumber) {
+      return a.firstLineNumber - b.firstLineNumber
+    }
+    if (a.stageOrder !== b.stageOrder) {
+      return a.stageOrder - b.stageOrder
+    }
+    return a.item_name.localeCompare(b.item_name)
+  })
 }
 
 /**
@@ -165,17 +439,28 @@ export function formatQuantity(netQuantity) {
  * - verifiedMap: Map<itemKey, doneAtIsoString> (opsional, diturunkan dari item status = 'done'
  *   atau state lokal untuk pesanan simulasi)
  * - nowMs: timestamp saat ini (Date.now())
- * - countdownSeconds: durasi finalisasi (default 30 detik)
+ * - countdownSeconds: durasi finalisasi (default 10 detik)
  */
 export function buildBills({
   transactions = [],
   items = [],
+  events = [],
   verifiedMap = new Map(),
   nowMs = Date.now(),
   countdownSeconds = FINALIZATION_COUNTDOWN_SECONDS,
 }) {
   const itemsByBill = new Map()
   const cancelledByBill = new Map()
+  const eventsByItem = new Map()
+
+  for (const ev of events || []) {
+    if (!ev || ev.line_number == null || !ev.store_id || !ev.transaction_code) {
+      continue
+    }
+    const iKey = getItemKey(ev.store_id, ev.transaction_code, ev.line_number)
+    if (!eventsByItem.has(iKey)) eventsByItem.set(iKey, [])
+    eventsByItem.get(iKey).push(ev)
+  }
 
   for (const rawItem of items) {
     if (!rawItem || rawItem.line_number == null) continue
@@ -198,6 +483,7 @@ export function buildBills({
           billKey: bKey,
           netQuantity: netQty,
           isVerified: false,
+          unitStatuses: [],
         })
       }
       continue
@@ -217,6 +503,13 @@ export function buildBills({
       ? rawItem.status === 'done'
       : verifiedAtMs !== null
 
+    const itemEvents = eventsByItem.get(iKey) || []
+    const unitStatuses = computeItemUnitStatuses(
+      { ...rawItem, status: isVerified ? 'done' : rawItem.status || 'pending' },
+      itemEvents
+    )
+    const doneUnitCount = unitStatuses.filter((s) => s === 'done').length
+
     const enrichedItem = {
       ...rawItem,
       itemKey: iKey,
@@ -225,6 +518,10 @@ export function buildBills({
       verifiedAt,
       verifiedAtMs,
       isVerified,
+      unitStatuses,
+      unitCount: unitStatuses.length,
+      doneUnitCount,
+      itemEvents,
     }
 
     if (!itemsByBill.has(bKey)) {
@@ -252,6 +549,16 @@ export function buildBills({
     const verifiedCount = verifiedItems.length
     const allVerified = verifiedCount === totalItems
 
+    const totalUnits = billItems.reduce(
+      (acc, item) => acc + (item.unitCount || 1),
+      0
+    )
+    const doneUnits = billItems.reduce(
+      (acc, item) => acc + (item.doneUnitCount || 0),
+      0
+    )
+    const displayGroups = buildDisplayItemGroups(bKey, billItems)
+
     let verificationCompletedAtMs = null
     let remainingSeconds = 0
     let isCountingDown = false
@@ -264,7 +571,7 @@ export function buildBills({
 
       if (doneTimestamps.length > 0) {
         verificationCompletedAtMs = Math.max(...doneTimestamps)
-        // Clamp elapsed >= 0 agar perbedaan jam klien vs server tidak menghasilkan > 30 detik
+        // Clamp elapsed >= 0 agar perbedaan jam klien vs server tidak menghasilkan > 10 detik
         const elapsedMs = Math.max(0, nowMs - verificationCompletedAtMs)
         const countdownMs = countdownSeconds * 1000
 
@@ -284,6 +591,15 @@ export function buildBills({
       }
     }
 
+    const tableNumber =
+      tx.table_number != null && String(tx.table_number).trim() !== ''
+        ? String(tx.table_number).trim()
+        : null
+    const customerName =
+      tx.customer_name != null && String(tx.customer_name).trim() !== ''
+        ? String(tx.customer_name).trim()
+        : null
+
     bills.push({
       billKey: bKey,
       storeId: tx.store_id,
@@ -292,11 +608,17 @@ export function buildBills({
       businessDate: tx.business_date,
       occurredAt: tx.occurred_at,
       occurredAtMs: parseTimestampMs(tx.occurred_at) ?? 0,
+      tableNumber,
+      customerName,
       items: billItems,
+      displayGroups,
       cancelledItems,
       totalItems,
       verifiedCount,
-      progressPercent: Math.round((verifiedCount / totalItems) * 100),
+      totalUnits,
+      doneUnits,
+      progressPercent:
+        totalUnits > 0 ? Math.round((doneUnits / totalUnits) * 100) : 0,
       allVerified,
       verificationCompletedAtMs,
       remainingSeconds,
@@ -403,21 +725,32 @@ export function buildSmartQueueItems(bills) {
   for (const bill of bills) {
     if (bill.status !== STATUS_DALAM_PROSES) continue
 
-    for (const item of bill.items) {
-      if (item.isVerified) continue
-      const lineNumber = item.line_number != null ? Number(item.line_number) : 0
+    const groups = Array.isArray(bill.displayGroups) && bill.displayGroups.length > 0
+      ? bill.displayGroups
+      : bill.items.map((item) => ({
+          groupKey: item.itemKey,
+          item_name: item.item_name || 'Item',
+          qty: item.netQuantity,
+          status: normalizeItemStage(item.status),
+          isVerified: item.isVerified,
+          firstLineNumber: item.line_number != null ? Number(item.line_number) : 0,
+        }))
+
+    for (const group of groups) {
+      if (group.isVerified) continue
+      const lineNumber = group.firstLineNumber != null ? Number(group.firstLineNumber) : 0
 
       queue.push({
-        itemKey: item.itemKey,
+        itemKey: group.groupKey,
         billKey: bill.billKey,
         receiptNumber: bill.receiptNumber,
         transactionCode: bill.transactionCode,
         occurredAt: bill.occurredAt,
         occurredAtMs: bill.occurredAtMs ?? 0,
         lineNumber,
-        name: item.item_name || 'Item',
-        qty: item.netQuantity,
-        status: item.status || 'pending',
+        name: group.item_name || 'Item',
+        qty: group.qty,
+        status: group.status || 'pending',
       })
     }
   }

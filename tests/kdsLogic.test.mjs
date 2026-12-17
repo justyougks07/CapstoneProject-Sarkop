@@ -5,8 +5,12 @@ import {
   buildSequentialGridItems,
   buildSmartQueueItems,
   canTransitionItemStatus,
+  computeAggregateItemStatus,
+  computeBatchUnitTransition,
   computeBillStats,
   computeEventDurations,
+  computeItemUnitStatuses,
+  computeNextUnitTransition,
   DEFAULT_GRID_LEFT_PRIORITY_THRESHOLD,
   deriveVerifiedMap,
   filterBillsByStatus,
@@ -14,6 +18,7 @@ import {
   getNextItemStatus,
   getTransitionStepsToDone,
   getUncheckTransitionSteps,
+  resolvePreviousUnitStatus,
   sortBillsByOrderTime,
   STATUS_DALAM_PROSES,
   STATUS_FLOW,
@@ -38,12 +43,18 @@ import {
   completeOrderItemDirectly,
   completeTransactionItemsDirectly,
   setOrderItemStatus,
+  transitionItemsUnitsBatch,
   UNAUTHORIZED_UPDATE_MESSAGE,
   unverifyOrderItem,
   verifyOrderItem,
 } from '../src/services/kdsRepository.js'
 import { isCustomerRoute, resolveAppView } from '../src/utils/routeAccess.js'
 import { formatCountdown } from '../src/utils/dateTime.js'
+import {
+  createNextTutorialOrder,
+  createTutorialDataset,
+  TUTORIAL_STORE_ID,
+} from '../src/utils/tutorialDummy.js'
 
 const STORE_A = '658fc576-2940-4bb4-9b79-a0c1519ff7a0'
 const STORE_B = 'f5fc6b5f-6ecf-4f2b-9258-df4ec23dd07e'
@@ -240,7 +251,7 @@ test('2. Hanya sebagian item berstatus done (yang lain preparing/cooking/ready):
   assert.equal(bills[0].remainingSeconds, 0)
 })
 
-test('3. Semua item aktif done: countdown dimulai dari done_at TERBARU', () => {
+test('3. Semua item aktif done: countdown 10 detik dimulai dari done_at TERBARU', () => {
   const tx = [makeSampleTx()]
   const items = [
     makeSampleItem(STORE_A, 'TX-001', 0, 'Nasi Beef', 'done', '2026-12-08T00:11:00Z'),
@@ -257,8 +268,8 @@ test('3. Semua item aktif done: countdown dimulai dari done_at TERBARU', () => {
 
   assert.equal(bills[0].status, STATUS_DALAM_PROSES)
   assert.equal(bills[0].isCountingDown, true)
-  assert.equal(bills[0].remainingSeconds, 25)
-  assert.equal(formatCountdown(bills[0].remainingSeconds), '00:25')
+  assert.equal(bills[0].remainingSeconds, 5)
+  assert.equal(formatCountdown(bills[0].remainingSeconds), '00:05')
 })
 
 test('4. Refresh saat countdown berjalan: sisa waktu tetap dihitung dari timestamp done_at', () => {
@@ -272,14 +283,14 @@ test('4. Refresh saat countdown berjalan: sisa waktu tetap dihitung dari timesta
     transactions: tx,
     items,
     verifiedMap,
-    nowMs: Date.parse('2026-12-08T00:11:28Z'),
+    nowMs: Date.parse('2026-12-08T00:11:16Z'),
   })
 
   assert.equal(billsAfterRefresh[0].status, STATUS_DALAM_PROSES)
-  assert.equal(billsAfterRefresh[0].remainingSeconds, 12)
+  assert.equal(billsAfterRefresh[0].remainingSeconds, 4)
 })
 
-test('5. Satu item di-uncheck (done -> ready) sebelum 30 detik: kembali Dalam Proses, verifikasi ulang memakai done_at terbaru', () => {
+test('5. Satu item di-uncheck (done -> ready) sebelum 10 detik: kembali Dalam Proses, verifikasi ulang memakai done_at terbaru', () => {
   const tx = [makeSampleTx()]
   const itemsAfterUncheck = [
     makeSampleItem(STORE_A, 'TX-001', 0, 'Nasi Beef', 'done', '2026-12-08T00:11:00Z'),
@@ -290,7 +301,7 @@ test('5. Satu item di-uncheck (done -> ready) sebelum 30 detik: kembali Dalam Pr
     transactions: tx,
     items: itemsAfterUncheck,
     verifiedMap: deriveVerifiedMap(itemsAfterUncheck),
-    nowMs: Date.parse('2026-12-08T00:11:20Z'),
+    nowMs: Date.parse('2026-12-08T00:11:14Z'),
   })
 
   assert.equal(afterUncheck[0].status, STATUS_DALAM_PROSES)
@@ -309,10 +320,10 @@ test('5. Satu item di-uncheck (done -> ready) sebelum 30 detik: kembali Dalam Pr
 
   assert.equal(afterRecheck[0].status, STATUS_DALAM_PROSES)
   assert.equal(afterRecheck[0].isCountingDown, true)
-  assert.equal(afterRecheck[0].remainingSeconds, 25)
+  assert.equal(afterRecheck[0].remainingSeconds, 5)
 })
 
-test('6. Countdown mencapai 0 dengan semua item aktif tetap done: bill otomatis tampil Selesai', () => {
+test('6. Countdown 10 detik mencapai 0 dengan semua item aktif tetap done: bill otomatis tampil Selesai', () => {
   const tx = [makeSampleTx()]
   const items = [
     makeSampleItem(STORE_A, 'TX-001', 0, 'Nasi Beef', 'done', '2026-12-08T00:11:00Z'),
@@ -323,7 +334,7 @@ test('6. Countdown mencapai 0 dengan semua item aktif tetap done: bill otomatis 
     transactions: tx,
     items,
     verifiedMap: deriveVerifiedMap(items),
-    nowMs: Date.parse('2026-12-08T00:11:40Z'),
+    nowMs: Date.parse('2026-12-08T00:11:20Z'),
   })
 
   assert.equal(bills[0].status, STATUS_SELESAI)
@@ -403,14 +414,14 @@ test('9. line_number = 0 ditangani benar (tidak dianggap falsy)', () => {
     transactions: tx,
     items,
     verifiedMap,
-    nowMs: Date.parse('2026-12-08T00:11:10Z'),
+    nowMs: Date.parse('2026-12-08T00:11:04Z'),
   })
 
   assert.equal(bills.length, 1)
   assert.equal(bills[0].items[0].line_number, 0)
   assert.equal(bills[0].items[0].isVerified, true)
   assert.equal(bills[0].isCountingDown, true)
-  assert.equal(bills[0].remainingSeconds, 20)
+  assert.equal(bills[0].remainingSeconds, 6)
 })
 
 test('10. STATUS_FLOW transisi check dan uncheck valid tanpa melanggar matriks', () => {
@@ -535,13 +546,13 @@ test('12. UPDATE mengembalikan 0 baris (ditolak RLS) dianggap gagal dan menghent
   assert.equal(mockUncheckZero.insertEventCalls.length, 0)
 })
 
-test('13. Guard rute: tanpa sesi KDS tidak dirender; /customer tetap dapat diakses tanpa sesi', () => {
+test('13. Guard rute: KDS dan /customer memerlukan sesi login untuk RLS DB Core', () => {
   assert.equal(isCustomerRoute('/customer'), true)
   assert.equal(isCustomerRoute('/customer/'), true)
   assert.equal(isCustomerRoute('/display'), true)
   assert.equal(isCustomerRoute('/'), false)
 
-  // Tanpa sesi pada rute KDS -> hanya tampil login / auth-loading, bukan 'kds'
+  // Tanpa sesi -> tampil auth-loading / login pada semua rute
   assert.equal(
     resolveAppView({ pathname: '/', session: null, authLoading: true }),
     'auth-loading'
@@ -550,24 +561,27 @@ test('13. Guard rute: tanpa sesi KDS tidak dirender; /customer tetap dapat diaks
     resolveAppView({ pathname: '/', session: null, authLoading: false }),
     'login'
   )
-
-  // Dengan sesi pada rute KDS -> tampil 'kds'
-  assert.equal(
-    resolveAppView({
-      pathname: '/',
-      session: { user: { id: 'checker-user-id' } },
-      authLoading: false,
-    }),
-    'kds'
-  )
-
-  // Tanpa sesi pada /customer atau /display -> langsung tampil 'customer'
   assert.equal(
     resolveAppView({ pathname: '/customer', session: null, authLoading: true }),
-    'customer'
+    'auth-loading'
   )
   assert.equal(
     resolveAppView({ pathname: '/display', session: null, authLoading: false }),
+    'login'
+  )
+
+  // Dengan sesi -> tampil sesuai rute ('kds' atau 'customer')
+  const session = { user: { id: 'checker-user-id' } }
+  assert.equal(
+    resolveAppView({ pathname: '/', session, authLoading: false }),
+    'kds'
+  )
+  assert.equal(
+    resolveAppView({ pathname: '/customer', session, authLoading: false }),
+    'customer'
+  )
+  assert.equal(
+    resolveAppView({ pathname: '/display', session, authLoading: false }),
     'customer'
   )
 })
@@ -872,7 +886,7 @@ test('19. Batal selesaikan satu item pada bill Selesai mengembalikan bill ke Dal
     makeSampleItem(STORE_A, 'TX-UNDO', 0, 'Nasi Goreng', 'done', '2026-12-08T00:10:00Z'),
     makeSampleItem(STORE_A, 'TX-UNDO', 1, 'Teh Tawar', 'done', '2026-12-08T00:10:00Z'),
   ]
-  const nowMs = Date.parse('2026-12-08T00:11:00Z') // > 30 detik setelah done_at
+  const nowMs = Date.parse('2026-12-08T00:10:15Z') // > 10 detik setelah done_at
 
   const billsBefore = buildBills({
     transactions: tx,
@@ -1151,4 +1165,399 @@ test('23. sortBillsByOrderTime menyusun bill kiri-ke-kanan ketat berdasarkan wak
       { i: `${STORE_A}::TX-LATE`, x: 0, y: 12 },
     ]
   )
+})
+
+test('24. table_number dan customer_name dari pos_transactions diteruskan ke objek bill', () => {
+  const tx = [
+    {
+      ...makeSampleTx(STORE_B, 'TX-GUEST-1', 501),
+      table_number: '12',
+      customer_name: 'Andi Saputra',
+    },
+    {
+      ...makeSampleTx(STORE_B, 'TX-GUEST-2', 502),
+      table_number: null,
+      customer_name: '   ',
+    },
+  ]
+  const items = [
+    makeSampleItem(STORE_B, 'TX-GUEST-1', 0, 'Nasi Spesial', 'pending', null),
+    makeSampleItem(STORE_B, 'TX-GUEST-2', 0, 'Es Teh', 'pending', null),
+  ]
+
+  const bills = buildBills({
+    transactions: tx,
+    items,
+    nowMs: Date.parse('2026-12-08T00:15:00Z'),
+  })
+
+  const b1 = bills.find((b) => b.transactionCode === 'TX-GUEST-1')
+  const b2 = bills.find((b) => b.transactionCode === 'TX-GUEST-2')
+  assert.equal(b1.tableNumber, '12')
+  assert.equal(b1.customerName, 'Andi Saputra')
+  assert.equal(b2.tableNumber, null)
+  assert.equal(b2.customerName, null)
+})
+
+test('25. Per-unit status replay lewat pos_item_status_events: 4 proses -> 3 proses + 1 dimasak -> dst -> 4 selesai -> undo 1', () => {
+  const tx = [makeSampleTx(STORE_B, 'TX-SPLIT', 701)]
+  const item = {
+    ...makeSampleItem(STORE_B, 'TX-SPLIT', 0, 'Nasi Spesial Sarkop', 'pending', null),
+    quantity: 4,
+  }
+
+  // Awal: 0 event -> 4x pending dalam 1 grup
+  const initialBills = buildBills({ transactions: tx, items: [item], events: [] })
+  assert.equal(initialBills[0].totalUnits, 4)
+  assert.equal(initialBills[0].doneUnits, 0)
+  assert.deepEqual(
+    initialBills[0].displayGroups.map((g) => ({ qty: g.qty, status: g.status })),
+    [{ qty: 4, status: 'pending' }]
+  )
+
+  // Event 1: 1 unit pending -> preparing, lalu Event 2: 1 unit preparing -> cooking
+  const events = [
+    {
+      id: 1,
+      store_id: STORE_B,
+      transaction_code: 'TX-SPLIT',
+      line_number: 0,
+      from_status: 'pending',
+      to_status: 'preparing',
+      changed_at: '2026-12-08T00:11:00Z',
+    },
+    {
+      id: 2,
+      store_id: STORE_B,
+      transaction_code: 'TX-SPLIT',
+      line_number: 0,
+      from_status: 'preparing',
+      to_status: 'cooking',
+      changed_at: '2026-12-08T00:12:00Z',
+    },
+  ]
+  const unitStatuses = computeItemUnitStatuses(
+    { ...item, status: 'cooking' },
+    events
+  )
+  assert.deepEqual(unitStatuses, ['cooking', 'pending', 'pending', 'pending'])
+  assert.equal(computeAggregateItemStatus(unitStatuses), 'cooking')
+
+  const midBills = buildBills({
+    transactions: tx,
+    items: [{ ...item, status: 'cooking' }],
+    events,
+  })
+  assert.deepEqual(
+    midBills[0].displayGroups.map((g) => ({ qty: g.qty, status: g.status })),
+    [
+      { qty: 3, status: 'pending' },
+      { qty: 1, status: 'cooking' },
+    ]
+  )
+
+  // Selesaikan 1 unit ke done -> status agregat belum done (tetap aktif), progress 25%
+  const { nextUnits, nextAggregateStatus } = computeNextUnitTransition(
+    unitStatuses,
+    'cooking',
+    'done'
+  )
+  assert.deepEqual(nextUnits, ['done', 'pending', 'pending', 'pending'])
+  assert.notEqual(nextAggregateStatus, 'done')
+
+  const oneDoneEvents = [
+    ...events,
+    {
+      id: 3,
+      store_id: STORE_B,
+      transaction_code: 'TX-SPLIT',
+      line_number: 0,
+      from_status: 'cooking',
+      to_status: 'done',
+      changed_at: '2026-12-08T00:13:00Z',
+    },
+  ]
+  const partialDoneBills = buildBills({
+    transactions: tx,
+    items: [{ ...item, status: nextAggregateStatus }],
+    events: oneDoneEvents,
+  })
+  assert.equal(partialDoneBills[0].doneUnits, 1)
+  assert.equal(partialDoneBills[0].progressPercent, 25)
+  assert.equal(partialDoneBills[0].allVerified, false)
+  assert.deepEqual(
+    partialDoneBills[0].displayGroups.map((g) => ({ qty: g.qty, status: g.status })),
+    [
+      { qty: 3, status: 'pending' },
+      { qty: 1, status: 'done' },
+    ]
+  )
+
+  // Semua 4 unit selesai -> menumpuk kembali jadi 4x done
+  const allDoneEvents = [
+    ...oneDoneEvents,
+    { id: 4, store_id: STORE_B, transaction_code: 'TX-SPLIT', line_number: 0, from_status: 'pending', to_status: 'done', changed_at: '2026-12-08T00:14:00Z' },
+    { id: 5, store_id: STORE_B, transaction_code: 'TX-SPLIT', line_number: 0, from_status: 'pending', to_status: 'done', changed_at: '2026-12-08T00:14:01Z' },
+    { id: 6, store_id: STORE_B, transaction_code: 'TX-SPLIT', line_number: 0, from_status: 'pending', to_status: 'done', changed_at: '2026-12-08T00:14:02Z' },
+  ]
+  const allDoneBills = buildBills({
+    transactions: tx,
+    items: [{ ...item, status: 'done', done_at: '2026-12-08T00:14:02Z' }],
+    events: allDoneEvents,
+    nowMs: Date.parse('2026-12-08T00:14:10Z'),
+  })
+  assert.equal(allDoneBills[0].doneUnits, 4)
+  assert.equal(allDoneBills[0].allVerified, true)
+  assert.deepEqual(
+    allDoneBills[0].displayGroups.map((g) => ({ qty: g.qty, status: g.status })),
+    [{ qty: 4, status: 'done' }]
+  )
+
+  // Undo 1 unit (done -> ready): menjadi 1x ready + 3x done
+  const undoEvents = [
+    ...allDoneEvents,
+    { id: 7, store_id: STORE_B, transaction_code: 'TX-SPLIT', line_number: 0, from_status: 'done', to_status: 'ready', changed_at: '2026-12-08T00:14:12Z' },
+  ]
+  const undoBills = buildBills({
+    transactions: tx,
+    items: [{ ...item, status: 'ready', done_at: null }],
+    events: undoEvents,
+  })
+  assert.equal(undoBills[0].doneUnits, 3)
+  assert.equal(undoBills[0].allVerified, false)
+  assert.deepEqual(
+    undoBills[0].displayGroups.map((g) => ({ qty: g.qty, status: g.status })),
+    [
+      { qty: 1, status: 'ready' },
+      { qty: 3, status: 'done' },
+    ]
+  )
+})
+
+test('26. Item dengan payload mirip pada line_number berbeda ditumpuk bila status sama dan dipisah bila status beda', () => {
+  const tx = [makeSampleTx(STORE_B, 'TX-STACK', 702)]
+  const items = [
+    { ...makeSampleItem(STORE_B, 'TX-STACK', 0, 'Es Teh', 'pending', null), item_code: 'TEH-01' },
+    { ...makeSampleItem(STORE_B, 'TX-STACK', 1, 'Es Teh', 'pending', null), item_code: 'TEH-01' },
+    { ...makeSampleItem(STORE_B, 'TX-STACK', 2, 'Es Teh', 'preparing', null), item_code: 'TEH-01' },
+  ]
+
+  const bills = buildBills({ transactions: tx, items, events: [] })
+  assert.deepEqual(
+    bills[0].displayGroups.map((g) => ({
+      name: g.item_name,
+      qty: g.qty,
+      status: g.status,
+    })),
+    [
+      { name: 'Es Teh', qty: 2, status: 'pending' },
+      { name: 'Es Teh', qty: 1, status: 'preparing' },
+    ]
+  )
+})
+
+test('27. Swipe kiri mundur di semua tahap (append event + urut timestamp) & smart undo lompatan pending -> done', () => {
+  const normalHistory = [
+    { id: 1, from_status: 'pending', to_status: 'preparing', changed_at: '2026-12-17T01:00:01Z' },
+    { id: 2, from_status: 'preparing', to_status: 'cooking', changed_at: '2026-12-17T01:00:02Z' },
+    { id: 3, from_status: 'cooking', to_status: 'ready', changed_at: '2026-12-17T01:00:03Z' },
+    { id: 4, from_status: 'ready', to_status: 'done', changed_at: '2026-12-17T01:00:04Z' },
+  ]
+
+  // Mundur bertahap penuh dari done sampai pending (meskipun ada event mundur terbaru)
+  assert.equal(resolvePreviousUnitStatus('done', normalHistory), 'ready')
+  const afterUndo1 = [
+    ...normalHistory,
+    { id: 5, from_status: 'done', to_status: 'ready', changed_at: '2026-12-17T01:00:05Z' },
+  ]
+  assert.equal(resolvePreviousUnitStatus('ready', afterUndo1), 'cooking')
+  const afterUndo2 = [
+    ...afterUndo1,
+    { id: 6, from_status: 'ready', to_status: 'cooking', changed_at: '2026-12-17T01:00:06Z' },
+  ]
+  assert.equal(resolvePreviousUnitStatus('cooking', afterUndo2), 'preparing')
+  const afterUndo3 = [
+    ...afterUndo2,
+    { id: 7, from_status: 'cooking', to_status: 'preparing', changed_at: '2026-12-17T01:00:07Z' },
+  ]
+  assert.equal(resolvePreviousUnitStatus('preparing', afterUndo3), 'pending')
+  assert.equal(resolvePreviousUnitStatus('pending', afterUndo3), null)
+
+  // Smart undo: jika barusan lompat langsung pending -> done (salah swipe kanan), kembali ke pending
+  const jumpHistory = [
+    { id: 10, from_status: 'pending', to_status: 'done', changed_at: '2026-12-17T01:05:00Z' },
+  ]
+  assert.equal(resolvePreviousUnitStatus('done', jumpHistory), 'pending')
+
+  // Re-stacking: 4x item -> 1 ke preparing (3+1) -> swipe kiri preparing -> pending -> kembali 4x pending
+  const tx = [makeSampleTx(STORE_B, 'TX-BACK', 703)]
+  const item = {
+    ...makeSampleItem(STORE_B, 'TX-BACK', 0, 'Nasi Telur', 'pending', null),
+    quantity: 4,
+  }
+  const restackEvents = [
+    { id: 20, store_id: STORE_B, transaction_code: 'TX-BACK', line_number: 0, from_status: 'pending', to_status: 'preparing', changed_at: '2026-12-17T01:10:00Z' },
+    { id: 21, store_id: STORE_B, transaction_code: 'TX-BACK', line_number: 0, from_status: 'preparing', to_status: 'pending', changed_at: '2026-12-17T01:10:05Z' },
+  ]
+  const bills = buildBills({ transactions: tx, items: [item], events: restackEvents })
+  assert.deepEqual(
+    bills[0].displayGroups.map((g) => ({ qty: g.qty, status: g.status })),
+    [{ qty: 4, status: 'pending' }]
+  )
+})
+
+test('28. Menu Hold: computeBatchUnitTransition & transitionItemsUnitsBatch memindahkan banyak unit sekaligus dalam 1 batch INSERT', async () => {
+  // 4x pending -> batch semua ke cooking
+  const allToCooking = computeBatchUnitTransition(
+    ['pending', 'pending', 'pending', 'pending'],
+    'pending',
+    'cooking',
+    4
+  )
+  assert.equal(allToCooking.transitions.length, 4)
+  assert.deepEqual(allToCooking.nextUnits, ['cooking', 'cooking', 'cooking', 'cooking'])
+  assert.equal(allToCooking.nextAggregateStatus, 'cooking')
+
+  // Campuran (3x pending + 1x cooking) -> batch hanya grup pending ke done (unit cooking tetap)
+  const partialBatch = computeBatchUnitTransition(
+    ['cooking', 'pending', 'pending', 'pending'],
+    'pending',
+    'done',
+    3
+  )
+  assert.equal(partialBatch.transitions.length, 3)
+  assert.deepEqual(partialBatch.nextUnits, ['cooking', 'done', 'done', 'done'])
+  assert.equal(partialBatch.nextAggregateStatus, 'cooking')
+
+  // Semua 4 unit langsung selesai -> aggregate menjadi 'done'
+  const allToDone = computeBatchUnitTransition(
+    ['pending', 'pending', 'pending', 'pending'],
+    'pending',
+    'done',
+    4
+  )
+  assert.equal(allToDone.transitions.length, 4)
+  assert.equal(allToDone.nextAggregateStatus, 'done')
+
+  // Uji transitionItemsUnitsBatch mengirim 1 batch INSERT event + UPDATE agregat per line_number
+  const insertBatches = []
+  const itemUpdates = []
+  let seqId = 100
+  const mockBatchClient = {
+    from(table) {
+      let currentUpdate = null
+      let currentLine = null
+      const chain = {
+        insert(payload) {
+          insertBatches.push(payload)
+          return {
+            select() {
+              const rows = payload.map((row) => ({ ...row, id: ++seqId }))
+              return Promise.resolve({ data: rows, error: null })
+            },
+          }
+        },
+        update(payload) {
+          currentUpdate = payload
+          return chain
+        },
+        eq(col, val) {
+          if (col === 'line_number') currentLine = val
+          return chain
+        },
+        select() {
+          if (table === 'pos_transaction_items' && currentUpdate) {
+            itemUpdates.push({ line_number: currentLine, ...currentUpdate })
+            return Promise.resolve({
+              data: [
+                {
+                  line_number: currentLine,
+                  status: currentUpdate.status,
+                  done_at: currentUpdate.done_at,
+                },
+              ],
+              error: null,
+            })
+          }
+          return Promise.resolve({ data: [], error: null })
+        },
+      }
+      return chain
+    },
+  }
+
+  const res = await transitionItemsUnitsBatch({
+    storeId: STORE_B,
+    transactionCode: 'TX-HOLD',
+    entries: [
+      {
+        item: { itemKey: `${STORE_B}::TX-HOLD::0`, line_number: 0 },
+        unitTransitions: [
+          { fromStatus: 'pending', toStatus: 'done' },
+          { fromStatus: 'pending', toStatus: 'done' },
+          { fromStatus: 'pending', toStatus: 'done' },
+          { fromStatus: 'pending', toStatus: 'done' },
+        ],
+        nextAggregateStatus: 'done',
+      },
+    ],
+    client: mockBatchClient,
+  })
+
+  assert.equal(insertBatches.length, 1)
+  assert.equal(insertBatches[0].length, 4)
+  assert.equal(res.events.length, 4)
+  assert.equal(itemUpdates.length, 1)
+  assert.equal(itemUpdates[0].status, 'done')
+  assert.ok(typeof itemUpdates[0].done_at === 'string')
+})
+
+test('29. Mode Tutorial menghasilkan dataset dummy valid (3 bill, multi-qty, pre-split) dan spawn pesanan baru', () => {
+  const nowMs = Date.parse('2026-12-17T02:00:00Z')
+  const dataset = createTutorialDataset({
+    nowMs,
+    storeTimeZone: 'UTC',
+  })
+
+  const bills = buildBills({
+    transactions: dataset.transactions,
+    items: dataset.items,
+    events: dataset.events,
+    verifiedMap: deriveVerifiedMap(dataset.items),
+    nowMs,
+  })
+
+  assert.equal(bills.length, 3)
+  assert.equal(bills[0].storeId, TUTORIAL_STORE_ID)
+
+  // Bill #101 punya 4x Nasi Spesial Sarkop (pending) + 2x Es Teh Manis
+  const bill101 = bills.find((b) => b.receiptNumber === 101)
+  assert.equal(bill101.tableNumber, '04')
+  assert.equal(bill101.customerName, 'Andi Pratama')
+  assert.equal(bill101.totalUnits, 6)
+  assert.equal(bill101.displayGroups[0].qty, 4)
+  assert.equal(bill101.displayGroups[0].status, 'pending')
+
+  // Bill #102 punya 2x Kopi Susu yang sudah terpecah via event (1 preparing + 1 cooking)
+  const bill102 = bills.find((b) => b.receiptNumber === 102)
+  const kopiGroups = bill102.displayGroups.filter((g) =>
+    g.item_name.includes('Kopi Susu')
+  )
+  assert.deepEqual(
+    kopiGroups.map((g) => ({ qty: g.qty, status: g.status })),
+    [
+      { qty: 1, status: 'preparing' },
+      { qty: 1, status: 'cooking' },
+    ]
+  )
+
+  // Spawn pesanan dummy baru (#104)
+  const spawned = createNextTutorialOrder({
+    receiptNumber: dataset.nextReceiptNumber,
+    nowMs,
+    storeTimeZone: 'UTC',
+  })
+  assert.equal(spawned.transaction.receipt_number, 104)
+  assert.equal(spawned.transaction.store_id, TUTORIAL_STORE_ID)
+  assert.ok(spawned.items.length >= 2)
 })

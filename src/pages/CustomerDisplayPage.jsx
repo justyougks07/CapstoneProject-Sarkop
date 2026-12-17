@@ -21,9 +21,25 @@ const CustomerDigitalClock = memo(function CustomerDigitalClock({
   )
 })
 
-export default function CustomerDisplayPage() {
+function formatTableLabel(tableNumber) {
+  if (!tableNumber) return null
+  const text = String(tableNumber).trim()
+  if (!text) return null
+  return /^(meja\b|take\s*away\b)/i.test(text) ? text : `Meja ${text}`
+}
+
+function formatGuestLabel(customerName, tableNumber) {
+  const parts = [
+    customerName ? String(customerName).trim() : null,
+    formatTableLabel(tableNumber),
+  ].filter(Boolean)
+  return parts.length > 0 ? parts.join(' - ') : null
+}
+
+export default function CustomerDisplayPage({ onSessionExpired }) {
   const { theme, toggleTheme } = useTheme()
   const {
+    activeStore,
     businessDate,
     storeTimeZone,
     bills,
@@ -32,7 +48,7 @@ export default function CustomerDisplayPage() {
     rlsWarning,
     connectionStatus,
     isConfigured,
-  } = useKdsOrders({ includeEvents: false })
+  } = useKdsOrders({ onSessionExpired, includeEvents: false })
 
   useEffect(() => {
     const handleKeyDown = (event) => {
@@ -80,6 +96,9 @@ export default function CustomerDisplayPage() {
         </div>
 
         <div className="expo-header__right">
+          {activeStore?.name && (
+            <span className="expo-store-pill">{activeStore.name}</span>
+          )}
           <span className="expo-ticket__ratio">{businessDate}</span>
           <button
             type="button"
@@ -148,7 +167,12 @@ export default function CustomerDisplayPage() {
                     Tidak ada pesanan yang sedang diproses
                   </div>
                 ) : (
-                  inProcessBills.map((bill) => (
+                  inProcessBills.map((bill) => {
+                    const guestLabel = formatGuestLabel(
+                      bill.customerName,
+                      bill.tableNumber
+                    )
+                    return (
                     <article key={bill.billKey} className="expo-customer-card">
                       <div className="expo-customer-card__top">
                         <div>
@@ -157,6 +181,13 @@ export default function CustomerDisplayPage() {
                               #{bill.receiptNumber}
                             </span>
                           </div>
+                          {guestLabel && (
+                            <div className="expo-ticket__guest-row">
+                              <span className="expo-customer-name">
+                                {guestLabel}
+                              </span>
+                            </div>
+                          )}
                           <div className="expo-ticket__meta-row">
                             <span>
                               Masuk {formatOrderTime(bill.occurredAt, storeTimeZone)}
@@ -182,7 +213,8 @@ export default function CustomerDisplayPage() {
                         ))}
                       </ul>
                     </article>
-                  ))
+                    )
+                  })
                 )}
               </div>
             </section>
@@ -208,7 +240,12 @@ export default function CustomerDisplayPage() {
                     Belum ada pesanan selesai
                   </div>
                 ) : (
-                  completedBills.map((bill) => (
+                  completedBills.map((bill) => {
+                    const guestLabel = formatGuestLabel(
+                      bill.customerName,
+                      bill.tableNumber
+                    )
+                    return (
                     <article
                       key={bill.billKey}
                       className="expo-customer-card expo-customer-card--done"
@@ -220,6 +257,13 @@ export default function CustomerDisplayPage() {
                               #{bill.receiptNumber}
                             </span>
                           </div>
+                          {guestLabel && (
+                            <div className="expo-ticket__guest-row">
+                              <span className="expo-customer-name">
+                                {guestLabel}
+                              </span>
+                            </div>
+                          )}
                           <div className="expo-ticket__meta-row">
                             <span>
                               Masuk {formatOrderTime(bill.occurredAt, storeTimeZone)}
@@ -245,7 +289,8 @@ export default function CustomerDisplayPage() {
                         ))}
                       </ul>
                     </article>
-                  ))
+                    )
+                  })
                 )}
               </div>
             </section>

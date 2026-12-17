@@ -3,12 +3,16 @@ import GridLayout, { useContainerWidth } from 'react-grid-layout'
 import { fastVerticalCompactor } from 'react-grid-layout/extras'
 import 'react-grid-layout/css/styles.css'
 import 'react-resizable/css/styles.css'
-import KdsHeader from '../components/KdsHeader.jsx'
+import KdsHeader, { LiveStatsStrip } from '../components/KdsHeader.jsx'
 import BillCard from '../components/BillCard.jsx'
 import AllDaySummary from '../components/AllDaySummary.jsx'
 import HistoryDrawer from '../components/HistoryDrawer.jsx'
+import ItemHoldMenu from '../components/ItemHoldMenu.jsx'
+import TutorialBanner from '../components/TutorialBanner.jsx'
+import TutorialCoach from '../components/TutorialCoach.jsx'
 import { useDisplaySession } from '../hooks/useDisplaySession.js'
 import { useKdsOrders } from '../hooks/useKdsOrders.js'
+import { useTutorialOrders } from '../hooks/useTutorialOrders.js'
 import { useTheme } from '../hooks/useTheme.js'
 import { formatSessionTimestamp } from '../utils/dateTime.js'
 import {
@@ -27,9 +31,52 @@ import {
   STATUS_DALAM_PROSES,
   STATUS_SELESAI,
 } from '../utils/kdsLogic.js'
-import { playCompletedChime, playNewOrderChime } from '../utils/sound.js'
+import {
+  playCompletedChime,
+  playNewOrderChime,
+  unlockAudioContext,
+} from '../utils/sound.js'
 
 const EMPTY_PENDING_SET = new Set()
+
+function requestFullscreenSafe() {
+  try {
+    if (typeof document === 'undefined') return
+    if (document.fullscreenElement) return
+    const el = document.documentElement
+    const fn =
+      el?.requestFullscreen ||
+      el?.webkitRequestFullscreen ||
+      el?.msRequestFullscreen
+    if (typeof fn === 'function') {
+      const res = fn.call(el)
+      if (res && typeof res.catch === 'function') {
+        res.catch(() => {})
+      }
+    }
+  } catch {
+    // Abaikan bila browser menolak Fullscreen API
+  }
+}
+
+function exitFullscreenSafe() {
+  try {
+    if (typeof document === 'undefined') return
+    if (!document.fullscreenElement) return
+    const fn =
+      document.exitFullscreen ||
+      document.webkitExitFullscreen ||
+      document.msExitFullscreen
+    if (typeof fn === 'function') {
+      const res = fn.call(document)
+      if (res && typeof res.catch === 'function') {
+        res.catch(() => {})
+      }
+    }
+  } catch {
+    // Abaikan bila browser menolak keluar fullscreen
+  }
+}
 
 const GRID_ROW_HEIGHT = 4
 const GRID_MARGIN = [14, 14]
@@ -40,7 +87,9 @@ function pxToGridH(px) {
 }
 
 function estimateBillHeightPx(bill) {
-  return 120 + bill.items.length * 52
+  const rowCount = bill.displayGroups?.length || bill.items?.length || 1
+  const guestExtra = bill.customerName || bill.tableNumber ? 22 : 0
+  return 124 + guestExtra + rowCount * 52
 }
 
 const MeasuredBillTile = memo(function MeasuredBillTile({
@@ -112,6 +161,22 @@ export default function KdsPage({ userEmail, onSignOut, onSessionExpired }) {
   const [manualOrder, setManualOrder] = useState([])
   const [heightsByKey, setHeightsByKey] = useState({})
   const [draggedBillKey, setDraggedBillKey] = useState(null)
+  const [holdTarget, setHoldTarget] = useState(null) // { billKey, groupKey }
+  const [tutorialActive, setTutorialActive] = useState(false)
+  const [isFullscreen, setIsFullscreen] = useState(() =>
+    typeof document !== 'undefined' ? Boolean(document.fullscreenElement) : false
+  )
+
+  useEffect(() => {
+    if (typeof document === 'undefined') return undefined
+    const syncFs = () => setIsFullscreen(Boolean(document.fullscreenElement))
+    document.addEventListener('fullscreenchange', syncFs)
+    document.addEventListener('webkitfullscreenchange', syncFs)
+    return () => {
+      document.removeEventListener('fullscreenchange', syncFs)
+      document.removeEventListener('webkitfullscreenchange', syncFs)
+    }
+  }, [])
 
   const {
     width: containerWidth,
@@ -132,6 +197,9 @@ export default function KdsPage({ userEmail, onSignOut, onSessionExpired }) {
   }, [])
 
   const {
+    stores,
+    activeStore,
+    selectStore,
     businessDate,
     storeTimeZone,
     bills,
@@ -144,11 +212,11 @@ export default function KdsPage({ userEmail, onSignOut, onSessionExpired }) {
     pendingItemKeys,
     pendingBillKeys,
     isConfigured,
-    toggleItemVerification,
-    advanceItemNext,
-    completeItem,
-    undoItemCompletion,
-    completeBill,
+    advanceItemUnitNext,
+    completeItemUnit,
+    undoItemUnitCompletion,
+    setGroupUnitsStatus,
+    completeBillWithEvents,
   } = useKdsOrders({ onSessionExpired })
 
   const sessionBills = useMemo(
@@ -171,8 +239,79 @@ export default function KdsPage({ userEmail, onSignOut, onSessionExpired }) {
     return ids.size
   }, [sessionBills])
 
+  const tutorial = useTutorialOrders({
+    active: tutorialActive,
+    storeTimeZone,
+  })
+
+  const effectiveBills = tutorialActive ? tutorial.bills : sessionBills
+  const effectiveEvents = tutorialActive ? tutorial.events : sessionEvents
+  const effectiveEventDurations = tutorialActive
+    ? tutorial.eventDurations
+    : eventDurations
+  const effectiveStats = tutorialActive ? tutorial.stats : sessionStats
+  const effectiveUniqueStoreCount = tutorialActive
+    ? 1
+    : sessionUniqueStoreCount
+  const effectiveLoading = tutorialActive ? false : loading
+  const isBoardVisible = tutorialActive || displaySession.isOpen
+  const effectivePendingItemKeys = tutorialActive
+    ? EMPTY_PENDING_SET
+    : pendingItemKeys
+  const effectivePendingBillKeys = tutorialActive
+    ? EMPTY_PENDING_SET
+    : pendingBillKeys
+  const effectiveAdvanceItemUnitNext = tutorialActive
+    ? tutorial.advanceItemUnitNext
+    : advanceItemUnitNext
+  const effectiveCompleteItemUnit = tutorialActive
+    ? tutorial.completeItemUnit
+    : completeItemUnit
+  const effectiveUndoItemUnitCompletion = tutorialActive
+    ? tutorial.undoItemUnitCompletion
+    : undoItemUnitCompletion
+  const effectiveSetGroupUnitsStatus = tutorialActive
+    ? tutorial.setGroupUnitsStatus
+    : setGroupUnitsStatus
+  const effectiveCompleteBillWithEvents = tutorialActive
+    ? tutorial.completeBillWithEvents
+    : completeBillWithEvents
+
+  const handleToggleTutorial = useCallback(() => {
+    setTutorialActive((prev) => {
+      const next = !prev
+      setHoldTarget(null)
+      setHighlightedItemName(null)
+      setManualOrder([])
+      setSessionPanelOpen(false)
+      if (next) {
+        unlockAudioContext()
+        tutorial.resetTutorial()
+        setActiveFilter(STATUS_DALAM_PROSES)
+      }
+      return next
+    })
+  }, [tutorial])
+
+  const handleExitTutorial = useCallback(() => {
+    setTutorialActive(false)
+    setHoldTarget(null)
+    setHighlightedItemName(null)
+    setManualOrder([])
+  }, [])
+
+  const handleSpawnTutorialOrder = useCallback(() => {
+    unlockAudioContext()
+    tutorial.spawnDummyOrder()
+    if (soundEnabled) {
+      playNewOrderChime()
+    }
+  }, [tutorial, soundEnabled])
+
   const handleOpenSession = useCallback(
     (scope = SESSION_SCOPE_SINCE_OPEN) => {
+      unlockAudioContext()
+      requestFullscreenSafe()
       setManualOrder([])
       setHighlightedItemName(null)
       openSession({ scope, businessDate })
@@ -181,16 +320,36 @@ export default function KdsPage({ userEmail, onSignOut, onSessionExpired }) {
   )
 
   const handleCloseSession = useCallback(() => {
+    exitFullscreenSafe()
     setManualOrder([])
     setHighlightedItemName(null)
+    setHoldTarget(null)
     closeSession({ summary: sessionStats })
   }, [closeSession, sessionStats])
 
   const handleResumeLastSession = useCallback(() => {
+    unlockAudioContext()
+    requestFullscreenSafe()
     setManualOrder([])
     setHighlightedItemName(null)
     resumeLastSession()
   }, [resumeLastSession])
+
+  const handleToggleFullscreen = useCallback(() => {
+    if (typeof document !== 'undefined' && document.fullscreenElement) {
+      exitFullscreenSafe()
+    } else {
+      requestFullscreenSafe()
+    }
+  }, [])
+
+  const handleHoldItemGroup = useCallback((bill, group) => {
+    setHoldTarget({ billKey: bill.billKey, groupKey: group.groupKey })
+  }, [])
+
+  const handleCloseHoldMenu = useCallback(() => {
+    setHoldTarget(null)
+  }, [])
 
   const handleChangeSessionScope = useCallback(
     (nextScope) => {
@@ -200,8 +359,10 @@ export default function KdsPage({ userEmail, onSignOut, onSessionExpired }) {
     [setSessionScope]
   )
 
-  // Audio feedback saat ada pesanan baru atau bill mencapai Selesai pada sesi aktif
-  const sessionSignature = `${displaySession.isOpen ? '1' : '0'}:${displaySession.sessionId || ''}:${displaySession.scope}`
+  // Audio feedback saat ada pesanan baru atau bill mencapai Selesai pada sesi aktif / mode tutorial
+  const sessionSignature = tutorialActive
+    ? 'tutorial'
+    : `${displaySession.isOpen ? '1' : '0'}:${displaySession.sessionId || ''}:${displaySession.scope}`
   const prevBillStatusRef = useRef(null)
   const prevSessionSignatureRef = useRef(sessionSignature)
   useEffect(() => {
@@ -210,8 +371,8 @@ export default function KdsPage({ userEmail, onSignOut, onSessionExpired }) {
       prevBillStatusRef.current = null
     }
 
-    if (loading || !displaySession.isOpen) return
-    const nextMap = new Map(sessionBills.map((b) => [b.billKey, b.status]))
+    if (effectiveLoading || !isBoardVisible) return
+    const nextMap = new Map(effectiveBills.map((b) => [b.billKey, b.status]))
 
     if (prevBillStatusRef.current !== null && soundEnabled) {
       let hasNewOrder = false
@@ -226,7 +387,7 @@ export default function KdsPage({ userEmail, onSignOut, onSessionExpired }) {
         }
       }
 
-      if (hasNewOrder) {
+      if (hasNewOrder && !tutorialActive) {
         playNewOrderChime()
       } else if (hasNewlyCompleted) {
         playCompletedChime()
@@ -234,7 +395,14 @@ export default function KdsPage({ userEmail, onSignOut, onSessionExpired }) {
     }
 
     prevBillStatusRef.current = nextMap
-  }, [sessionBills, loading, soundEnabled, displaySession.isOpen, sessionSignature])
+  }, [
+    effectiveBills,
+    effectiveLoading,
+    soundEnabled,
+    isBoardVisible,
+    sessionSignature,
+    tutorialActive,
+  ])
 
   // Pintasan keyboard KDS Bump Bar (1-3 Filter, S Sesi, D Tema, B Rekap, R Riwayat, Esc Reset)
   useEffect(() => {
@@ -256,6 +424,9 @@ export default function KdsPage({ userEmail, onSignOut, onSessionExpired }) {
       } else if (key === 'r') {
         event.preventDefault()
         setHistoryOpen((prev) => !prev)
+      } else if (key === 'f') {
+        event.preventDefault()
+        handleToggleFullscreen()
       } else if (key === '1') {
         setActiveFilter('Semua')
       } else if (key === '2') {
@@ -263,6 +434,7 @@ export default function KdsPage({ userEmail, onSignOut, onSessionExpired }) {
       } else if (key === '3') {
         setActiveFilter(STATUS_SELESAI)
       } else if (key === 'escape') {
+        setHoldTarget(null)
         setSessionPanelOpen(false)
         setHighlightedItemName(null)
         setHistoryOpen(false)
@@ -273,11 +445,11 @@ export default function KdsPage({ userEmail, onSignOut, onSessionExpired }) {
 
     window.addEventListener('keydown', handleKeyDown)
     return () => window.removeEventListener('keydown', handleKeyDown)
-  }, [toggleTheme])
+  }, [toggleTheme, handleToggleFullscreen])
 
   const visibleBills = useMemo(
-    () => filterBillsByStatus(sessionBills, activeFilter),
-    [sessionBills, activeFilter]
+    () => filterBillsByStatus(effectiveBills, activeFilter),
+    [effectiveBills, activeFilter]
   )
 
   const orderedVisibleBills = useMemo(() => {
@@ -380,16 +552,34 @@ export default function KdsPage({ userEmail, onSignOut, onSessionExpired }) {
   }, [])
 
   const completedBills = useMemo(
-    () => sessionBills.filter((bill) => bill.status === STATUS_SELESAI),
-    [sessionBills]
+    () => effectiveBills.filter((bill) => bill.status === STATUS_SELESAI),
+    [effectiveBills]
   )
+
+  const activeHoldContext = useMemo(() => {
+    if (!holdTarget) return null
+    const bill = effectiveBills.find((b) => b.billKey === holdTarget.billKey)
+    if (!bill) return null
+    const group = (bill.displayGroups || []).find(
+      (g) => g.groupKey === holdTarget.groupKey
+    )
+    if (!group) return null
+    return { bill, group }
+  }, [holdTarget, effectiveBills])
 
   const handleToggleHighlight = useCallback((itemName) => {
     setHighlightedItemName((prev) => (prev === itemName ? null : itemName))
   }, [])
 
   const handleToggleSound = useCallback(() => {
-    setSoundEnabled((prev) => !prev)
+    setSoundEnabled((prev) => {
+      const next = !prev
+      if (next) {
+        unlockAudioContext()
+        playNewOrderChime()
+      }
+      return next
+    })
   }, [])
 
   const handleToggleSummary = useCallback(() => {
@@ -436,17 +626,23 @@ export default function KdsPage({ userEmail, onSignOut, onSessionExpired }) {
     <div className="expo-shell">
       <KdsHeader
         connectionStatus={connectionStatus}
+        stores={stores}
+        activeStore={activeStore}
+        onSelectStore={selectStore}
         storeTimeZone={storeTimeZone}
         businessDate={businessDate}
         activeFilter={activeFilter}
         onChangeFilter={setActiveFilter}
-        bills={sessionBills}
-        stats={sessionStats}
+        stats={effectiveStats}
         totalTodayBills={bills.length}
         soundEnabled={soundEnabled}
         onToggleSound={handleToggleSound}
         theme={theme}
         onToggleTheme={toggleTheme}
+        isFullscreen={isFullscreen}
+        onToggleFullscreen={handleToggleFullscreen}
+        tutorialActive={tutorialActive}
+        onToggleTutorial={handleToggleTutorial}
         summaryOpen={summaryOpen}
         onToggleSummary={handleToggleSummary}
         onOpenHistory={handleOpenHistory}
@@ -467,7 +663,18 @@ export default function KdsPage({ userEmail, onSignOut, onSessionExpired }) {
           className="expo-board"
           aria-label="Papan tiket pesanan dapur"
         >
-          {!isConfigured && (
+          {tutorialActive && (
+            <TutorialBanner
+              currentStepIndex={tutorial.currentStepIndex}
+              totalSteps={tutorial.totalSteps}
+              isFinished={tutorial.isFinished}
+              onSpawnOrder={handleSpawnTutorialOrder}
+              onReset={tutorial.resetTutorial}
+              onExit={handleExitTutorial}
+            />
+          )}
+
+          {!tutorialActive && !isConfigured && (
             <div className="expo-banner expo-banner--warning" role="alert">
               <strong>Konfigurasi Supabase belum diisi.</strong> Lengkapi{' '}
               <code>VITE_SUPABASE_URL</code> dan{' '}
@@ -477,19 +684,19 @@ export default function KdsPage({ userEmail, onSignOut, onSessionExpired }) {
             </div>
           )}
 
-          {errorMessage && (
+          {!tutorialActive && errorMessage && (
             <div className="expo-banner expo-banner--error" role="alert">
               {errorMessage}
             </div>
           )}
 
-          {!errorMessage && rlsWarning && (
+          {!tutorialActive && !errorMessage && rlsWarning && (
             <div className="expo-banner expo-banner--warning" role="status">
               {rlsWarning}
             </div>
           )}
 
-          {displaySession.isOpen && highlightedItemName && (
+          {isBoardVisible && highlightedItemName && (
             <div className="expo-highlight-bar" role="status">
               <span className="expo-highlight-bar__text">
                 Highlight:{' '}
@@ -506,7 +713,7 @@ export default function KdsPage({ userEmail, onSignOut, onSessionExpired }) {
           )}
 
           <div ref={containerRef} className="expo-rgl-wrap">
-            {!displaySession.isOpen ? (
+            {!isBoardVisible ? (
               <section
                 className="expo-empty expo-session-gate"
                 aria-label="Sesi tampilan dapur ditutup"
@@ -544,6 +751,13 @@ export default function KdsPage({ userEmail, onSignOut, onSessionExpired }) {
                   >
                     Buka Sesi (Semua Hari Ini · {bills.length})
                   </button>
+                  <button
+                    type="button"
+                    className="expo-tool-btn"
+                    onClick={handleToggleTutorial}
+                  >
+                    Coba Tutorial (Data Dummy)
+                  </button>
                 </div>
 
                 {lastClosedSession && (
@@ -569,7 +783,7 @@ export default function KdsPage({ userEmail, onSignOut, onSessionExpired }) {
                   </div>
                 )}
               </section>
-            ) : loading ? (
+            ) : effectiveLoading ? (
               <div className="expo-empty">
                 <div className="expo-empty__icon">
                   <TicketEmptyIcon />
@@ -583,19 +797,24 @@ export default function KdsPage({ userEmail, onSignOut, onSessionExpired }) {
                   <TicketEmptyIcon />
                 </div>
                 <p className="expo-empty__title">
-                  {sessionBills.length === 0
-                    ? displaySession.scope === SESSION_SCOPE_SINCE_OPEN
-                      ? `Menunggu pesanan baru pada Sesi #${displaySession.sessionNumber}`
-                      : 'Belum ada pesanan masuk'
-                    : `Tidak ada bill dengan status "${activeFilter}"`}
+                  {tutorialActive
+                    ? `Semua bill dummy sudah tidak di filter "${activeFilter}"`
+                    : sessionBills.length === 0
+                      ? displaySession.scope === SESSION_SCOPE_SINCE_OPEN
+                        ? `Menunggu pesanan baru pada Sesi #${displaySession.sessionNumber}`
+                        : 'Belum ada pesanan masuk'
+                      : `Tidak ada bill dengan status "${activeFilter}"`}
                 </p>
                 <p className="expo-empty__desc">
-                  {sessionBills.length === 0 &&
-                  displaySession.scope === SESSION_SCOPE_SINCE_OPEN
-                    ? `SESI DIBUKA ${sessionOpenedLabel} · ${bills.length} PESANAN SEBELUMNYA DISEMBUNYIKAN`
-                    : `TANGGAL BISNIS ${businessDate}`}
+                  {tutorialActive
+                    ? 'KLIK "+ PESANAN DUMMY" ATAU "RESET" DI BANNER TUTORIAL'
+                    : sessionBills.length === 0 &&
+                        displaySession.scope === SESSION_SCOPE_SINCE_OPEN
+                      ? `SESI DIBUKA ${sessionOpenedLabel} · ${bills.length} PESANAN SEBELUMNYA DISEMBUNYIKAN`
+                      : `TANGGAL BISNIS ${businessDate}`}
                 </p>
-                {sessionBills.length === 0 &&
+                {!tutorialActive &&
+                  sessionBills.length === 0 &&
                   displaySession.scope === SESSION_SCOPE_SINCE_OPEN &&
                   bills.length > 0 && (
                     <button
@@ -641,9 +860,9 @@ export default function KdsPage({ userEmail, onSignOut, onSessionExpired }) {
                         )
                       : false
                     const hasBillPendingItem =
-                      pendingItemKeys.size > 0 &&
+                      effectivePendingItemKeys.size > 0 &&
                       bill.items.some((item) =>
-                        pendingItemKeys.has(item.itemKey)
+                        effectivePendingItemKeys.has(item.itemKey)
                       )
 
                     return (
@@ -655,18 +874,22 @@ export default function KdsPage({ userEmail, onSignOut, onSessionExpired }) {
                           <BillCard
                             bill={bill}
                             storeTimeZone={storeTimeZone}
-                            showStoreTag={sessionUniqueStoreCount > 1}
+                            showStoreTag={effectiveUniqueStoreCount > 1}
                             pendingItemKeys={
                               hasBillPendingItem
-                                ? pendingItemKeys
+                                ? effectivePendingItemKeys
                                 : EMPTY_PENDING_SET
                             }
-                            isBillPending={pendingBillKeys.has(bill.billKey)}
-                            onToggleItem={toggleItemVerification}
-                            onAdvanceItemNext={advanceItemNext}
-                            onCompleteItem={completeItem}
-                            onUndoCompleteItem={undoItemCompletion}
-                            onCompleteBill={completeBill}
+                            isBillPending={effectivePendingBillKeys.has(
+                              bill.billKey
+                            )}
+                            onAdvanceItemUnitNext={effectiveAdvanceItemUnitNext}
+                            onCompleteItemUnit={effectiveCompleteItemUnit}
+                            onUndoItemUnitCompletion={
+                              effectiveUndoItemUnitCompletion
+                            }
+                            onHoldItemGroup={handleHoldItemGroup}
+                            onCompleteBill={effectiveCompleteBillWithEvents}
                             showReorderHandle
                             isDragged={draggedBillKey === bill.billKey}
                             highlightedItemName={highlightedItemName}
@@ -688,7 +911,7 @@ export default function KdsPage({ userEmail, onSignOut, onSessionExpired }) {
         </main>
 
         <AllDaySummary
-          bills={sessionBills}
+          bills={effectiveBills}
           isOpen={summaryOpen}
           storeTimeZone={storeTimeZone}
           highlightedItemName={highlightedItemName}
@@ -698,39 +921,14 @@ export default function KdsPage({ userEmail, onSignOut, onSessionExpired }) {
 
       <footer
         className="expo-footer"
-        aria-label="Pintasan keyboard dan target SLA"
+        aria-label="Statistik operasional dapur dan target SLA"
       >
-        <div className="expo-shortcuts">
-          <span className="expo-shortcut">
-            <kbd className="expo-kbd">1</kbd>
-            <kbd className="expo-kbd">2</kbd>
-            <kbd className="expo-kbd">3</kbd>
-            <span>Filter</span>
-          </span>
-          <span className="expo-shortcut">
-            <kbd className="expo-kbd">S</kbd>
-            <span>Sesi</span>
-          </span>
-          <span className="expo-shortcut">
-            <kbd className="expo-kbd">D</kbd>
-            <span>Tema</span>
-          </span>
-          <span className="expo-shortcut">
-            <kbd className="expo-kbd">B</kbd>
-            <span>Rekap</span>
-          </span>
-          <span className="expo-shortcut">
-            <kbd className="expo-kbd">R</kbd>
-            <span>Riwayat</span>
-          </span>
-          <span className="expo-shortcut">
-            <kbd className="expo-kbd">Esc</kbd>
-            <span>Reset</span>
-          </span>
+        <div className="expo-footer__stats">
+          <LiveStatsStrip bills={effectiveBills} stats={effectiveStats} />
         </div>
 
         <div className="expo-footer__right">
-          <span>{businessDate}</span>
+          <span>{tutorialActive ? 'MODE TUTORIAL (DUMMY)' : businessDate}</span>
           <span className="expo-footer__target">SLA TARGET: 12:00</span>
         </div>
       </footer>
@@ -740,9 +938,36 @@ export default function KdsPage({ userEmail, onSignOut, onSessionExpired }) {
         onClose={handleCloseHistory}
         completedBills={completedBills}
         storeTimeZone={storeTimeZone}
-        events={sessionEvents}
-        eventDurations={eventDurations}
+        events={effectiveEvents}
+        eventDurations={effectiveEventDurations}
       />
+
+      {activeHoldContext && (
+        <ItemHoldMenu
+          key={`${activeHoldContext.bill.billKey}::${activeHoldContext.group.groupKey}`}
+          bill={activeHoldContext.bill}
+          group={activeHoldContext.group}
+          storeTimeZone={storeTimeZone}
+          eventDurations={effectiveEventDurations}
+          onClose={handleCloseHoldMenu}
+          onSetGroupStatus={effectiveSetGroupUnitsStatus}
+          onCompleteBill={effectiveCompleteBillWithEvents}
+        />
+      )}
+
+      {tutorialActive && (
+        <TutorialCoach
+          currentStepIndex={tutorial.currentStepIndex}
+          isFinished={tutorial.isFinished}
+          dismissedCoach={tutorial.dismissedCoach}
+          holdMenuOpen={Boolean(activeHoldContext)}
+          onPrevStep={tutorial.prevStep}
+          onSkipStep={tutorial.skipStep}
+          onReset={tutorial.resetTutorial}
+          onDismissFreePlay={tutorial.dismissFreePlay}
+          onExit={handleExitTutorial}
+        />
+      )}
     </div>
   )
 }

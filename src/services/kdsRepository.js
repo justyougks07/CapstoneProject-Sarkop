@@ -1,3 +1,4 @@
+import { DEFAULT_STORE_TIMEZONE } from '../utils/dateTime.js'
 import { isSupabaseConfigured, supabase } from '../lib/supabaseClient.js'
 import {
   canTransitionItemStatus,
@@ -48,6 +49,31 @@ function isValidTimeZone(tz) {
   } catch {
     return false
   }
+}
+
+export async function fetchActiveStores(client = supabase) {
+  if (!client) return []
+
+  const { data, error } = await client
+    .from('stores')
+    .select('id, name, time_zone, utc_offset, is_default, active')
+    .eq('active', true)
+    .order('is_default', { ascending: false })
+    .order('name', { ascending: true })
+
+  if (error) {
+    if (isSessionExpiredError(error)) {
+      throw new SessionExpiredError()
+    }
+    throw new Error(`Gagal membaca daftar cabang (stores): ${error.message}`)
+  }
+
+  return (data || []).map((row) => ({
+    ...row,
+    time_zone: isValidTimeZone(row.time_zone)
+      ? row.time_zone
+      : DEFAULT_STORE_TIMEZONE,
+  }))
 }
 
 export async function fetchStoreTimezone(storeId = null, client = supabase) {
@@ -419,6 +445,182 @@ export async function applyItemStatusTransition(
   }
 
   return { status: currentStatus, done_at: currentDoneAt }
+}
+
+/**
+ * Memindahkan status 1 unit item melalui tabel pos_item_status_events dan
+ * menyinkronkan status agregat (status & done_at) pada pos_transaction_items.
+ */
+export async function transitionItemUnitStatus({
+  item,
+  fromStatus,
+  toStatus,
+  nextAggregateStatus,
+  client = supabase,
+}) {
+  if (!client) {
+    throw new Error('Supabase belum dikonfigurasi.')
+  }
+  if (!item?.store_id || !item?.transaction_code || item?.line_number == null) {
+    throw new Error(
+      'Identitas item tidak lengkap (store_id, transaction_code, line_number).'
+    )
+  }
+
+  const storeId = item.store_id
+  const transactionCode = item.transaction_code
+  const lineNumber = Number(item.line_number)
+  const fromVal = fromStatus || 'pending'
+  const toVal = toStatus
+  const aggVal = nextAggregateStatus || toVal
+  const nowIso = new Date().toISOString()
+  const nextDoneAt = aggVal === 'done' ? nowIso : null
+
+  const { data: insertedEvent, error: insertEventError } = await client
+    .from('pos_item_status_events')
+    .insert({
+      store_id: storeId,
+      transaction_code: transactionCode,
+      line_number: lineNumber,
+      from_status: fromVal,
+      to_status: toVal,
+      changed_at: nowIso,
+    })
+    .select('*')
+    .single()
+
+  if (insertEventError) {
+    if (isSessionExpiredError(insertEventError)) {
+      throw new SessionExpiredError()
+    }
+    throw new Error(UNAUTHORIZED_UPDATE_MESSAGE)
+  }
+
+  const { data: updatedRows, error: updateError } = await client
+    .from('pos_transaction_items')
+    .update({
+      status: aggVal,
+      done_at: nextDoneAt,
+    })
+    .eq('store_id', storeId)
+    .eq('transaction_code', transactionCode)
+    .eq('line_number', lineNumber)
+    .select('line_number, status, done_at')
+
+  if (updateError) {
+    if (isSessionExpiredError(updateError)) {
+      throw new SessionExpiredError()
+    }
+    throw new Error(UNAUTHORIZED_UPDATE_MESSAGE)
+  }
+
+  if (!Array.isArray(updatedRows) || updatedRows.length === 0) {
+    throw new Error(UNAUTHORIZED_UPDATE_MESSAGE)
+  }
+
+  return {
+    event: insertedEvent,
+    status: updatedRows[0]?.status || aggVal,
+    done_at: updatedRows[0]?.done_at ?? nextDoneAt,
+  }
+}
+
+/**
+ * Memindahkan banyak unit sekaligus dalam 1 batch INSERT event ke pos_item_status_events
+ * dan UPDATE status agregat tiap line_number yang terdampak (dipakai oleh menu Hold / Batch).
+ *
+ * Parameter `entries`: array of
+ *   { item, unitTransitions: [{ fromStatus, toStatus }], nextAggregateStatus }
+ */
+export async function transitionItemsUnitsBatch({
+  storeId,
+  transactionCode,
+  entries = [],
+  client = supabase,
+}) {
+  if (!client) {
+    throw new Error('Supabase belum dikonfigurasi.')
+  }
+  if (!storeId || !transactionCode) {
+    throw new Error('Identitas transaksi tidak lengkap.')
+  }
+  if (!Array.isArray(entries) || entries.length === 0) {
+    return { events: [], updatedItems: [] }
+  }
+
+  const nowIso = new Date().toISOString()
+  const eventPayloads = []
+
+  for (const entry of entries) {
+    const lineNumber = Number(entry.item.line_number)
+    for (const tr of entry.unitTransitions || []) {
+      if (!tr.toStatus || tr.fromStatus === tr.toStatus) continue
+      eventPayloads.push({
+        store_id: storeId,
+        transaction_code: transactionCode,
+        line_number: lineNumber,
+        from_status: tr.fromStatus || 'pending',
+        to_status: tr.toStatus,
+        changed_at: nowIso,
+      })
+    }
+  }
+
+  if (eventPayloads.length === 0) {
+    return { events: [], updatedItems: [] }
+  }
+
+  const { data: insertedEvents, error: insertError } = await client
+    .from('pos_item_status_events')
+    .insert(eventPayloads)
+    .select('*')
+
+  if (insertError) {
+    if (isSessionExpiredError(insertError)) {
+      throw new SessionExpiredError()
+    }
+    throw new Error(UNAUTHORIZED_UPDATE_MESSAGE)
+  }
+
+  const updatedItems = []
+  for (const entry of entries) {
+    const lineNumber = Number(entry.item.line_number)
+    const aggVal = entry.nextAggregateStatus
+    const nextDoneAt = aggVal === 'done' ? nowIso : null
+
+    const { data: updatedRows, error: updateError } = await client
+      .from('pos_transaction_items')
+      .update({
+        status: aggVal,
+        done_at: nextDoneAt,
+      })
+      .eq('store_id', storeId)
+      .eq('transaction_code', transactionCode)
+      .eq('line_number', lineNumber)
+      .select('line_number, status, done_at')
+
+    if (updateError) {
+      if (isSessionExpiredError(updateError)) {
+        throw new SessionExpiredError()
+      }
+      throw new Error(UNAUTHORIZED_UPDATE_MESSAGE)
+    }
+    if (!Array.isArray(updatedRows) || updatedRows.length === 0) {
+      throw new Error(UNAUTHORIZED_UPDATE_MESSAGE)
+    }
+
+    updatedItems.push({
+      itemKey: entry.item.itemKey,
+      line_number: lineNumber,
+      status: updatedRows[0]?.status || aggVal,
+      done_at: updatedRows[0]?.done_at ?? nextDoneAt,
+    })
+  }
+
+  return {
+    events: insertedEvents || [],
+    updatedItems,
+  }
 }
 
 export async function verifyOrderItem(item, client = supabase) {

@@ -5,6 +5,8 @@ import {
   FINALIZATION_COUNTDOWN_SECONDS,
   formatQuantity,
   getNextItemStatus,
+  ITEM_STATUS_LABELS,
+  resolvePreviousUnitStatus,
   STATUS_SELESAI,
 } from '../utils/kdsLogic.js'
 import {
@@ -14,8 +16,25 @@ import {
   SLA_TARGET_SECONDS,
 } from '../utils/sla.js'
 
-const SWIPE_COMPLETE_THRESHOLD_PX = 120
+const SWIPE_COMPLETE_THRESHOLD_PX = 90
 const ITEM_SWIPE_THRESHOLD_PX = 90
+const ITEM_HOLD_DURATION_MS = 450
+const ITEM_HOLD_MOVE_TOLERANCE_PX = 8
+
+function formatTableLabel(tableNumber) {
+  if (!tableNumber) return null
+  const text = String(tableNumber).trim()
+  if (!text) return null
+  return /^(meja\b|take\s*away\b)/i.test(text) ? text : `Meja ${text}`
+}
+
+function formatGuestLabel(customerName, tableNumber) {
+  const parts = [
+    customerName ? String(customerName).trim() : null,
+    formatTableLabel(tableNumber),
+  ].filter(Boolean)
+  return parts.length > 0 ? parts.join(' - ') : null
+}
 
 function CheckIcon() {
   return (
@@ -227,6 +246,15 @@ function useHorizontalSwipe({
     setSwipeActive(true)
   }
 
+  const cancelSwipe = () => {
+    trackRef.current = null
+    setSwipeActive(false)
+    setSwipeOffset(0)
+    setSwipeDirection(null)
+    setSnappingBack(false)
+    document.body.classList.remove('expo-no-select')
+  }
+
   return {
     swipeOffset,
     snappingBack,
@@ -234,30 +262,45 @@ function useHorizontalSwipe({
     showLeftBg: swipeDirection === 'left' && (swipeOffset < -2 || snappingBack),
     suppressNextClickRef,
     handlePointerDown,
+    cancelSwipe,
   }
 }
 
 const SwipeableItemRow = memo(function SwipeableItemRow({
   bill,
-  item,
+  group,
   isCompleted,
   isPending,
   isItemHighlighted,
-  onToggleItem,
-  onAdvanceItemNext,
-  onCompleteItem,
-  onUndoCompleteItem,
+  onAdvanceItemUnitNext,
+  onCompleteItemUnit,
+  onUndoItemUnitCompletion,
+  onHoldItemGroup,
 }) {
-  const clickDisabled = isCompleted || isPending
-  const allowRight = !clickDisabled && !item.isVerified
-  const allowLeft = !isPending && item.isVerified
-  const canSwipeItem = allowRight || allowLeft
-  const categoryLabel =
-    typeof item.category === 'string' && item.category.trim().length > 0
-      ? item.category.trim()
-      : null
-  const itemStatus = item.status || 'pending'
+  const itemStatus = group.status || 'pending'
+  const statusLabel = ITEM_STATUS_LABELS[itemStatus] || 'Antrean'
   const nextStage = getNextItemStatus(itemStatus)
+  const nextLabel = nextStage ? ITEM_STATUS_LABELS[nextStage] : null
+  const prevStage = resolvePreviousUnitStatus(
+    itemStatus,
+    group.targetItem?.itemEvents
+  )
+  const prevLabel = prevStage ? ITEM_STATUS_LABELS[prevStage] : null
+  const clickDisabled = isCompleted || isPending
+  const allowRight = !clickDisabled && !group.isVerified
+  const allowLeft = !isPending && Boolean(prevStage) && (!isCompleted || group.isVerified)
+  const canSwipeItem = allowRight || allowLeft
+  const canHoldItem = !isPending && Boolean(onHoldItemGroup)
+  const categoryLabel =
+    typeof group.category === 'string' && group.category.trim().length > 0
+      ? group.category.trim()
+      : null
+  const isMultiUnit = (group.unitCount || 1) > 1
+
+  const [isHolding, setIsHolding] = useState(false)
+  const holdTimerRef = useRef(null)
+  const holdOriginRef = useRef(null)
+  const holdFiredRef = useRef(false)
 
   const {
     swipeOffset,
@@ -266,40 +309,107 @@ const SwipeableItemRow = memo(function SwipeableItemRow({
     showLeftBg,
     suppressNextClickRef,
     handlePointerDown,
+    cancelSwipe,
   } = useHorizontalSwipe({
     allowRight,
     allowLeft,
     thresholdPx: ITEM_SWIPE_THRESHOLD_PX,
     onSwipeRight: () => {
-      if (onCompleteItem) {
-        onCompleteItem(bill, item)
-      } else {
-        onToggleItem(bill, item)
-      }
+      onCompleteItemUnit?.(bill, group)
     },
     onSwipeLeft: () => {
-      if (onUndoCompleteItem) {
-        onUndoCompleteItem(bill, item)
-      } else {
-        onToggleItem(bill, item)
-      }
+      onUndoItemUnitCompletion?.(bill, group)
     },
   })
 
-  // Klik baris item: naik 1 tahap jika belum done; batalkan done (done -> ready) saat countdown
+  const clearHoldTracking = () => {
+    if (holdTimerRef.current) {
+      clearTimeout(holdTimerRef.current)
+      holdTimerRef.current = null
+    }
+    holdOriginRef.current = null
+    setIsHolding(false)
+  }
+
+  useEffect(() => {
+    return () => {
+      if (holdTimerRef.current) {
+        clearTimeout(holdTimerRef.current)
+      }
+    }
+  }, [])
+
+  const handleRowPointerDown = (e) => {
+    const ignored = Boolean(
+      e.target?.closest?.('button, a, input, [data-drag-handle]')
+    )
+    if (ignored) return
+
+    handlePointerDown(e, () => false)
+
+    if (!canHoldItem) return
+    if (e.pointerType === 'mouse' && e.button !== 0) return
+
+    clearHoldTracking()
+    holdFiredRef.current = false
+    holdOriginRef.current = {
+      pointerId: e.pointerId,
+      startX: e.clientX,
+      startY: e.clientY,
+    }
+    setIsHolding(true)
+
+    holdTimerRef.current = setTimeout(() => {
+      holdTimerRef.current = null
+      holdOriginRef.current = null
+      holdFiredRef.current = true
+      suppressNextClickRef.current = true
+      setIsHolding(false)
+      cancelSwipe()
+      onHoldItemGroup?.(bill, group)
+    }, ITEM_HOLD_DURATION_MS)
+  }
+
+  const handleRowPointerMove = (e) => {
+    const origin = holdOriginRef.current
+    if (!origin || e.pointerId !== origin.pointerId) return
+    const dx = e.clientX - origin.startX
+    const dy = e.clientY - origin.startY
+    if (Math.hypot(dx, dy) > ITEM_HOLD_MOVE_TOLERANCE_PX) {
+      clearHoldTracking()
+    }
+  }
+
+  const handleRowPointerEnd = (e) => {
+    const origin = holdOriginRef.current
+    if (origin && (e?.pointerId == null || e.pointerId === origin.pointerId)) {
+      clearHoldTracking()
+    }
+    if (holdFiredRef.current) {
+      setTimeout(() => {
+        holdFiredRef.current = false
+        suppressNextClickRef.current = false
+      }, 80)
+    }
+  }
+
+  const handleContextMenu = (e) => {
+    if (!canHoldItem) return
+    e.preventDefault()
+    clearHoldTracking()
+    cancelSwipe()
+    onHoldItemGroup?.(bill, group)
+  }
+
+  // Klik baris item: naikkan 1 unit ke status berikutnya (atau batalkan 1 unit saat done/countdown)
   const handleRowActivate = () => {
     if (clickDisabled) return
-    if (suppressNextClickRef.current) {
+    if (holdFiredRef.current || suppressNextClickRef.current) {
+      holdFiredRef.current = false
       suppressNextClickRef.current = false
       return
     }
-    if (item.isVerified) {
-      onToggleItem(bill, item)
-    } else if (onAdvanceItemNext && nextStage) {
-      onAdvanceItemNext(bill, item)
-    } else {
-      onToggleItem(bill, item)
-    }
+    onAdvanceItemUnitNext?.(bill, group)
   }
 
   const handleKeyDown = (e) => {
@@ -307,25 +417,44 @@ const SwipeableItemRow = memo(function SwipeableItemRow({
     if (e.key === 'Enter' || e.key === ' ') {
       e.preventDefault()
       handleRowActivate()
+    } else if (e.key === 'ContextMenu' || (e.shiftKey && e.key === 'F10')) {
+      if (canHoldItem) {
+        e.preventDefault()
+        onHoldItemGroup?.(bill, group)
+      }
     }
   }
+
+  const rowTitle = group.isVerified
+    ? isMultiUnit
+      ? `Klik/geser kiri: 1 item ← ${prevLabel || 'tahap sebelumnya'} · Tahan (hold) untuk menu batch`
+      : `Klik/geser kiri: kembali ke ${prevLabel || 'tahap sebelumnya'} · Tahan (hold) untuk aksi lain`
+    : nextLabel
+      ? isMultiUnit
+        ? `Klik: 1 item → ${nextLabel} · Geser kanan: Selesai 1×${prevLabel ? ` · Geser kiri: 1 item ← ${prevLabel}` : ''} · Tahan (hold): menu batch`
+        : `Klik: lanjut ke ${nextLabel} · Geser kanan: Selesai${prevLabel ? ` · Geser kiri: kembali ke ${prevLabel}` : ''} · Tahan (hold): lompat status`
+      : undefined
 
   return (
     <li className="expo-item-entry">
       <div
         data-item-swipe={canSwipeItem ? 'true' : undefined}
+        data-tutorial-item-bill={bill.transactionCode}
+        data-tutorial-item-code={group.item_code || ''}
+        data-tutorial-item-status={itemStatus}
         className="expo-item-swipe-wrap"
         style={{ touchAction: 'pan-y' }}
-        onPointerDown={(e) =>
-          handlePointerDown(e, (ev) =>
-            Boolean(ev.target?.closest?.('button, a, input, [data-drag-handle]'))
-          )
-        }
+        onPointerDown={handleRowPointerDown}
+        onPointerMove={handleRowPointerMove}
+        onPointerUp={handleRowPointerEnd}
+        onPointerCancel={handleRowPointerEnd}
+        onPointerLeave={handleRowPointerEnd}
+        onContextMenu={handleContextMenu}
       >
         {showRightBg && (
           <div className="expo-item-swipe-bg" aria-hidden="true">
             <CheckIcon />
-            <span>Selesai</span>
+            <span>{isMultiUnit ? 'Selesai 1×' : 'Selesai'}</span>
           </div>
         )}
 
@@ -334,7 +463,11 @@ const SwipeableItemRow = memo(function SwipeableItemRow({
             className="expo-item-swipe-bg expo-item-swipe-bg--undo"
             aria-hidden="true"
           >
-            <span>Batal Selesai</span>
+            <span>
+              {isMultiUnit
+                ? `1× ← ${prevLabel || 'Mundur'}`
+                : `Kembali ke ${prevLabel || 'Sebelumnya'}`}
+            </span>
             <UndoIcon />
           </div>
         )}
@@ -343,11 +476,12 @@ const SwipeableItemRow = memo(function SwipeableItemRow({
           role="button"
           tabIndex={clickDisabled ? -1 : 0}
           aria-disabled={clickDisabled && !allowLeft}
-          className={`expo-item-row ${
-            item.isVerified ? 'expo-item-row--checked' : ''
+          title={rowTitle}
+          className={`expo-item-row expo-item-row--status-${itemStatus} ${
+            group.isVerified ? 'expo-item-row--checked' : ''
           } ${isCompleted && !allowLeft ? 'expo-item-row--locked' : ''} ${
             snappingBack ? 'expo-item-row--snapping' : ''
-          }`}
+          } ${isHolding ? 'expo-item-row--holding' : ''}`}
           style={{
             transform:
               swipeOffset !== 0 ? `translateX(${swipeOffset}px)` : 'translateX(0px)',
@@ -356,7 +490,7 @@ const SwipeableItemRow = memo(function SwipeableItemRow({
           onKeyDown={handleKeyDown}
         >
           <span className="expo-item-row__qty">
-            {formatQuantity(item.netQuantity)}×
+            {formatQuantity(group.qty)}×
           </span>
 
           <span className="expo-item-row__main">
@@ -365,11 +499,17 @@ const SwipeableItemRow = memo(function SwipeableItemRow({
                 isItemHighlighted ? 'expo-item-row__name--highlighted' : ''
               }`}
             >
-              {item.item_name}
+              {group.item_name}
             </span>
             {categoryLabel && (
               <span className="expo-item-row__cat">{categoryLabel}</span>
             )}
+          </span>
+
+          <span
+            className={`expo-item-status expo-item-status--${itemStatus}`}
+          >
+            {statusLabel}
           </span>
         </div>
       </div>
@@ -423,10 +563,10 @@ const BillCard = memo(function BillCard({
   showStoreTag,
   pendingItemKeys,
   isBillPending = false,
-  onToggleItem,
-  onAdvanceItemNext,
-  onCompleteItem,
-  onUndoCompleteItem,
+  onAdvanceItemUnitNext,
+  onCompleteItemUnit,
+  onUndoItemUnitCompletion,
+  onHoldItemGroup,
   onCompleteBill,
   showReorderHandle = true,
   isDragged = false,
@@ -436,21 +576,35 @@ const BillCard = memo(function BillCard({
 }) {
   const isCompleted = bill.status === STATUS_SELESAI
   const shortStore = bill.storeId ? String(bill.storeId).slice(0, 6) : ''
+  const guestLabel = formatGuestLabel(bill.customerName, bill.tableNumber)
+  const displayGroups =
+    Array.isArray(bill.displayGroups) && bill.displayGroups.length > 0
+      ? bill.displayGroups
+      : []
+  const totalUnits = bill.totalUnits ?? bill.totalItems
+  const doneUnits = bill.doneUnits ?? bill.verifiedCount
+  const remainingUnits = Math.max(0, totalUnits - doneUnits)
   const countdownRatio = bill.isCountingDown
     ? Math.max(
         0,
         Math.min(1, bill.remainingSeconds / FINALIZATION_COUNTDOWN_SECONDS)
       )
     : 0
+  const canSwipeCloseBill =
+    !isCompleted &&
+    !bill.allVerified &&
+    !isBillPending &&
+    !isDragged &&
+    Boolean(onCompleteBill)
 
-  // Gesture swipe ke kanan pada kartu (di luar baris item) untuk menyelesaikan seluruh pesanan
+  // Gesture swipe ke kanan khusus pada header atas kartu untuk menyelesaikan seluruh bill
   const {
     swipeOffset,
     snappingBack,
     showRightBg: showSwipeBg,
-    handlePointerDown: handleCardPointerDown,
+    handlePointerDown: handleHeadPointerDown,
   } = useHorizontalSwipe({
-    allowRight: !isCompleted && !isBillPending && !isDragged,
+    allowRight: canSwipeCloseBill,
     allowLeft: false,
     thresholdPx: SWIPE_COMPLETE_THRESHOLD_PX,
     onSwipeRight: () => onCompleteBill?.(bill),
@@ -461,15 +615,6 @@ const BillCard = memo(function BillCard({
       data-bill-key={bill.billKey}
       className={`expo-ticket-wrap ${isDragged ? 'expo-ticket-wrap--dragging' : ''}`}
       style={{ touchAction: 'pan-y' }}
-      onPointerDown={(e) =>
-        handleCardPointerDown(e, (ev) =>
-          Boolean(
-            ev.target?.closest?.(
-              'button, a, input, [data-drag-handle], [data-item-swipe="true"]'
-            )
-          )
-        )
-      }
     >
       {showSwipeBg && (
         <div className="expo-swipe-bg" aria-hidden="true">
@@ -492,7 +637,21 @@ const BillCard = memo(function BillCard({
       >
         <BillPaceBar bill={bill} isCompleted={isCompleted} />
 
-        <div className="expo-ticket__head">
+        <div
+          className="expo-ticket__head"
+          data-tutorial-bill-head={bill.transactionCode}
+          style={{ touchAction: 'pan-y' }}
+          title={
+            canSwipeCloseBill
+              ? 'Geser kanan pada header untuk menyelesaikan seluruh bill'
+              : undefined
+          }
+          onPointerDown={(e) =>
+            handleHeadPointerDown(e, (ev) =>
+              Boolean(ev.target?.closest?.('button, a, input, [data-drag-handle]'))
+            )
+          }
+        >
           <div className="expo-ticket__id-col">
             <div className="expo-ticket__num-row">
               <h2 className="expo-ticket__num">#{bill.receiptNumber}</h2>
@@ -506,6 +665,12 @@ const BillCard = memo(function BillCard({
                 {bill.status}
               </span>
             </div>
+
+            {guestLabel && (
+              <div className="expo-ticket__guest-row">
+                <span className="expo-customer-name">{guestLabel}</span>
+              </div>
+            )}
 
             <div className="expo-ticket__meta-row">
               <span>{formatOrderTime(bill.occurredAt, storeTimeZone)}</span>
@@ -524,7 +689,7 @@ const BillCard = memo(function BillCard({
             <div className="expo-ticket__sla-col">
               <BillSlaPill bill={bill} isCompleted={isCompleted} />
               <span className="expo-ticket__ratio">
-                {bill.verifiedCount}/{bill.totalItems} item
+                {doneUnits}/{totalUnits} item
               </span>
             </div>
 
@@ -547,24 +712,26 @@ const BillCard = memo(function BillCard({
         </div>
 
         <ul className="expo-items" aria-label="Daftar item pesanan">
-          {bill.items.map((item) => {
-            const isPending = pendingItemKeys.has(item.itemKey) || isBillPending
+          {displayGroups.map((group) => {
+            const isPending =
+              isBillPending ||
+              (group.itemKeys || []).some((key) => pendingItemKeys.has(key))
             const isItemHighlighted =
               Boolean(highlightedItemName) &&
-              item.item_name === highlightedItemName
+              group.item_name === highlightedItemName
 
             return (
               <SwipeableItemRow
-                key={item.itemKey}
+                key={group.groupKey}
                 bill={bill}
-                item={item}
+                group={group}
                 isCompleted={isCompleted}
                 isPending={isPending}
                 isItemHighlighted={isItemHighlighted}
-                onToggleItem={onToggleItem}
-                onAdvanceItemNext={onAdvanceItemNext}
-                onCompleteItem={onCompleteItem}
-                onUndoCompleteItem={onUndoCompleteItem}
+                onAdvanceItemUnitNext={onAdvanceItemUnitNext}
+                onCompleteItemUnit={onCompleteItemUnit}
+                onUndoItemUnitCompletion={onUndoItemUnitCompletion}
+                onHoldItemGroup={onHoldItemGroup}
               />
             )
           })}
@@ -605,16 +772,16 @@ const BillCard = memo(function BillCard({
             <div className="expo-footer-pending">
               <div className="expo-footer-pending__row">
                 <span>
-                  Tersisa {bill.totalItems - bill.verifiedCount} item belum selesai
+                  Tersisa {remainingUnits} item belum selesai
                 </span>
                 <span>{bill.progressPercent}%</span>
               </div>
               <div
                 className="expo-footer-pending__track"
                 role="progressbar"
-                aria-valuenow={bill.verifiedCount}
+                aria-valuenow={doneUnits}
                 aria-valuemin={0}
-                aria-valuemax={bill.totalItems}
+                aria-valuemax={totalUnits}
               >
                 <div
                   className="expo-footer-pending__fill"

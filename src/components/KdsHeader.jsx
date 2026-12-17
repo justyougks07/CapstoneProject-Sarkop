@@ -26,7 +26,7 @@ const LiveDigitalClock = memo(function LiveDigitalClock({ storeTimeZone }) {
   )
 })
 
-const LiveStatsStrip = memo(function LiveStatsStrip({ bills, stats }) {
+export const LiveStatsStrip = memo(function LiveStatsStrip({ bills, stats }) {
   const hasActiveBills = stats.dalamProses > 0
   const nowMs = useLiveClock(hasActiveBills)
 
@@ -165,6 +165,60 @@ function HistoryIcon() {
   )
 }
 
+function FullscreenIcon({ isFullscreen }) {
+  if (isFullscreen) {
+    return (
+      <svg
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.75"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        aria-hidden="true"
+      >
+        <polyline points="4 14 10 14 10 20" />
+        <polyline points="20 10 14 10 14 4" />
+        <line x1="14" y1="10" x2="21" y2="3" />
+        <line x1="3" y1="21" x2="10" y2="14" />
+      </svg>
+    )
+  }
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.75"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <polyline points="15 3 21 3 21 9" />
+      <polyline points="9 21 3 21 3 15" />
+      <line x1="21" y1="3" x2="14" y2="10" />
+      <line x1="3" y1="21" x2="10" y2="14" />
+    </svg>
+  )
+}
+
+function TutorialIcon() {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.75"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <path d="M22 10v6M2 10l10-5 10 5-10 5z" />
+      <path d="M6 12v5c3 3 9 3 12 0v-5" />
+    </svg>
+  )
+}
+
 function LogOutIcon() {
   return (
     <svg
@@ -185,17 +239,23 @@ function LogOutIcon() {
 
 const KdsHeader = memo(function KdsHeader({
   connectionStatus,
+  stores = [],
+  activeStore = null,
+  onSelectStore,
   storeTimeZone,
   businessDate,
   activeFilter,
   onChangeFilter,
-  bills = [],
   stats,
   totalTodayBills = 0,
   soundEnabled,
   onToggleSound,
   theme,
   onToggleTheme,
+  isFullscreen = false,
+  onToggleFullscreen,
+  tutorialActive = false,
+  onToggleTutorial,
   summaryOpen,
   onToggleSummary,
   onOpenHistory,
@@ -300,15 +360,30 @@ const KdsHeader = memo(function KdsHeader({
 
           <LiveDigitalClock storeTimeZone={storeTimeZone} />
 
+          {stores.length > 1 ? (
+            <select
+              className="expo-store-select"
+              aria-label="Pilih cabang aktif"
+              value={activeStore?.id || ''}
+              onChange={(e) => onSelectStore?.(e.target.value)}
+            >
+              {stores.map((s) => (
+                <option key={s.id} value={s.id}>
+                  {s.name}
+                </option>
+              ))}
+            </select>
+          ) : activeStore?.name ? (
+            <span className="expo-store-pill" title={storeTimeZone}>
+              {activeStore.name}
+            </span>
+          ) : null}
+
           <StatusFilters
             activeFilter={activeFilter}
             onChangeFilter={onChangeFilter}
             stats={stats}
           />
-        </div>
-
-        <div className="expo-header__center">
-          <LiveStatsStrip bills={bills} stats={stats} />
         </div>
 
         <div className="expo-header__right">
@@ -539,6 +614,46 @@ const KdsHeader = memo(function KdsHeader({
             <ThemeIcon theme={theme} />
           </button>
 
+          {onToggleTutorial && (
+            <button
+              type="button"
+              className={`expo-tool-btn ${
+                tutorialActive ? 'expo-tool-btn--tutorial-active' : ''
+              }`}
+              onClick={onToggleTutorial}
+              aria-pressed={tutorialActive}
+              title={
+                tutorialActive
+                  ? 'Keluar dari Mode Tutorial Data Dummy'
+                  : 'Coba Mode Tutorial dengan data dummy (tanpa ubah database)'
+              }
+            >
+              <TutorialIcon />
+              <span>{tutorialActive ? 'Mode Tutorial' : 'Tutorial'}</span>
+            </button>
+          )}
+
+          {onToggleFullscreen && (
+            <button
+              type="button"
+              className={`expo-tool-btn expo-tool-btn--icon ${
+                isFullscreen ? 'expo-tool-btn--active' : ''
+              }`}
+              onClick={onToggleFullscreen}
+              title={
+                isFullscreen
+                  ? 'Keluar Layar Penuh (F)'
+                  : 'Mode Layar Penuh (F)'
+              }
+              aria-label={
+                isFullscreen ? 'Keluar layar penuh' : 'Masuk layar penuh'
+              }
+              aria-pressed={isFullscreen}
+            >
+              <FullscreenIcon isFullscreen={isFullscreen} />
+            </button>
+          )}
+
           <button
             type="button"
             className={`expo-tool-btn ${
@@ -576,10 +691,6 @@ const KdsHeader = memo(function KdsHeader({
           )}
         </div>
       </header>
-
-      <div className="expo-subbar">
-        <LiveStatsStrip bills={bills} stats={stats} />
-      </div>
     </>
   )
 })

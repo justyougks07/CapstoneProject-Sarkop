@@ -78,13 +78,30 @@ const HistoryDrawer = memo(function HistoryDrawer({
             completedBills.map((bill) => {
               const durationSec = getElapsedSeconds(bill, nowMs)
               const billEvents = eventsByBill.get(bill.billKey) || []
+              const tableLabel = bill.tableNumber
+                ? /^(meja\b|take\s*away\b)/i.test(bill.tableNumber)
+                  ? bill.tableNumber
+                  : `Meja ${bill.tableNumber}`
+                : null
+              const guestLabel = [bill.customerName, tableLabel]
+                .filter(Boolean)
+                .join(' - ')
               return (
                 <article key={bill.billKey} className="expo-history-card">
                   <div className="expo-history-card__top">
                     <div>
-                      <span className="expo-history-card__num">
-                        #{bill.receiptNumber}
-                      </span>
+                      <div className="expo-ticket__num-row">
+                        <span className="expo-history-card__num">
+                          #{bill.receiptNumber}
+                        </span>
+                      </div>
+                      {guestLabel && (
+                        <div className="expo-ticket__guest-row">
+                          <span className="expo-customer-name">
+                            {guestLabel}
+                          </span>
+                        </div>
+                      )}
                       <div className="expo-ticket__meta-row">
                         <span>
                           Masuk {formatOrderTime(bill.occurredAt, storeTimeZone)}

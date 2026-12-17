@@ -3,25 +3,22 @@ import { isSupabaseConfigured, supabase } from './lib/supabaseClient.js'
 import CustomerDisplayPage from './pages/CustomerDisplayPage.jsx'
 import KdsLoginPage from './pages/KdsLoginPage.jsx'
 import KdsPage from './pages/KdsPage.jsx'
-import { isCustomerRoute, resolveAppView } from './utils/routeAccess.js'
+import { resolveAppView } from './utils/routeAccess.js'
 import './styles/kds.css'
 
 export default function App() {
   const pathname =
     typeof window !== 'undefined' ? window.location.pathname : '/'
-  const customerRoute = isCustomerRoute(pathname)
 
   const [session, setSession] = useState(null)
-  const [authLoading, setAuthLoading] = useState(
-    !customerRoute && isSupabaseConfigured
-  )
+  const [authLoading, setAuthLoading] = useState(isSupabaseConfigured)
   const [authNotice, setAuthNotice] = useState(null)
 
   const hadSessionRef = useRef(false)
   const manualSignOutRef = useRef(false)
 
   useEffect(() => {
-    if (customerRoute || !isSupabaseConfigured || !supabase) {
+    if (!isSupabaseConfigured || !supabase) {
       return undefined
     }
 
@@ -38,6 +35,9 @@ export default function App() {
         }
         const nextSession = data?.session ?? null
         hadSessionRef.current = Boolean(nextSession)
+        if (nextSession?.access_token) {
+          supabase.realtime.setAuth(nextSession.access_token)
+        }
         setSession(nextSession)
       })
       .catch(() => {
@@ -54,6 +54,9 @@ export default function App() {
       data: { subscription },
     } = supabase.auth.onAuthStateChange((event, nextSession) => {
       if (!mounted) return
+      if (nextSession?.access_token) {
+        supabase.realtime.setAuth(nextSession.access_token)
+      }
       setSession(nextSession ?? null)
       setAuthLoading(false)
 
@@ -78,7 +81,7 @@ export default function App() {
       mounted = false
       subscription?.unsubscribe()
     }
-  }, [customerRoute])
+  }, [])
 
   const handleSignOut = useCallback(async () => {
     if (!supabase) return
@@ -97,7 +100,11 @@ export default function App() {
   const view = resolveAppView({ pathname, session, authLoading })
 
   if (view === 'customer') {
-    return <CustomerDisplayPage />
+    return (
+      <CustomerDisplayPage
+        onSessionExpired={handleSessionExpired}
+      />
+    )
   }
 
   if (view === 'auth-loading') {
