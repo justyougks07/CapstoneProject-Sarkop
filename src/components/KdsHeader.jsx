@@ -7,6 +7,13 @@ import {
   formatSessionTimestamp,
 } from '../utils/dateTime.js'
 import {
+  CARD_SIZE_COMPACT,
+  CARD_SIZE_COMFORTABLE,
+  CARD_SIZE_LARGE,
+  CLICK_MODE_INSTANT,
+  CLICK_MODE_STEP,
+} from '../hooks/useKdsPreferences.js'
+import {
   SESSION_SCOPE_ALL_TODAY,
   SESSION_SCOPE_SINCE_OPEN,
 } from '../utils/displaySession.js'
@@ -219,6 +226,30 @@ function TutorialIcon() {
   )
 }
 
+function SlidersIcon() {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.75"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <line x1="4" y1="21" x2="4" y2="14" />
+      <line x1="4" y1="10" x2="4" y2="3" />
+      <line x1="12" y1="21" x2="12" y2="12" />
+      <line x1="12" y1="8" x2="12" y2="3" />
+      <line x1="20" y1="21" x2="20" y2="16" />
+      <line x1="20" y1="12" x2="20" y2="3" />
+      <line x1="1" y1="14" x2="7" y2="14" />
+      <line x1="9" y1="8" x2="15" y2="8" />
+      <line x1="17" y1="16" x2="23" y2="16" />
+    </svg>
+  )
+}
+
 function LogOutIcon() {
   return (
     <svg
@@ -267,11 +298,19 @@ const KdsHeader = memo(function KdsHeader({
   onCloseSession,
   onResumeLastSession,
   onChangeSessionScope,
+  itemClickMode = CLICK_MODE_STEP,
+  onChangeItemClickMode,
+  cardSize = CARD_SIZE_COMFORTABLE,
+  onChangeCardSize,
+  prefsPanelOpen = false,
+  onTogglePrefsPanel,
+  onClosePrefsPanel,
   userEmail,
   onSignOut,
 }) {
   const [confirmingClose, setConfirmingClose] = useState(false)
   const sessionMenuRef = useRef(null)
+  const prefsMenuRef = useRef(null)
 
   useEffect(() => {
     if (!sessionPanelOpen) return undefined
@@ -287,6 +326,20 @@ const KdsHeader = memo(function KdsHeader({
     document.addEventListener('mousedown', handlePointerDown)
     return () => document.removeEventListener('mousedown', handlePointerDown)
   }, [sessionPanelOpen, onCloseSessionPanel])
+
+  useEffect(() => {
+    if (!prefsPanelOpen) return undefined
+    const handlePointerDown = (event) => {
+      if (
+        prefsMenuRef.current &&
+        !prefsMenuRef.current.contains(event.target)
+      ) {
+        onClosePrefsPanel?.()
+      }
+    }
+    document.addEventListener('mousedown', handlePointerDown)
+    return () => document.removeEventListener('mousedown', handlePointerDown)
+  }, [prefsPanelOpen, onClosePrefsPanel])
 
   const isOnline = connectionStatus === 'ONLINE'
   const dotModifier = isOnline
@@ -576,6 +629,145 @@ const KdsHeader = memo(function KdsHeader({
                       </div>
                     </>
                   )}
+                </div>
+              )}
+            </div>
+          )}
+
+          {onTogglePrefsPanel && (
+            <div className="expo-session-menu" ref={prefsMenuRef}>
+              <button
+                type="button"
+                className={`expo-tool-btn ${
+                  prefsPanelOpen ? 'expo-tool-btn--active' : ''
+                }`}
+                onClick={onTogglePrefsPanel}
+                aria-expanded={prefsPanelOpen}
+                aria-haspopup="dialog"
+                title="Personalisasi klik checklist & ukuran kartu bill (P)"
+              >
+                <SlidersIcon />
+                <span>Personalisasi</span>
+                {itemClickMode === CLICK_MODE_INSTANT && (
+                  <span className="expo-tool-badge expo-tool-badge--instant">
+                    1× Selesai
+                  </span>
+                )}
+              </button>
+
+              {prefsPanelOpen && (
+                <div
+                  className="expo-session-popover expo-prefs-popover"
+                  role="dialog"
+                  aria-label="Pengaturan personalisasi KDS"
+                >
+                  <div className="expo-session-popover__head">
+                    <div>
+                      <div className="expo-session-popover__title">
+                        Personalisasi Dapur
+                      </div>
+                      <div className="expo-session-popover__meta">
+                        Tersimpan otomatis di perangkat ini
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="expo-session-popover__section">
+                    <span className="expo-session-popover__label">
+                      Aksi Klik Checklist Menu
+                    </span>
+                    <div
+                      className="expo-segmented expo-session-scope-toggle"
+                      role="group"
+                      aria-label="Pilih mode klik checklist menu"
+                    >
+                      <button
+                        type="button"
+                        className={`expo-seg-btn ${
+                          itemClickMode === CLICK_MODE_STEP
+                            ? 'expo-seg-btn--active'
+                            : ''
+                        }`}
+                        aria-pressed={itemClickMode === CLICK_MODE_STEP}
+                        onClick={() => onChangeItemClickMode?.(CLICK_MODE_STEP)}
+                      >
+                        <span>Bertahap</span>
+                      </button>
+                      <button
+                        type="button"
+                        className={`expo-seg-btn ${
+                          itemClickMode === CLICK_MODE_INSTANT
+                            ? 'expo-seg-btn--active'
+                            : ''
+                        }`}
+                        aria-pressed={itemClickMode === CLICK_MODE_INSTANT}
+                        onClick={() =>
+                          onChangeItemClickMode?.(CLICK_MODE_INSTANT)
+                        }
+                      >
+                        <span>Langsung Selesai</span>
+                      </button>
+                    </div>
+                    <p className="expo-session-popover__hint">
+                      {itemClickMode === CLICK_MODE_INSTANT
+                        ? '1× klik langsung menandai item Selesai. Klik lagi saat countdown atau geser kiri untuk batal.'
+                        : 'Klik menaikkan 1 tahap status (Antrean → Diproses → Dimasak → Siap → Selesai). Geser kanan untuk langsung selesai.'}
+                    </p>
+                  </div>
+
+                  <div className="expo-session-popover__section">
+                    <span className="expo-session-popover__label">
+                      Ukuran Kartu Bill
+                    </span>
+                    <div
+                      className="expo-segmented expo-prefs-size-toggle"
+                      role="group"
+                      aria-label="Pilih ukuran kartu bill"
+                    >
+                      <button
+                        type="button"
+                        className={`expo-seg-btn ${
+                          cardSize === CARD_SIZE_COMPACT
+                            ? 'expo-seg-btn--active'
+                            : ''
+                        }`}
+                        aria-pressed={cardSize === CARD_SIZE_COMPACT}
+                        onClick={() => onChangeCardSize?.(CARD_SIZE_COMPACT)}
+                      >
+                        <span>Standar</span>
+                      </button>
+                      <button
+                        type="button"
+                        className={`expo-seg-btn ${
+                          cardSize === CARD_SIZE_COMFORTABLE
+                            ? 'expo-seg-btn--active'
+                            : ''
+                        }`}
+                        aria-pressed={cardSize === CARD_SIZE_COMFORTABLE}
+                        onClick={() =>
+                          onChangeCardSize?.(CARD_SIZE_COMFORTABLE)
+                        }
+                      >
+                        <span>Besar</span>
+                      </button>
+                      <button
+                        type="button"
+                        className={`expo-seg-btn ${
+                          cardSize === CARD_SIZE_LARGE
+                            ? 'expo-seg-btn--active'
+                            : ''
+                        }`}
+                        aria-pressed={cardSize === CARD_SIZE_LARGE}
+                        onClick={() => onChangeCardSize?.(CARD_SIZE_LARGE)}
+                      >
+                        <span>Ekstra</span>
+                      </button>
+                    </div>
+                    <p className="expo-session-popover__hint">
+                      Atur lebar kartu, ukuran teks menu, dan tinggi baris
+                      checklist agar nyaman dilihat dari dapur.
+                    </p>
+                  </div>
                 </div>
               )}
             </div>
