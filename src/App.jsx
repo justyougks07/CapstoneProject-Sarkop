@@ -3,7 +3,7 @@ import { isSupabaseConfigured, supabase } from './lib/supabaseClient.js'
 import CustomerDisplayPage from './pages/CustomerDisplayPage.jsx'
 import KdsLoginPage from './pages/KdsLoginPage.jsx'
 import KdsPage from './pages/KdsPage.jsx'
-import { resolveAppView } from './utils/routeAccess.js'
+import { isCustomerRoute, resolveAppView } from './utils/routeAccess.js'
 import './styles/kds.css'
 
 export default function App() {
@@ -99,10 +99,11 @@ export default function App() {
 
   const view = resolveAppView({ pathname, session, authLoading })
 
-  if (view === 'customer') {
+  if (view === 'customer' || (!isSupabaseConfigured && isCustomerRoute(pathname))) {
     return (
       <CustomerDisplayPage
         onSessionExpired={handleSessionExpired}
+        initialDemoMode={!isSupabaseConfigured}
       />
     )
   }

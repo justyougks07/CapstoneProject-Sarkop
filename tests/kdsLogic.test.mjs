@@ -55,6 +55,14 @@ import {
   createTutorialDataset,
   TUTORIAL_STORE_ID,
 } from '../src/utils/tutorialDummy.js'
+import {
+  createCustomerDummyDataset,
+  CUSTOMER_DONE_HIDE_SECONDS,
+  getCompletedHideCountdown,
+  getDummyBillEstimate,
+  getDummyItemBaseMinutes,
+  getDummyItemEstimate,
+} from '../src/utils/customerEstimate.js'
 
 const STORE_A = '658fc576-2940-4bb4-9b79-a0c1519ff7a0'
 const STORE_B = 'f5fc6b5f-6ecf-4f2b-9258-df4ec23dd07e'
@@ -1560,4 +1568,75 @@ test('29. Mode Tutorial menghasilkan dataset dummy valid (3 bill, multi-qty, pre
   assert.equal(spawned.transaction.receipt_number, 104)
   assert.equal(spawned.transaction.store_id, TUTORIAL_STORE_ID)
   assert.ok(spawned.items.length >= 2)
+})
+
+test('30. Estimasi dummy Customer Display deterministik per menu, status item, dan dataset preview', () => {
+  // Menu dikenal memakai estimasi tetap
+  assert.equal(
+    getDummyItemBaseMinutes('Nasi Goreng Rempah Beef Shortplate', '02 NASI GORENG'),
+    12
+  )
+  assert.equal(getDummyItemBaseMinutes('Air Mineral', '07 MINUMAN'), 2)
+
+  // Menu baru di luar tabel tetap deterministik
+  const unknownA = getDummyItemBaseMinutes('Es Matcha Latte', 'Minuman')
+  const unknownB = getDummyItemBaseMinutes('Es Matcha Latte', 'Minuman')
+  assert.equal(unknownA, unknownB)
+  assert.ok(unknownA >= 2 && unknownA <= 5)
+
+  // Mapping status item ke label ramah pelanggan
+  const cookingEst = getDummyItemEstimate({
+    item_name: 'Nasi Goreng Rempah Beef Shortplate',
+    status: 'cooking',
+  })
+  assert.equal(cookingEst.timeLabel, '± 12 mnt')
+  assert.equal(cookingEst.statusLabel, 'Sedang Dimasak')
+  assert.equal(cookingEst.statusTone, 'process')
+
+  const doneEst = getDummyItemEstimate({
+    item_name: 'Kosu Butterscotch',
+    status: 'done',
+  })
+  assert.equal(doneEst.timeLabel, '0 mnt')
+  assert.equal(doneEst.statusLabel, 'Selesai')
+  assert.equal(doneEst.statusTone, 'ready')
+
+  // Dataset dummy preview berisi 8 bill (#8546-#8553) dengan nomor meja & nama pemesan
+  const nowMs = Date.parse('2026-12-17T04:00:00Z')
+  const dummy = createCustomerDummyDataset({ nowMs, storeTimeZone: 'UTC' })
+  assert.equal(dummy.bills.length, 8)
+  const bill8546 = dummy.bills.find((b) => b.receiptNumber === 8546)
+  const bill8552 = dummy.bills.find((b) => b.receiptNumber === 8552)
+  assert.ok(bill8546)
+  assert.ok(bill8552)
+  assert.equal(bill8546.tableNumber, '04')
+  assert.equal(bill8546.customerName, 'Andi Pratama')
+  assert.equal(bill8552.tableNumber, '05')
+  assert.equal(bill8552.customerName, 'Fajar Nugroho')
+  assert.equal(bill8552.status, STATUS_SELESAI)
+
+  const lateBillEst = getDummyBillEstimate(bill8546, 960)
+  assert.equal(lateBillEst.barTier, 'late')
+  assert.equal(lateBillEst.showDot, true)
+
+  const doneBillEst = getDummyBillEstimate(bill8552, 460)
+  assert.equal(doneBillEst.barTier, 'safe')
+  assert.equal(doneBillEst.pillText, 'Selesai')
+
+  // Countdown 1 menit (60 detik) setelah pesanan Selesai -> otomatis hilang setelah habis
+  assert.equal(CUSTOMER_DONE_HIDE_SECONDS, 60)
+  const cdActive = getCompletedHideCountdown(bill8552, nowMs)
+  assert.equal(cdActive.isDoneBill, true)
+  assert.equal(cdActive.isExpired, false)
+  assert.equal(cdActive.remainingSeconds, 55)
+
+  // 55 detik kemudian (tepat 60 detik sejak selesai) -> otomatis hilang (isExpired = true)
+  const cdExpired = getCompletedHideCountdown(bill8552, nowMs + 55_000)
+  assert.equal(cdExpired.remainingSeconds, 0)
+  assert.equal(cdExpired.isExpired, true)
+
+  // Bill yang masih Dalam Proses tidak pernah expired
+  const cdInProcess = getCompletedHideCountdown(bill8546, nowMs + 120_000)
+  assert.equal(cdInProcess.isDoneBill, false)
+  assert.equal(cdInProcess.isExpired, false)
 })
