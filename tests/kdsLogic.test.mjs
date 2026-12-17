@@ -1516,7 +1516,7 @@ test('29. Mode Tutorial menghasilkan dataset dummy valid (3 bill, multi-qty, pre
   const nowMs = Date.parse('2026-12-17T02:00:00Z')
   const dataset = createTutorialDataset({
     nowMs,
-    storeTimeZone: 'Asia/Makassar',
+    storeTimeZone: 'UTC',
   })
 
   const bills = buildBills({
@@ -1555,7 +1555,7 @@ test('29. Mode Tutorial menghasilkan dataset dummy valid (3 bill, multi-qty, pre
   const spawned = createNextTutorialOrder({
     receiptNumber: dataset.nextReceiptNumber,
     nowMs,
-    storeTimeZone: 'Asia/Makassar',
+    storeTimeZone: 'UTC',
   })
   assert.equal(spawned.transaction.receipt_number, 104)
   assert.equal(spawned.transaction.store_id, TUTORIAL_STORE_ID)

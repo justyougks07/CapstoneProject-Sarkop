@@ -1,3 +1,4 @@
+import { DEFAULT_STORE_TIMEZONE } from '../utils/dateTime.js'
 import { isSupabaseConfigured, supabase } from '../lib/supabaseClient.js'
 import {
   canTransitionItemStatus,
@@ -69,7 +70,9 @@ export async function fetchActiveStores(client = supabase) {
 
   return (data || []).map((row) => ({
     ...row,
-    time_zone: isValidTimeZone(row.time_zone) ? row.time_zone : 'Asia/Makassar',
+    time_zone: isValidTimeZone(row.time_zone)
+      ? row.time_zone
+      : DEFAULT_STORE_TIMEZONE,
   }))
 }
 

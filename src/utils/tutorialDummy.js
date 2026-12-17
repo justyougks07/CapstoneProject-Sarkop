@@ -1,4 +1,4 @@
-import { getTodayBusinessDate } from './dateTime.js'
+import { DEFAULT_STORE_TIMEZONE, getTodayBusinessDate } from './dateTime.js'
 import { getItemKey } from './kdsLogic.js'
 
 export const TUTORIAL_STORE_ID = 'tutorial-dummy-store'
@@ -112,7 +112,7 @@ function makeIsoOffset(nowMs, offsetSeconds) {
  */
 export function createTutorialDataset({
   nowMs = Date.now(),
-  storeTimeZone = 'Asia/Makassar',
+  storeTimeZone = DEFAULT_STORE_TIMEZONE,
 } = {}) {
   const businessDate = getTodayBusinessDate(new Date(nowMs), storeTimeZone)
   const tx1Code = 'TUT-BILL-101'
@@ -302,7 +302,7 @@ export function createTutorialDataset({
 export function createNextTutorialOrder({
   receiptNumber,
   nowMs = Date.now(),
-  storeTimeZone = 'Asia/Makassar',
+  storeTimeZone = DEFAULT_STORE_TIMEZONE,
 }) {
   const businessDate = getTodayBusinessDate(new Date(nowMs), storeTimeZone)
   const template =

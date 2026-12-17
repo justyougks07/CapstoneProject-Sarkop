@@ -1,5 +1,15 @@
-// Fallback sementara sebelum tabel public.stores dari Supabase selesai dimuat
-export const DEFAULT_STORE_TIMEZONE = 'Asia/Makassar'
+export function getRuntimeTimeZone() {
+  try {
+    const tz = Intl.DateTimeFormat().resolvedOptions().timeZone
+    if (tz) return tz
+  } catch {
+    // Abaikan bila runtime tidak menyediakan resolvedOptions().timeZone
+  }
+  return 'UTC'
+}
+
+// Fallback sementara dari zona waktu perangkat sebelum tabel public.stores dari Supabase selesai dimuat
+export const DEFAULT_STORE_TIMEZONE = getRuntimeTimeZone()
 
 const businessDateFormatters = new Map()
 const orderTimeFormatters = new Map()
