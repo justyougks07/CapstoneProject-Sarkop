@@ -50,6 +50,11 @@ import {
 } from '../src/services/kdsRepository.js'
 import { isCustomerRoute, resolveAppView } from '../src/utils/routeAccess.js'
 import { formatCountdown } from '../src/utils/dateTime.js'
+import {
+  createNextTutorialOrder,
+  createTutorialDataset,
+  TUTORIAL_STORE_ID,
+} from '../src/utils/tutorialDummy.js'
 
 const STORE_A = '658fc576-2940-4bb4-9b79-a0c1519ff7a0'
 const STORE_B = 'f5fc6b5f-6ecf-4f2b-9258-df4ec23dd07e'
@@ -1505,4 +1510,54 @@ test('28. Menu Hold: computeBatchUnitTransition & transitionItemsUnitsBatch memi
   assert.equal(itemUpdates.length, 1)
   assert.equal(itemUpdates[0].status, 'done')
   assert.ok(typeof itemUpdates[0].done_at === 'string')
+})
+
+test('29. Mode Tutorial menghasilkan dataset dummy valid (3 bill, multi-qty, pre-split) dan spawn pesanan baru', () => {
+  const nowMs = Date.parse('2026-12-17T02:00:00Z')
+  const dataset = createTutorialDataset({
+    nowMs,
+    storeTimeZone: 'Asia/Makassar',
+  })
+
+  const bills = buildBills({
+    transactions: dataset.transactions,
+    items: dataset.items,
+    events: dataset.events,
+    verifiedMap: deriveVerifiedMap(dataset.items),
+    nowMs,
+  })
+
+  assert.equal(bills.length, 3)
+  assert.equal(bills[0].storeId, TUTORIAL_STORE_ID)
+
+  // Bill #101 punya 4x Nasi Spesial Sarkop (pending) + 2x Es Teh Manis
+  const bill101 = bills.find((b) => b.receiptNumber === 101)
+  assert.equal(bill101.tableNumber, '04')
+  assert.equal(bill101.customerName, 'Andi Pratama')
+  assert.equal(bill101.totalUnits, 6)
+  assert.equal(bill101.displayGroups[0].qty, 4)
+  assert.equal(bill101.displayGroups[0].status, 'pending')
+
+  // Bill #102 punya 2x Kopi Susu yang sudah terpecah via event (1 preparing + 1 cooking)
+  const bill102 = bills.find((b) => b.receiptNumber === 102)
+  const kopiGroups = bill102.displayGroups.filter((g) =>
+    g.item_name.includes('Kopi Susu')
+  )
+  assert.deepEqual(
+    kopiGroups.map((g) => ({ qty: g.qty, status: g.status })),
+    [
+      { qty: 1, status: 'preparing' },
+      { qty: 1, status: 'cooking' },
+    ]
+  )
+
+  // Spawn pesanan dummy baru (#104)
+  const spawned = createNextTutorialOrder({
+    receiptNumber: dataset.nextReceiptNumber,
+    nowMs,
+    storeTimeZone: 'Asia/Makassar',
+  })
+  assert.equal(spawned.transaction.receipt_number, 104)
+  assert.equal(spawned.transaction.store_id, TUTORIAL_STORE_ID)
+  assert.ok(spawned.items.length >= 2)
 })

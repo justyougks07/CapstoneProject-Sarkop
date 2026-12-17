@@ -431,6 +431,9 @@ const SwipeableItemRow = memo(function SwipeableItemRow({
     <li className="expo-item-entry">
       <div
         data-item-swipe={canSwipeItem ? 'true' : undefined}
+        data-tutorial-item-bill={bill.transactionCode}
+        data-tutorial-item-code={group.item_code || ''}
+        data-tutorial-item-status={itemStatus}
         className="expo-item-swipe-wrap"
         style={{ touchAction: 'pan-y' }}
         onPointerDown={handleRowPointerDown}
@@ -629,6 +632,7 @@ const BillCard = memo(function BillCard({
 
         <div
           className="expo-ticket__head"
+          data-tutorial-bill-head={bill.transactionCode}
           style={{ touchAction: 'pan-y' }}
           title={
             canSwipeCloseBill
