@@ -3,10 +3,11 @@ import GridLayout, { useContainerWidth } from 'react-grid-layout'
 import { fastVerticalCompactor } from 'react-grid-layout/extras'
 import 'react-grid-layout/css/styles.css'
 import 'react-resizable/css/styles.css'
-import KdsHeader from '../components/KdsHeader.jsx'
+import KdsHeader, { LiveStatsStrip } from '../components/KdsHeader.jsx'
 import BillCard from '../components/BillCard.jsx'
 import AllDaySummary from '../components/AllDaySummary.jsx'
 import HistoryDrawer from '../components/HistoryDrawer.jsx'
+import ItemHoldMenu from '../components/ItemHoldMenu.jsx'
 import { useDisplaySession } from '../hooks/useDisplaySession.js'
 import { useKdsOrders } from '../hooks/useKdsOrders.js'
 import { useTheme } from '../hooks/useTheme.js'
@@ -27,9 +28,52 @@ import {
   STATUS_DALAM_PROSES,
   STATUS_SELESAI,
 } from '../utils/kdsLogic.js'
-import { playCompletedChime, playNewOrderChime } from '../utils/sound.js'
+import {
+  playCompletedChime,
+  playNewOrderChime,
+  unlockAudioContext,
+} from '../utils/sound.js'
 
 const EMPTY_PENDING_SET = new Set()
+
+function requestFullscreenSafe() {
+  try {
+    if (typeof document === 'undefined') return
+    if (document.fullscreenElement) return
+    const el = document.documentElement
+    const fn =
+      el?.requestFullscreen ||
+      el?.webkitRequestFullscreen ||
+      el?.msRequestFullscreen
+    if (typeof fn === 'function') {
+      const res = fn.call(el)
+      if (res && typeof res.catch === 'function') {
+        res.catch(() => {})
+      }
+    }
+  } catch {
+    // Abaikan bila browser menolak Fullscreen API
+  }
+}
+
+function exitFullscreenSafe() {
+  try {
+    if (typeof document === 'undefined') return
+    if (!document.fullscreenElement) return
+    const fn =
+      document.exitFullscreen ||
+      document.webkitExitFullscreen ||
+      document.msExitFullscreen
+    if (typeof fn === 'function') {
+      const res = fn.call(document)
+      if (res && typeof res.catch === 'function') {
+        res.catch(() => {})
+      }
+    }
+  } catch {
+    // Abaikan bila browser menolak keluar fullscreen
+  }
+}
 
 const GRID_ROW_HEIGHT = 4
 const GRID_MARGIN = [14, 14]
@@ -40,7 +84,9 @@ function pxToGridH(px) {
 }
 
 function estimateBillHeightPx(bill) {
-  return 120 + bill.items.length * 52
+  const rowCount = bill.displayGroups?.length || bill.items?.length || 1
+  const guestExtra = bill.customerName ? 22 : 0
+  return 124 + guestExtra + rowCount * 52
 }
 
 const MeasuredBillTile = memo(function MeasuredBillTile({
@@ -112,6 +158,21 @@ export default function KdsPage({ userEmail, onSignOut, onSessionExpired }) {
   const [manualOrder, setManualOrder] = useState([])
   const [heightsByKey, setHeightsByKey] = useState({})
   const [draggedBillKey, setDraggedBillKey] = useState(null)
+  const [holdTarget, setHoldTarget] = useState(null) // { billKey, groupKey }
+  const [isFullscreen, setIsFullscreen] = useState(() =>
+    typeof document !== 'undefined' ? Boolean(document.fullscreenElement) : false
+  )
+
+  useEffect(() => {
+    if (typeof document === 'undefined') return undefined
+    const syncFs = () => setIsFullscreen(Boolean(document.fullscreenElement))
+    document.addEventListener('fullscreenchange', syncFs)
+    document.addEventListener('webkitfullscreenchange', syncFs)
+    return () => {
+      document.removeEventListener('fullscreenchange', syncFs)
+      document.removeEventListener('webkitfullscreenchange', syncFs)
+    }
+  }, [])
 
   const {
     width: containerWidth,
@@ -132,6 +193,9 @@ export default function KdsPage({ userEmail, onSignOut, onSessionExpired }) {
   }, [])
 
   const {
+    stores,
+    activeStore,
+    selectStore,
     businessDate,
     storeTimeZone,
     bills,
@@ -144,11 +208,11 @@ export default function KdsPage({ userEmail, onSignOut, onSessionExpired }) {
     pendingItemKeys,
     pendingBillKeys,
     isConfigured,
-    toggleItemVerification,
-    advanceItemNext,
-    completeItem,
-    undoItemCompletion,
-    completeBill,
+    advanceItemUnitNext,
+    completeItemUnit,
+    undoItemUnitCompletion,
+    setGroupUnitsStatus,
+    completeBillWithEvents,
   } = useKdsOrders({ onSessionExpired })
 
   const sessionBills = useMemo(
@@ -173,6 +237,8 @@ export default function KdsPage({ userEmail, onSignOut, onSessionExpired }) {
 
   const handleOpenSession = useCallback(
     (scope = SESSION_SCOPE_SINCE_OPEN) => {
+      unlockAudioContext()
+      requestFullscreenSafe()
       setManualOrder([])
       setHighlightedItemName(null)
       openSession({ scope, businessDate })
@@ -181,16 +247,36 @@ export default function KdsPage({ userEmail, onSignOut, onSessionExpired }) {
   )
 
   const handleCloseSession = useCallback(() => {
+    exitFullscreenSafe()
     setManualOrder([])
     setHighlightedItemName(null)
+    setHoldTarget(null)
     closeSession({ summary: sessionStats })
   }, [closeSession, sessionStats])
 
   const handleResumeLastSession = useCallback(() => {
+    unlockAudioContext()
+    requestFullscreenSafe()
     setManualOrder([])
     setHighlightedItemName(null)
     resumeLastSession()
   }, [resumeLastSession])
+
+  const handleToggleFullscreen = useCallback(() => {
+    if (typeof document !== 'undefined' && document.fullscreenElement) {
+      exitFullscreenSafe()
+    } else {
+      requestFullscreenSafe()
+    }
+  }, [])
+
+  const handleHoldItemGroup = useCallback((bill, group) => {
+    setHoldTarget({ billKey: bill.billKey, groupKey: group.groupKey })
+  }, [])
+
+  const handleCloseHoldMenu = useCallback(() => {
+    setHoldTarget(null)
+  }, [])
 
   const handleChangeSessionScope = useCallback(
     (nextScope) => {
@@ -256,6 +342,9 @@ export default function KdsPage({ userEmail, onSignOut, onSessionExpired }) {
       } else if (key === 'r') {
         event.preventDefault()
         setHistoryOpen((prev) => !prev)
+      } else if (key === 'f') {
+        event.preventDefault()
+        handleToggleFullscreen()
       } else if (key === '1') {
         setActiveFilter('Semua')
       } else if (key === '2') {
@@ -263,6 +352,7 @@ export default function KdsPage({ userEmail, onSignOut, onSessionExpired }) {
       } else if (key === '3') {
         setActiveFilter(STATUS_SELESAI)
       } else if (key === 'escape') {
+        setHoldTarget(null)
         setSessionPanelOpen(false)
         setHighlightedItemName(null)
         setHistoryOpen(false)
@@ -273,7 +363,7 @@ export default function KdsPage({ userEmail, onSignOut, onSessionExpired }) {
 
     window.addEventListener('keydown', handleKeyDown)
     return () => window.removeEventListener('keydown', handleKeyDown)
-  }, [toggleTheme])
+  }, [toggleTheme, handleToggleFullscreen])
 
   const visibleBills = useMemo(
     () => filterBillsByStatus(sessionBills, activeFilter),
@@ -384,12 +474,30 @@ export default function KdsPage({ userEmail, onSignOut, onSessionExpired }) {
     [sessionBills]
   )
 
+  const activeHoldContext = useMemo(() => {
+    if (!holdTarget) return null
+    const bill = sessionBills.find((b) => b.billKey === holdTarget.billKey)
+    if (!bill) return null
+    const group = (bill.displayGroups || []).find(
+      (g) => g.groupKey === holdTarget.groupKey
+    )
+    if (!group) return null
+    return { bill, group }
+  }, [holdTarget, sessionBills])
+
   const handleToggleHighlight = useCallback((itemName) => {
     setHighlightedItemName((prev) => (prev === itemName ? null : itemName))
   }, [])
 
   const handleToggleSound = useCallback(() => {
-    setSoundEnabled((prev) => !prev)
+    setSoundEnabled((prev) => {
+      const next = !prev
+      if (next) {
+        unlockAudioContext()
+        playNewOrderChime()
+      }
+      return next
+    })
   }, [])
 
   const handleToggleSummary = useCallback(() => {
@@ -436,17 +544,21 @@ export default function KdsPage({ userEmail, onSignOut, onSessionExpired }) {
     <div className="expo-shell">
       <KdsHeader
         connectionStatus={connectionStatus}
+        stores={stores}
+        activeStore={activeStore}
+        onSelectStore={selectStore}
         storeTimeZone={storeTimeZone}
         businessDate={businessDate}
         activeFilter={activeFilter}
         onChangeFilter={setActiveFilter}
-        bills={sessionBills}
         stats={sessionStats}
         totalTodayBills={bills.length}
         soundEnabled={soundEnabled}
         onToggleSound={handleToggleSound}
         theme={theme}
         onToggleTheme={toggleTheme}
+        isFullscreen={isFullscreen}
+        onToggleFullscreen={handleToggleFullscreen}
         summaryOpen={summaryOpen}
         onToggleSummary={handleToggleSummary}
         onOpenHistory={handleOpenHistory}
@@ -662,11 +774,11 @@ export default function KdsPage({ userEmail, onSignOut, onSessionExpired }) {
                                 : EMPTY_PENDING_SET
                             }
                             isBillPending={pendingBillKeys.has(bill.billKey)}
-                            onToggleItem={toggleItemVerification}
-                            onAdvanceItemNext={advanceItemNext}
-                            onCompleteItem={completeItem}
-                            onUndoCompleteItem={undoItemCompletion}
-                            onCompleteBill={completeBill}
+                            onAdvanceItemUnitNext={advanceItemUnitNext}
+                            onCompleteItemUnit={completeItemUnit}
+                            onUndoItemUnitCompletion={undoItemUnitCompletion}
+                            onHoldItemGroup={handleHoldItemGroup}
+                            onCompleteBill={completeBillWithEvents}
                             showReorderHandle
                             isDragged={draggedBillKey === bill.billKey}
                             highlightedItemName={highlightedItemName}
@@ -698,35 +810,10 @@ export default function KdsPage({ userEmail, onSignOut, onSessionExpired }) {
 
       <footer
         className="expo-footer"
-        aria-label="Pintasan keyboard dan target SLA"
+        aria-label="Statistik operasional dapur dan target SLA"
       >
-        <div className="expo-shortcuts">
-          <span className="expo-shortcut">
-            <kbd className="expo-kbd">1</kbd>
-            <kbd className="expo-kbd">2</kbd>
-            <kbd className="expo-kbd">3</kbd>
-            <span>Filter</span>
-          </span>
-          <span className="expo-shortcut">
-            <kbd className="expo-kbd">S</kbd>
-            <span>Sesi</span>
-          </span>
-          <span className="expo-shortcut">
-            <kbd className="expo-kbd">D</kbd>
-            <span>Tema</span>
-          </span>
-          <span className="expo-shortcut">
-            <kbd className="expo-kbd">B</kbd>
-            <span>Rekap</span>
-          </span>
-          <span className="expo-shortcut">
-            <kbd className="expo-kbd">R</kbd>
-            <span>Riwayat</span>
-          </span>
-          <span className="expo-shortcut">
-            <kbd className="expo-kbd">Esc</kbd>
-            <span>Reset</span>
-          </span>
+        <div className="expo-footer__stats">
+          <LiveStatsStrip bills={sessionBills} stats={sessionStats} />
         </div>
 
         <div className="expo-footer__right">
@@ -743,6 +830,19 @@ export default function KdsPage({ userEmail, onSignOut, onSessionExpired }) {
         events={sessionEvents}
         eventDurations={eventDurations}
       />
+
+      {activeHoldContext && (
+        <ItemHoldMenu
+          key={`${activeHoldContext.bill.billKey}::${activeHoldContext.group.groupKey}`}
+          bill={activeHoldContext.bill}
+          group={activeHoldContext.group}
+          storeTimeZone={storeTimeZone}
+          eventDurations={eventDurations}
+          onClose={handleCloseHoldMenu}
+          onSetGroupStatus={setGroupUnitsStatus}
+          onCompleteBill={completeBillWithEvents}
+        />
+      )}
     </div>
   )
 }

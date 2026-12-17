@@ -82,9 +82,25 @@ const HistoryDrawer = memo(function HistoryDrawer({
                 <article key={bill.billKey} className="expo-history-card">
                   <div className="expo-history-card__top">
                     <div>
-                      <span className="expo-history-card__num">
-                        #{bill.receiptNumber}
-                      </span>
+                      <div className="expo-ticket__num-row">
+                        <span className="expo-history-card__num">
+                          #{bill.receiptNumber}
+                        </span>
+                        {bill.tableNumber && (
+                          <span className="expo-table-badge">
+                            {/^meja\b/i.test(bill.tableNumber)
+                              ? bill.tableNumber
+                              : `Meja ${bill.tableNumber}`}
+                          </span>
+                        )}
+                      </div>
+                      {bill.customerName && (
+                        <div className="expo-ticket__guest-row">
+                          <span className="expo-customer-name">
+                            {bill.customerName}
+                          </span>
+                        </div>
+                      )}
                       <div className="expo-ticket__meta-row">
                         <span>
                           Masuk {formatOrderTime(bill.occurredAt, storeTimeZone)}

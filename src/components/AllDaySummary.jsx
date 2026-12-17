@@ -3,6 +3,7 @@ import { formatOrderTime } from '../utils/dateTime.js'
 import {
   buildSmartQueueItems,
   formatQuantity,
+  ITEM_STATUS_LABELS,
   STATUS_DALAM_PROSES,
 } from '../utils/kdsLogic.js'
 
@@ -42,21 +43,31 @@ const AllDaySummary = memo(function AllDaySummary({
     for (const bill of bills) {
       if (bill.status !== STATUS_DALAM_PROSES) continue
 
-      for (const item of bill.items) {
-        if (item.isVerified) continue
+      const rows =
+        Array.isArray(bill.displayGroups) && bill.displayGroups.length > 0
+          ? bill.displayGroups
+          : bill.items.map((item) => ({
+              category: item.category,
+              item_name: item.item_name,
+              qty: item.netQuantity,
+              isVerified: item.isVerified,
+            }))
+
+      for (const entry of rows) {
+        if (entry.isVerified) continue
 
         const category =
-          typeof item.category === 'string' && item.category.trim().length > 0
-            ? item.category.trim()
+          typeof entry.category === 'string' && entry.category.trim().length > 0
+            ? entry.category.trim()
             : 'UMUM'
-        const name = item.item_name || 'Item'
+        const name = entry.item_name || 'Item'
 
         if (!groupMap.has(category)) {
           groupMap.set(category, new Map())
         }
         const itemMap = groupMap.get(category)
-        itemMap.set(name, (itemMap.get(name) || 0) + item.netQuantity)
-        totalPortions += item.netQuantity
+        itemMap.set(name, (itemMap.get(name) || 0) + entry.qty)
+        totalPortions += entry.qty
       }
     }
 
@@ -171,8 +182,12 @@ const AllDaySummary = memo(function AllDaySummary({
                           {entry.name}
                         </span>
                         <span className="expo-summary-queue__meta">
-                          #{entry.receiptNumber} · {orderTime} · Baris{' '}
-                          {entry.lineNumber}
+                          #{entry.receiptNumber} · {orderTime} ·{' '}
+                          <span
+                            className={`expo-summary-status expo-summary-status--${entry.status || 'pending'}`}
+                          >
+                            {ITEM_STATUS_LABELS[entry.status] || 'Antrean'}
+                          </span>
                         </span>
                       </span>
                       <span className="expo-summary-row__qty">

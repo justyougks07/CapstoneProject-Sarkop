@@ -1,5 +1,5 @@
-export const DEFAULT_STORE_TIMEZONE =
-  import.meta.env.VITE_STORE_TIMEZONE
+// Fallback sementara sebelum tabel public.stores dari Supabase selesai dimuat
+export const DEFAULT_STORE_TIMEZONE = 'Asia/Makassar'
 
 const businessDateFormatters = new Map()
 const orderTimeFormatters = new Map()
