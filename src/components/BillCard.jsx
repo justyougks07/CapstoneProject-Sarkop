@@ -25,7 +25,15 @@ function formatTableLabel(tableNumber) {
   if (!tableNumber) return null
   const text = String(tableNumber).trim()
   if (!text) return null
-  return /^meja\b/i.test(text) ? text : `Meja ${text}`
+  return /^(meja\b|take\s*away\b)/i.test(text) ? text : `Meja ${text}`
+}
+
+function formatGuestLabel(customerName, tableNumber) {
+  const parts = [
+    customerName ? String(customerName).trim() : null,
+    formatTableLabel(tableNumber),
+  ].filter(Boolean)
+  return parts.length > 0 ? parts.join(' - ') : null
 }
 
 function CheckIcon() {
@@ -568,8 +576,7 @@ const BillCard = memo(function BillCard({
 }) {
   const isCompleted = bill.status === STATUS_SELESAI
   const shortStore = bill.storeId ? String(bill.storeId).slice(0, 6) : ''
-  const tableLabel = formatTableLabel(bill.tableNumber)
-  const customerName = bill.customerName
+  const guestLabel = formatGuestLabel(bill.customerName, bill.tableNumber)
   const displayGroups =
     Array.isArray(bill.displayGroups) && bill.displayGroups.length > 0
       ? bill.displayGroups
@@ -648,9 +655,6 @@ const BillCard = memo(function BillCard({
           <div className="expo-ticket__id-col">
             <div className="expo-ticket__num-row">
               <h2 className="expo-ticket__num">#{bill.receiptNumber}</h2>
-              {tableLabel && (
-                <span className="expo-table-badge">{tableLabel}</span>
-              )}
               <span
                 className={`expo-ticket__status-pill ${
                   isCompleted
@@ -662,9 +666,9 @@ const BillCard = memo(function BillCard({
               </span>
             </div>
 
-            {customerName && (
+            {guestLabel && (
               <div className="expo-ticket__guest-row">
-                <span className="expo-customer-name">{customerName}</span>
+                <span className="expo-customer-name">{guestLabel}</span>
               </div>
             )}
 

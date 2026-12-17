@@ -37,7 +37,7 @@ function formatTableLabel(tableNumber) {
   if (!tableNumber) return null
   const text = String(tableNumber).trim()
   if (!text) return null
-  return /^meja\b/i.test(text) ? text : `Meja ${text}`
+  return /^(meja\b|take\s*away\b)/i.test(text) ? text : `Meja ${text}`
 }
 
 const ItemHoldMenu = memo(function ItemHoldMenu({
@@ -83,6 +83,7 @@ const ItemHoldMenu = memo(function ItemHoldMenu({
     (bill.totalUnits ?? bill.totalItems) - (bill.doneUnits ?? bill.verifiedCount)
   )
   const tableLabel = formatTableLabel(bill.tableNumber)
+  const guestLabel = [bill.customerName, tableLabel].filter(Boolean).join(' - ')
   const scopeLabel = batchAll && isMultiUnit ? `Semua (${formatQuantity(group.qty)}×)` : '1×'
 
   const itemEvents = (group.targetItem?.itemEvents || [])
@@ -141,16 +142,10 @@ const ItemHoldMenu = memo(function ItemHoldMenu({
           <div className="expo-hold-sheet__title-col">
             <div className="expo-hold-sheet__eyebrow">
               <span>Bill #{bill.receiptNumber}</span>
-              {tableLabel && (
+              {guestLabel && (
                 <>
                   <span aria-hidden="true">·</span>
-                  <span>{tableLabel}</span>
-                </>
-              )}
-              {bill.customerName && (
-                <>
-                  <span aria-hidden="true">·</span>
-                  <span>{bill.customerName}</span>
+                  <span>{guestLabel}</span>
                 </>
               )}
             </div>

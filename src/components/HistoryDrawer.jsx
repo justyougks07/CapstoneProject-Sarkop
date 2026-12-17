@@ -78,6 +78,14 @@ const HistoryDrawer = memo(function HistoryDrawer({
             completedBills.map((bill) => {
               const durationSec = getElapsedSeconds(bill, nowMs)
               const billEvents = eventsByBill.get(bill.billKey) || []
+              const tableLabel = bill.tableNumber
+                ? /^(meja\b|take\s*away\b)/i.test(bill.tableNumber)
+                  ? bill.tableNumber
+                  : `Meja ${bill.tableNumber}`
+                : null
+              const guestLabel = [bill.customerName, tableLabel]
+                .filter(Boolean)
+                .join(' - ')
               return (
                 <article key={bill.billKey} className="expo-history-card">
                   <div className="expo-history-card__top">
@@ -86,18 +94,11 @@ const HistoryDrawer = memo(function HistoryDrawer({
                         <span className="expo-history-card__num">
                           #{bill.receiptNumber}
                         </span>
-                        {bill.tableNumber && (
-                          <span className="expo-table-badge">
-                            {/^meja\b/i.test(bill.tableNumber)
-                              ? bill.tableNumber
-                              : `Meja ${bill.tableNumber}`}
-                          </span>
-                        )}
                       </div>
-                      {bill.customerName && (
+                      {guestLabel && (
                         <div className="expo-ticket__guest-row">
                           <span className="expo-customer-name">
-                            {bill.customerName}
+                            {guestLabel}
                           </span>
                         </div>
                       )}

@@ -88,7 +88,7 @@ function pxToGridH(px) {
 
 function estimateBillHeightPx(bill) {
   const rowCount = bill.displayGroups?.length || bill.items?.length || 1
-  const guestExtra = bill.customerName ? 22 : 0
+  const guestExtra = bill.customerName || bill.tableNumber ? 22 : 0
   return 124 + guestExtra + rowCount * 52
 }
 

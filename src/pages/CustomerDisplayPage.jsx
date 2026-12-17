@@ -25,7 +25,15 @@ function formatTableLabel(tableNumber) {
   if (!tableNumber) return null
   const text = String(tableNumber).trim()
   if (!text) return null
-  return /^meja\b/i.test(text) ? text : `Meja ${text}`
+  return /^(meja\b|take\s*away\b)/i.test(text) ? text : `Meja ${text}`
+}
+
+function formatGuestLabel(customerName, tableNumber) {
+  const parts = [
+    customerName ? String(customerName).trim() : null,
+    formatTableLabel(tableNumber),
+  ].filter(Boolean)
+  return parts.length > 0 ? parts.join(' - ') : null
 }
 
 export default function CustomerDisplayPage({ onSessionExpired }) {
@@ -160,7 +168,10 @@ export default function CustomerDisplayPage({ onSessionExpired }) {
                   </div>
                 ) : (
                   inProcessBills.map((bill) => {
-                    const tableLabel = formatTableLabel(bill.tableNumber)
+                    const guestLabel = formatGuestLabel(
+                      bill.customerName,
+                      bill.tableNumber
+                    )
                     return (
                     <article key={bill.billKey} className="expo-customer-card">
                       <div className="expo-customer-card__top">
@@ -169,14 +180,11 @@ export default function CustomerDisplayPage({ onSessionExpired }) {
                             <span className="expo-customer-card__num">
                               #{bill.receiptNumber}
                             </span>
-                            {tableLabel && (
-                              <span className="expo-table-badge">{tableLabel}</span>
-                            )}
                           </div>
-                          {bill.customerName && (
+                          {guestLabel && (
                             <div className="expo-ticket__guest-row">
                               <span className="expo-customer-name">
-                                {bill.customerName}
+                                {guestLabel}
                               </span>
                             </div>
                           )}
@@ -233,7 +241,10 @@ export default function CustomerDisplayPage({ onSessionExpired }) {
                   </div>
                 ) : (
                   completedBills.map((bill) => {
-                    const tableLabel = formatTableLabel(bill.tableNumber)
+                    const guestLabel = formatGuestLabel(
+                      bill.customerName,
+                      bill.tableNumber
+                    )
                     return (
                     <article
                       key={bill.billKey}
@@ -245,14 +256,11 @@ export default function CustomerDisplayPage({ onSessionExpired }) {
                             <span className="expo-customer-card__num">
                               #{bill.receiptNumber}
                             </span>
-                            {tableLabel && (
-                              <span className="expo-table-badge">{tableLabel}</span>
-                            )}
                           </div>
-                          {bill.customerName && (
+                          {guestLabel && (
                             <div className="expo-ticket__guest-row">
                               <span className="expo-customer-name">
-                                {bill.customerName}
+                                {guestLabel}
                               </span>
                             </div>
                           )}
