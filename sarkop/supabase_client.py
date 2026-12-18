@@ -139,21 +139,31 @@ def _paginate(url: str, headers: dict, table: str, params: list[tuple[str, str]]
 
 
 def fetch_rows(access_token: str, since: str | None = None, url=None, key=None, page_size=None,
-               progress=None) -> list[dict]:
-    """Ambil item transaksi + kolom transaksi induk. `since` = ISO timestamp synced_at (incremental)."""
+               progress=None, date_from: str | None = None, date_before: str | None = None) -> list[dict]:
+    """Ambil item transaksi + kolom transaksi induk.
+
+    - `since`: ISO timestamp `synced_at` (incremental).
+    - `date_from`: batas bawah inklusif `business_date` (YYYY-MM-DD), mis. data hari ini.
+    - `date_before`: batas atas eksklusif `business_date` (YYYY-MM-DD), mis. data historis (< hari ini).
+    """
     url, key = _base(url, key)
     page_size = page_size or config.PAGE_SIZE
     headers = {"apikey": key, "Authorization": f"Bearer {access_token}", "Accept": "application/json"}
 
-    if since:
+    if since or date_from:
         tx_select = ",".join(["store_id", "transaction_code", *TX_COLUMNS])
         item_select = ",".join(ITEM_COLUMNS)
         params = [
             ("select", f"{tx_select},pos_transaction_items({item_select})"),
             ("order", "store_id.asc,transaction_code.asc"),
-            ("synced_at", f"gte.{since}"),
         ]
-        tx_rows = _paginate(url, headers, "pos_transactions", params, page_size)
+        if since:
+            params.append(("synced_at", f"gte.{since}"))
+        if date_from:
+            params.append(("business_date", f"gte.{date_from}"))
+        if date_before:
+            params.append(("business_date", f"lt.{date_before}"))
+        tx_rows = _paginate(url, headers, "pos_transactions", params, page_size, progress=progress)
         rows = []
         for tx in tx_rows:
             for row in tx.pop("pos_transaction_items", None) or []:
@@ -166,13 +176,10 @@ def fetch_rows(access_token: str, since: str | None = None, url=None, key=None, 
         return rows
 
     tx_select = ",".join(["store_id", "transaction_code", *TX_COLUMNS])
-    tx_rows = _paginate(
-        url,
-        headers,
-        "pos_transactions",
-        [("select", tx_select), ("order", "store_id.asc,transaction_code.asc")],
-        page_size,
-    )
+    tx_params = [("select", tx_select), ("order", "store_id.asc,transaction_code.asc")]
+    if date_before:
+        tx_params.append(("business_date", f"lt.{date_before}"))
+    tx_rows = _paginate(url, headers, "pos_transactions", tx_params, page_size)
     tx_map = {(r["store_id"], r["transaction_code"]): r for r in tx_rows}
 
     item_rows = _paginate(

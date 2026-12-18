@@ -347,5 +347,89 @@ class FastAPIEndpointsTests(unittest.TestCase):
         self.assertEqual(self.client.get("/meta").json()["transactions"], 999)
 
 
+class RefreshCachingAndChatbotTests(unittest.TestCase):
+    def setUp(self):
+        self.raw = _make_synthetic_raw()
+        self.tables = pipeline.run(self.raw, mapping={
+            "Coffee": {"macro_category": "Minuman"},
+            "Non Coffee": {"macro_category": "Minuman"},
+            "Snack": {"macro_category": "Makanan"},
+        })
+        self.snap = snapshot.build(self.tables)
+
+    def test_refresh_interval_is_five_minutes_and_date_filter_params(self):
+        from sarkop import config, supabase_client as sb
+
+        self.assertEqual(config.REFRESH_SECONDS, 300)
+
+        captured = []
+
+        def fake_paginate(url, headers, table, params, page_size, progress=None):
+            captured.append((table, list(params)))
+            return []
+
+        with patch.object(sb, "_paginate", side_effect=fake_paginate):
+            sb.fetch_rows("tok", date_from="2026-10-12", url="https://example.supabase.co", key="pub")
+            self.assertEqual(captured[-1][0], "pos_transactions")
+            self.assertIn(("business_date", "gte.2026-10-12"), captured[-1][1])
+
+            captured.clear()
+            sb.fetch_rows("tok", date_before="2026-10-12", url="https://example.supabase.co", key="pub")
+            self.assertEqual(captured[0][0], "pos_transactions")
+            self.assertIn(("business_date", "lt.2026-10-12"), captured[0][1])
+
+    def test_owner_chatbot_intents_five_shifts_followup_and_fallback(self):
+        from datetime import date
+        from sarkop.chatbot import GeminiClient, OwnerChatService, Previous
+
+        # Gemini tanpa API key -> otomatis fallback ke template berbasis fakta
+        svc = OwnerChatService.create(
+            gemini=GeminiClient(api_key="", model=""),
+            today=lambda: date(2026, 10, 12),
+        )
+        self.assertIsNotNone(svc)
+
+        # 1. Ringkasan omzet
+        r_kpi = svc.reply("ringkasan omzet bulan ini", snap=self.snap)
+        self.assertEqual(r_kpi.action, "answer")
+        self.assertEqual(r_kpi.intent, "ringkasan_omzet")
+        self.assertEqual(r_kpi.source, "template")
+        self.assertIsNotNone(r_kpi.visual)
+        self.assertTrue(len(r_kpi.visual.get("cards", [])) >= 3)
+
+        # 2. Pertanyaan lanjutan hanya cabang ("kalau jatinangor?")
+        prev = Previous(
+            intent=r_kpi.intent,
+            store=r_kpi.store,
+            start=r_kpi.period.start if r_kpi.period else None,
+            end=r_kpi.period.end if r_kpi.period else None,
+            unit=r_kpi.period.unit if r_kpi.period else "range",
+        )
+        r_follow = svc.reply("kalau jatinangor?", snap=self.snap, previous=prev)
+        self.assertEqual(r_follow.action, "answer")
+        self.assertEqual(r_follow.store, STORES[1])
+
+        # 3. Jam ramai (5 shift, tanpa hitung ganda di visual.chart)
+        r_rush = svc.reply("jam berapa paling ramai tiap shift?", snap=self.snap)
+        self.assertEqual(r_rush.action, "answer")
+        self.assertEqual(r_rush.intent, "jam_ramai")
+        self.assertTrue(any("Shift " in f for f in r_rush.facts))
+        self.assertIsNotNone(r_rush.visual)
+        self.assertIn("chart", r_rush.visual)
+
+        # 4. RAG istilah (harus memuat info 5 shift & 5 menit)
+        r_gloss = svc.reply("apa arti pembagian shift di dashboard?", snap=self.snap)
+        self.assertEqual(r_gloss.action, "answer")
+        self.assertEqual(r_gloss.intent, "istilah")
+        self.assertIn("Shift 5", r_gloss.reply)
+
+        # 5. Penolakan data tidak tersedia (laba/profit) & di luar konteks
+        r_unavail = svc.reply("berapa laba bersih bulan ini?", snap=self.snap)
+        self.assertEqual(r_unavail.action, "unavailable")
+
+        r_oos = svc.reply("siapa presiden indonesia sekarang?", snap=self.snap)
+        self.assertEqual(r_oos.action, "refuse")
+
+
 if __name__ == "__main__":
     unittest.main()

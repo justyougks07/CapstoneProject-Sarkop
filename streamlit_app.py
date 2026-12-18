@@ -21,6 +21,7 @@ import requests  # noqa: E402
 
 from sarkop import config, metrics, pipeline, snapshot  # noqa: E402
 from sarkop import supabase_client as sb  # noqa: E402
+from sarkop.chatbot import OwnerChatService, Previous  # noqa: E402
 from sarkop.constants import (  # noqa: E402
     DAYS_ID,
     HOUR_CYCLE,
@@ -66,6 +67,7 @@ PAGES = {
     "Perbandingan Cabang": ":material/storefront:",
     "Menu Terlaris": ":material/restaurant_menu:",
     "Pasangan Menu": ":material/link:",
+    "Asisten AI": ":material/smart_toy:",
 }
 PERIODS = {"7 hari": 7, "30 hari": 30, "Semua": None, "Kustom": None}
 # Label sumbu omzet: 1500000 -> 1,5 jt
@@ -132,7 +134,81 @@ def logout():
         del st.session_state[k]
 
 
-# ------------------------------------------------------------------ data
+# ------------------------------------------------------------------ data & cache
+@st.cache_resource
+def _historical_cache() -> dict:
+    """Cache lintas sesi di server untuk data historis (sebelum hari ini WIB)."""
+    return {"date": None, "df": None}
+
+
+@st.cache_resource
+def get_chatbot() -> OwnerChatService | None:
+    """Muat model intent & basis pengetahuan chatbot sekali per server."""
+    return OwnerChatService.create()
+
+
+def _today_wib() -> str:
+    return datetime.now(WIB).date().isoformat()
+
+
+def _split_by_date(df: pd.DataFrame | None, today_str: str) -> tuple[pd.DataFrame | None, pd.DataFrame | None]:
+    """Pisahkan DataFrame mentah menjadi (historis < today_str, hari ini >= today_str)."""
+    if df is None or df.empty:
+        return None, None
+    bdate = df["business_date"].astype(str).str.slice(0, 10)
+    hist = df[bdate < today_str].reset_index(drop=True)
+    today = df[bdate >= today_str].reset_index(drop=True)
+    return (hist if not hist.empty else None), (today if not today.empty else None)
+
+
+def _fetch_with_refresh(ss, **kwargs) -> list[dict]:
+    try:
+        return sb.fetch_rows(ss.auth["access_token"], **kwargs)
+    except sb.AuthError:
+        ss.auth = sb.refresh(ss.auth["refresh_token"])
+        return sb.fetch_rows(ss.auth["access_token"], **kwargs)
+
+
+def _ensure_historical(ss, today_str: str, show_progress: bool = False) -> pd.DataFrame | None:
+    """Ambil data historis (< hari ini) sekali per hari dan simpan di cache server."""
+    cache = _historical_cache()
+    if cache["date"] == today_str and cache["df"] is not None:
+        return cache["df"]
+
+    base_hist = cache["df"]
+    if base_hist is None and config.RAW_FILE.exists():
+        try:
+            loaded = pipeline.load_raw()
+            if not loaded.empty:
+                base_hist, _ = _split_by_date(loaded, today_str)
+        except Exception:
+            base_hist = None
+
+    since = pipeline.max_cursor(base_hist)
+    bar = st.progress(0, text="Mengambil data historis penjualan...") if show_progress and since is None else None
+    progress = (
+        (lambda n: bar.progress(min(0.95, n / (n + 20_000)), text=f"Mengambil data historis... {n:,} baris"))
+        if bar is not None else None
+    )
+    try:
+        rows = _fetch_with_refresh(ss, since=since, date_before=today_str, progress=progress)
+    finally:
+        if bar is not None:
+            bar.empty()
+
+    if rows:
+        new_hist = pipeline.rows_to_frame(rows)
+        hist = pipeline.merge_raw(base_hist, new_hist)
+    else:
+        hist = base_hist
+
+    if hist is not None and not hist.empty:
+        hist, _ = _split_by_date(hist, today_str)
+    cache["date"] = today_str
+    cache["df"] = hist
+    return hist
+
+
 def push_snapshot(snap: dict) -> str:
     if not config.API_URL or not config.API_PUSH_TOKEN:
         return ""
@@ -145,41 +221,32 @@ def push_snapshot(snap: dict) -> str:
 
 
 def refresh_data():
-    """Ambil data baru (incremental bila sudah ada data), olah ulang, kirim snapshot ke API."""
+    """Gunakan cache historis (< hari ini) + ambil pembaruan hari ini saja, lalu bangun snapshot."""
     ss = st.session_state
     ss.auth = sb.ensure_fresh(ss.auth)
-    raw = ss.get("raw")
-    initial = raw is None
-    if initial and config.RAW_FILE.exists():
-        try:
-            loaded = pipeline.load_raw()
-            if not loaded.empty:
-                raw = loaded
-        except Exception:
-            raw = None
-    since = pipeline.max_cursor(raw)
-    bar = st.progress(0, text="Mengambil data penjualan...") if initial and since is None else None
-    progress = (
-        (lambda n: bar.progress(min(0.95, n / (n + 20_000)), text=f"Mengambil data penjualan... {n:,} baris"))
-        if bar is not None else None
-    )
-    try:
-        try:
-            rows = sb.fetch_rows(ss.auth["access_token"], since=since, progress=progress)
-        except sb.AuthError:
-            ss.auth = sb.refresh(ss.auth["refresh_token"])
-            rows = sb.fetch_rows(ss.auth["access_token"], since=since, progress=progress)
-    finally:
-        if bar is not None:
-            bar.empty()
-    if initial or rows:
-        if rows:
-            ss.raw = pipeline.merge_raw(raw, pipeline.rows_to_frame(rows))
-        elif raw is not None:
-            ss.raw = raw
+    today_str = _today_wib()
+    initial = "snap" not in ss
+
+    hist = _ensure_historical(ss, today_str, show_progress=initial)
+
+    today_raw = ss.get("today_raw")
+    if today_raw is not None and not today_raw.empty:
+        _, today_raw = _split_by_date(today_raw, today_str)
+    since_today = pipeline.max_cursor(today_raw)
+    today_rows = _fetch_with_refresh(ss, since=since_today, date_from=today_str)
+
+    if today_rows:
+        today_raw = pipeline.merge_raw(today_raw, pipeline.rows_to_frame(today_rows))
+        ss.today_raw = today_raw
+
+    if initial or today_rows or ss.get("raw_date") != today_str:
+        frames = [df for df in (hist, today_raw) if df is not None and not df.empty]
+        if frames:
+            ss.raw = pipeline.merge_raw(frames[0], frames[1]) if len(frames) == 2 else frames[0].copy()
         else:
             ss.raw = pipeline.rows_to_frame([])
-        if (rows or not config.RAW_FILE.exists()) and not ss.raw.empty:
+        ss.raw_date = today_str
+        if (today_rows or not config.RAW_FILE.exists()) and not ss.raw.empty:
             try:
                 pipeline.save_raw(ss.raw)
             except OSError:
@@ -493,6 +560,148 @@ def section_pairs(snap, store):
                 format="%d", min_value=0, max_value=int(pairs["orders_together"].max()), color=BRAND)})
 
 
+CHAT_QUICK_PROMPTS = [
+    "Ringkasan omzet bulan ini",
+    "Jam paling ramai tiap shift?",
+    "Bandingkan semua cabang",
+    "Menu terlaris 30 hari terakhir",
+    "Ide paket bundling menu",
+    "Apa arti lift di pasangan menu?",
+]
+
+
+def _render_chat_visual(visual: dict, dark: bool):
+    if not visual:
+        return
+    cards = visual.get("cards") or []
+    if cards:
+        cols = st.columns(min(4, len(cards)))
+        for idx, c in enumerate(cards[:4]):
+            cols[idx].metric(c["label"], c["value"])
+    chart_data = visual.get("chart")
+    if chart_data and chart_data.get("labels") and chart_data.get("values"):
+        labels = chart_data["labels"]
+        values = chart_data["values"]
+        hi = chart_data.get("highlight")
+        df_c = pd.DataFrame({
+            "label": labels,
+            "value": values,
+            "is_peak": [i == hi for i in range(len(labels))],
+        })
+        t = theme_tokens(dark)
+        y_axis = alt.Axis(labelExpr=AXIS_RP) if chart_data.get("unit") == "Rp" else alt.Axis()
+        ch = (
+            alt.Chart(df_c)
+            .mark_bar(cornerRadiusTopLeft=4, cornerRadiusTopRight=4)
+            .encode(
+                x=alt.X("label:N", sort=labels, title=None, axis=alt.Axis(labelAngle=-35 if len(labels) > 10 else 0)),
+                y=alt.Y("value:Q", title=chart_data.get("unit") or None, axis=y_axis),
+                color=alt.condition(alt.datum.is_peak, alt.value(BRAND), alt.value(t["dim_bar"])),
+                tooltip=[
+                    alt.Tooltip("label:N", title="Label"),
+                    alt.Tooltip("value:Q", title=chart_data.get("unit") or "Nilai", format=",.1f"),
+                ],
+            )
+            .properties(height=220, title=chart_data.get("title", ""))
+        )
+        st.altair_chart(style_chart(ch, dark), width="stretch")
+    ranking = visual.get("ranking")
+    if ranking and ranking.get("rows"):
+        rows = ranking["rows"]
+        st.markdown(f"**{html.escape(ranking.get('title', 'Peringkat'))}**")
+        bar_list([(r["label"], r["value"], r["display"]) for r in rows], BRAND)
+
+
+def section_chatbot(snap, stores, dark: bool):
+    """Halaman Asisten AI (adaptasi chatbot owner dari ml-service)."""
+    ss = st.session_state
+    svc = get_chatbot()
+    if svc is None:
+        st.error("Modul Asisten AI tidak bisa dimuat. Periksa aset model di `sarkop/chatbot/assets/`.")
+        return
+
+    ss.setdefault("chat_history", [])
+    ss.setdefault("chat_previous", None)
+
+    mode_label = (
+        f"Gemini ({svc.gemini.model})" if svc.gemini.configured
+        else "Mode fakta langsung (GEMINI_API_KEY belum diatur)"
+    )
+    with st.container(border=True, key="card_chat_controls"):
+        c_store, c_period, c_clear = st.columns([1.2, 1.2, 0.7], vertical_alignment="bottom")
+        with c_store:
+            chat_store = st.selectbox("Cabang bawaan", [ALL] + stores, key="chat_store_pick")
+        with c_period:
+            period_labels = {
+                "Otomatis": None,
+                "Hari ini": "hari_ini",
+                "Kemarin": "kemarin",
+                "Minggu ini": "minggu_ini",
+                "7 hari terakhir": "7_hari",
+                "Bulan ini": "bulan_ini",
+                "Bulan lalu": "bulan_lalu",
+                "30 hari terakhir": "30_hari",
+            }
+            chat_period_label = st.selectbox("Periode bawaan", list(period_labels), key="chat_period_pick")
+        with c_clear:
+            if st.button("Hapus chat", icon=":material/delete_sweep:", width="stretch"):
+                ss.chat_history = []
+                ss.chat_previous = None
+                st.rerun()
+        st.caption(f"Mesin jawaban: {mode_label} · Semua angka dihitung langsung dari data dashboard.")
+
+    st.markdown("<div class='sk-meta-line' style='margin-bottom:6px'>Contoh pertanyaan cepat:</div>", unsafe_allow_html=True)
+    q_cols = st.columns(3)
+    picked_prompt = None
+    for idx, q_text in enumerate(CHAT_QUICK_PROMPTS):
+        if q_cols[idx % 3].button(q_text, key=f"chat_quick_{idx}", width="stretch"):
+            picked_prompt = q_text
+
+    for msg in ss.chat_history:
+        with st.chat_message(msg["role"]):
+            st.markdown(msg["content"])
+            if msg["role"] == "assistant":
+                _render_chat_visual(msg.get("visual"), dark)
+                facts = msg.get("facts") or []
+                refs = msg.get("references") or []
+                if facts or refs:
+                    with st.expander("Lihat fakta & sumber", expanded=False):
+                        for f in facts:
+                            st.markdown(f"- {f}")
+                        if refs:
+                            st.caption("Sumber: " + " · ".join(refs))
+
+    user_input = st.chat_input("Tanyakan omzet, jam ramai shift, cabang, menu, atau istilah dashboard...")
+    prompt = picked_prompt or user_input
+    if prompt:
+        ss.chat_history.append({"role": "user", "content": prompt})
+        chosen_store = "semua" if chat_store == ALL else chat_store
+        chosen_period = period_labels[chat_period_label]
+        ans = svc.reply(
+            prompt,
+            snap=snap,
+            previous=ss.get("chat_previous"),
+            store=chosen_store,
+            period=chosen_period,
+        )
+        if ans.action == "answer" and ans.intent not in ("sapaan", "istilah"):
+            ss.chat_previous = Previous(
+                intent=ans.intent,
+                store=ans.store,
+                start=ans.period.start if ans.period else None,
+                end=ans.period.end if ans.period else None,
+                unit=ans.period.unit if ans.period else "range",
+            )
+        ss.chat_history.append({
+            "role": "assistant",
+            "content": ans.reply,
+            "visual": ans.visual,
+            "facts": list(ans.facts),
+            "references": list(ans.references),
+        })
+        st.rerun()
+
+
 # ------------------------------------------------------------------ kerangka halaman
 def set_page(name: str):
     st.session_state.page = name
@@ -647,6 +856,10 @@ def dashboard():
 
     if not (meta.get("data_from") and meta.get("data_to")):
         st.info("Belum ada data penjualan yang tersedia.")
+        return
+
+    if page == "Asisten AI":
+        section_chatbot(snap, stores, dark)
         return
 
     store, start, end = filters(meta)

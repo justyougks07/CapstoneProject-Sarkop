@@ -33,7 +33,9 @@ SUPABASE_URL = env("SUPABASE_URL", "VITE_SUPABASE_URL").rstrip("/")
 SUPABASE_PUBLISHABLE_KEY = env("SUPABASE_PUBLISHABLE_KEY", "VITE_SUPABASE_PUBLISHABLE_KEY")
 API_URL = env("API_URL").rstrip("/")
 API_PUSH_TOKEN = env("API_PUSH_TOKEN")
+GEMINI_API_KEY = env("GEMINI_API_KEY")
+GEMINI_MODEL = env("GEMINI_MODEL", default="gemini-2.5-flash")
 
-REFRESH_SECONDS = 120          # interval auto-refresh dashboard
+REFRESH_SECONDS = 300          # interval auto-refresh dashboard (5 menit)
 INCREMENTAL_OVERLAP_MIN = 10   # tumpang-tindih saat ambil data baru (menit)
 PAGE_SIZE = 1000
