@@ -591,3 +591,61 @@ export function createCustomerDummyDataset({
     events: [],
   }
 }
+
+/**
+ * Menormalkan input nomor meja agar pencarian toleran terhadap variasi format
+ * seperti "4", "04", "Meja 4", "meja 04", "#04", maupun "Take Away" / "takeaway".
+ */
+export function normalizeTableInput(value) {
+  if (value == null) return ''
+  let text = String(value).trim().toLowerCase().replace(/\s+/g, ' ')
+  if (!text) return ''
+
+  if (/^take[\s-]*away$/i.test(text) || text === 'ta') {
+    return 'take away'
+  }
+
+  text = text.replace(/^(meja|table|no\.?|nomor|#)\s*/i, '').trim()
+  if (!text) return ''
+
+  if (/^\d+$/.test(text)) {
+    return String(Number(text))
+  }
+
+  return text
+}
+
+/**
+ * Memformat label tampilan nomor meja pada mode mobile (mis. "4" -> "Meja 4", "04" -> "Meja 04", "takeaway" -> "Take Away").
+ */
+export function formatMobileTableDisplay(value) {
+  if (value == null) return ''
+  const trimmed = String(value).trim().replace(/\s+/g, ' ')
+  if (!trimmed) return ''
+  if (/^take[\s-]*away$/i.test(trimmed) || trimmed.toLowerCase() === 'ta') {
+    return 'Take Away'
+  }
+  const withoutPrefix = trimmed.replace(/^(meja|table|no\.?|nomor|#)\s*/i, '').trim()
+  if (!withoutPrefix) return trimmed
+  return `Meja ${withoutPrefix}`
+}
+
+/**
+ * Memeriksa apakah bill memiliki table_number yang cocok dengan input nomor meja pelanggan.
+ */
+export function matchesTableNumber(bill, tableInput) {
+  const target = normalizeTableInput(tableInput)
+  if (!target) return false
+  const billTable = normalizeTableInput(bill?.tableNumber ?? bill?.table_number)
+  if (!billTable) return false
+  return billTable === target
+}
+
+/**
+ * Menyaring daftar bill agar pelanggan mobile hanya melihat bill dari nomor mejanya sendiri.
+ */
+export function filterBillsByTableNumber(bills = [], tableInput) {
+  const target = normalizeTableInput(tableInput)
+  if (!target) return []
+  return bills.filter((bill) => matchesTableNumber(bill, target))
+}

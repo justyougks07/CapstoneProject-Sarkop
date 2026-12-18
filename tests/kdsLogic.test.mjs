@@ -58,10 +58,14 @@ import {
 import {
   createCustomerDummyDataset,
   CUSTOMER_DONE_HIDE_SECONDS,
+  filterBillsByTableNumber,
+  formatMobileTableDisplay,
   getCompletedHideCountdown,
   getDummyBillEstimate,
   getDummyItemBaseMinutes,
   getDummyItemEstimate,
+  matchesTableNumber,
+  normalizeTableInput,
 } from '../src/utils/customerEstimate.js'
 
 const STORE_A = '658fc576-2940-4bb4-9b79-a0c1519ff7a0'
@@ -1639,4 +1643,37 @@ test('30. Estimasi dummy Customer Display deterministik per menu, status item, d
   const cdInProcess = getCompletedHideCountdown(bill8546, nowMs + 120_000)
   assert.equal(cdInProcess.isDoneBill, false)
   assert.equal(cdInProcess.isExpired, false)
+})
+
+test('31. Filter nomor meja mode mobile QR mencocokkan variasi input dan mengisolasi bill per meja', () => {
+  assert.equal(normalizeTableInput('04'), '4')
+  assert.equal(normalizeTableInput('Meja 04'), '4')
+  assert.equal(normalizeTableInput('meja 4'), '4')
+  assert.equal(normalizeTableInput('#4'), '4')
+  assert.equal(normalizeTableInput('TakeAway'), 'take away')
+  assert.equal(normalizeTableInput('take-away'), 'take away')
+  assert.equal(normalizeTableInput('   '), '')
+
+  assert.equal(formatMobileTableDisplay('04'), 'Meja 04')
+  assert.equal(formatMobileTableDisplay('Meja 12'), 'Meja 12')
+  assert.equal(formatMobileTableDisplay('takeaway'), 'Take Away')
+
+  const nowMs = Date.parse('2026-12-17T04:00:00Z')
+  const dummy = createCustomerDummyDataset({ nowMs, storeTimeZone: 'UTC' })
+
+  const meja4Bills = filterBillsByTableNumber(dummy.bills, '4')
+  assert.equal(meja4Bills.length, 1)
+  assert.equal(meja4Bills[0].receiptNumber, 8546)
+
+  const meja04Prefixed = filterBillsByTableNumber(dummy.bills, 'Meja 04')
+  assert.equal(meja04Prefixed.length, 1)
+  assert.equal(meja04Prefixed[0].receiptNumber, 8546)
+
+  const takeAwayBills = filterBillsByTableNumber(dummy.bills, 'takeaway')
+  assert.equal(takeAwayBills.length, 1)
+  assert.equal(takeAwayBills[0].receiptNumber, 8548)
+
+  assert.equal(matchesTableNumber({ table_number: '04' }, '14'), false)
+  assert.equal(filterBillsByTableNumber(dummy.bills, '99').length, 0)
+  assert.equal(filterBillsByTableNumber(dummy.bills, '').length, 0)
 })

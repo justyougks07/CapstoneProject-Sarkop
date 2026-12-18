@@ -3,7 +3,7 @@ import GridLayout, { useContainerWidth } from 'react-grid-layout'
 import { fastVerticalCompactor } from 'react-grid-layout/extras'
 import 'react-grid-layout/css/styles.css'
 import 'react-resizable/css/styles.css'
-import { LiveStatsStrip } from '../components/KdsHeader.jsx'
+import { LiveStatsStrip, ThemeIcon } from '../components/KdsHeader.jsx'
 import CustomerBillCard from '../components/CustomerBillCard.jsx'
 import CustomerProductionSidebar from '../components/CustomerProductionSidebar.jsx'
 import HistoryDrawer from '../components/HistoryDrawer.jsx'
@@ -21,12 +21,17 @@ import {
 } from '../utils/kdsLogic.js'
 import {
   createCustomerDummyDataset,
+  filterBillsByTableNumber,
+  formatMobileTableDisplay,
   getCompletedHideCountdown,
+  normalizeTableInput,
 } from '../utils/customerEstimate.js'
 
 const GRID_ROW_HEIGHT = 4
 const GRID_MARGIN = [14, 14]
 const GRID_UNIT_STEP = GRID_ROW_HEIGHT + GRID_MARGIN[1]
+const MOBILE_MEDIA_QUERY = '(max-width: 768px)'
+const MOBILE_TABLE_STORAGE_KEY = 'sarkop.customer.mobileTable'
 
 const CUSTOMER_FILTER_OPTIONS = [
   { key: 'Semua', label: 'Semua Menu' },
@@ -102,6 +107,25 @@ function TicketEmptyIcon() {
   )
 }
 
+function TablePinIcon() {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.8"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <rect x="3" y="5" width="18" height="4" rx="1.5" />
+      <path d="M6 9v10" />
+      <path d="M18 9v10" />
+      <path d="M9 14h6" />
+    </svg>
+  )
+}
+
 function hasDemoQueryParam() {
   if (typeof window === 'undefined') return false
   try {
@@ -112,11 +136,66 @@ function hasDemoQueryParam() {
   }
 }
 
+function readInitialMobileTable() {
+  if (typeof window === 'undefined') return ''
+  try {
+    const params = new URLSearchParams(window.location.search)
+    const fromQuery = params.get('meja') || params.get('table') || ''
+    if (normalizeTableInput(fromQuery)) {
+      return fromQuery.trim()
+    }
+    const saved = window.sessionStorage?.getItem(MOBILE_TABLE_STORAGE_KEY) || ''
+    return normalizeTableInput(saved) ? saved.trim() : ''
+  } catch {
+    return ''
+  }
+}
+
+function saveMobileTable(value) {
+  try {
+    if (typeof window === 'undefined' || !window.sessionStorage) return
+    if (value) {
+      window.sessionStorage.setItem(MOBILE_TABLE_STORAGE_KEY, value)
+    } else {
+      window.sessionStorage.removeItem(MOBILE_TABLE_STORAGE_KEY)
+    }
+  } catch {
+    // Abaikan kegagalan sessionStorage
+  }
+}
+
+function useIsMobileViewport() {
+  const [isMobile, setIsMobile] = useState(() => {
+    if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') {
+      return false
+    }
+    return window.matchMedia(MOBILE_MEDIA_QUERY).matches
+  })
+
+  useEffect(() => {
+    if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') {
+      return undefined
+    }
+    const mql = window.matchMedia(MOBILE_MEDIA_QUERY)
+    const handleChange = (event) => setIsMobile(event.matches)
+    if (typeof mql.addEventListener === 'function') {
+      mql.addEventListener('change', handleChange)
+      return () => mql.removeEventListener('change', handleChange)
+    }
+    mql.addListener(handleChange)
+    return () => mql.removeListener(handleChange)
+  }, [])
+
+  return isMobile
+}
+
 export default function CustomerDisplayPage({
   onSessionExpired,
   initialDemoMode = false,
 }) {
-  const { toggleTheme } = useTheme()
+  const { theme, toggleTheme } = useTheme()
+  const isMobile = useIsMobileViewport()
+
   const [activeFilter, setActiveFilter] = useState('Semua')
   const [summaryOpen, setSummaryOpen] = useState(true)
   const [historyOpen, setHistoryOpen] = useState(false)
@@ -126,6 +205,13 @@ export default function CustomerDisplayPage({
     () => Boolean(initialDemoMode) || hasDemoQueryParam()
   )
   const [demoAnchorMs] = useState(() => Date.now())
+
+  // State khusus mode mobile (QR scan): input nomor meja agar pelanggan hanya memantau bill mejanya sendiri
+  const [selectedMobileTable, setSelectedMobileTable] = useState(
+    readInitialMobileTable
+  )
+  const [tableInputDraft, setTableInputDraft] = useState(readInitialMobileTable)
+  const [tableInputError, setTableInputError] = useState(null)
 
   const {
     width: containerWidth,
@@ -191,8 +277,65 @@ export default function CustomerDisplayPage({
     [effectiveBills, doneClockNowMs]
   )
 
-  // Pintasan keyboard Customer Display (1-3 Filter, D Tema, B Rekap, R Riwayat, Esc Reset)
+  // Filter khusus mode mobile: hanya bill yang cocok dengan nomor meja pelanggan
+  const mobileAllTableBills = useMemo(
+    () =>
+      isMobile && selectedMobileTable
+        ? filterBillsByTableNumber(effectiveBills, selectedMobileTable)
+        : [],
+    [isMobile, selectedMobileTable, effectiveBills]
+  )
+
+  const mobileActiveTableBills = useMemo(
+    () =>
+      isMobile && selectedMobileTable
+        ? filterBillsByTableNumber(activeBoardBills, selectedMobileTable)
+        : [],
+    [isMobile, selectedMobileTable, activeBoardBills]
+  )
+
+  const mobileCompletedHiddenCount = useMemo(
+    () =>
+      mobileAllTableBills.filter(
+        (bill) =>
+          bill.status === STATUS_SELESAI &&
+          getCompletedHideCountdown(bill, doneClockNowMs).isExpired
+      ).length,
+    [mobileAllTableBills, doneClockNowMs]
+  )
+
+  const mobileVisibleBills = useMemo(
+    () =>
+      sortBillsByOrderTime(
+        filterBillsByStatus(mobileActiveTableBills, activeFilter)
+      ),
+    [mobileActiveTableBills, activeFilter]
+  )
+
+  const handleSubmitMobileTable = useCallback((rawValue) => {
+    const cleaned = String(rawValue ?? '').trim()
+    if (!normalizeTableInput(cleaned)) {
+      setTableInputError('Masukkan nomor meja terlebih dahulu.')
+      return
+    }
+    setTableInputError(null)
+    setSelectedMobileTable(cleaned)
+    setTableInputDraft(cleaned)
+    setActiveFilter('Semua')
+    saveMobileTable(cleaned)
+  }, [])
+
+  const handleChangeMobileTable = useCallback(() => {
+    setTableInputDraft(selectedMobileTable)
+    setTableInputError(null)
+    setSelectedMobileTable('')
+    saveMobileTable('')
+  }, [selectedMobileTable])
+
+  // Pintasan keyboard Customer Display desktop (1-3 Filter, D Tema, B Rekap, R Riwayat, Esc Reset)
   useEffect(() => {
+    if (isMobile) return undefined
+
     const handleKeyDown = (event) => {
       if (event.metaKey || event.ctrlKey || event.altKey) return
       const tag = event.target?.tagName?.toLowerCase()
@@ -223,7 +366,7 @@ export default function CustomerDisplayPage({
 
     window.addEventListener('keydown', handleKeyDown)
     return () => window.removeEventListener('keydown', handleKeyDown)
-  }, [toggleTheme])
+  }, [isMobile, toggleTheme])
 
   const visibleBills = useMemo(
     () => filterBillsByStatus(activeBoardBills, activeFilter),
@@ -325,6 +468,240 @@ export default function CustomerDisplayPage({
         ? 'Menyambung ke Supabase'
         : 'Koneksi Terputus'
 
+  // =========================================================================
+  // MODE MOBILE (QR SCAN): Input Nomor Meja & Pantau Hanya Bill Meja Sendiri
+  // =========================================================================
+  if (isMobile) {
+    const formattedSelectedTable = formatMobileTableDisplay(selectedMobileTable)
+
+    return (
+      <div className="expo-shell expo-cd-shell expo-cd-mobile-shell">
+        <header className="expo-header expo-cd-mobile-header">
+          <div className="expo-brand" title={connectionTitle}>
+            <span
+              className={`expo-live-dot ${dotModifier}`}
+              role="status"
+              aria-label={connectionTitle}
+            />
+            <h1 className="expo-brand__title expo-cd-mobile-brand">
+              SARKOP · PESANAN
+            </h1>
+          </div>
+
+          <div className="expo-cd-mobile-header__actions">
+            {selectedMobileTable && (
+              <>
+                <span className="expo-cd-mobile-table-badge">
+                  {formattedSelectedTable}
+                </span>
+                <button
+                  type="button"
+                  className="expo-tool-btn expo-cd-mobile-switch-btn"
+                  onClick={handleChangeMobileTable}
+                >
+                  Ganti Meja
+                </button>
+              </>
+            )}
+            <button
+              type="button"
+              className="expo-tool-btn expo-tool-btn--icon"
+              onClick={toggleTheme}
+              aria-label={
+                theme === 'light' ? 'Ganti ke mode gelap' : 'Ganti ke mode terang'
+              }
+              title={
+                theme === 'light' ? 'Ganti ke mode gelap' : 'Ganti ke mode terang'
+              }
+            >
+              <ThemeIcon theme={theme} />
+            </button>
+          </div>
+        </header>
+
+        <main
+          className="expo-board expo-cd-mobile-board"
+          aria-label="Status pesanan meja Anda"
+        >
+          {!useDummyData && errorMessage && (
+            <div className="expo-banner expo-banner--error" role="alert">
+              {errorMessage}
+            </div>
+          )}
+
+          {!selectedMobileTable ? (
+            <section
+              className="expo-cd-mobile-gate"
+              aria-label="Input nomor meja pelanggan"
+            >
+              <div className="expo-cd-mobile-gate__icon">
+                <TablePinIcon />
+              </div>
+
+              <div className="expo-cd-mobile-gate__head">
+                <h2 className="expo-cd-mobile-gate__title">
+                  Masukkan Nomor Meja Anda
+                </h2>
+                <p className="expo-cd-mobile-gate__desc">
+                  Masukkan nomor meja untuk memantau estimasi waktu dan status
+                  pesanan khusus untuk meja Anda secara real-time.
+                </p>
+              </div>
+
+              <form
+                className="expo-cd-mobile-gate__form"
+                onSubmit={(event) => {
+                  event.preventDefault()
+                  handleSubmitMobileTable(tableInputDraft)
+                }}
+                noValidate
+              >
+                <label className="expo-field">
+                  <span className="expo-field__label">Nomor Meja</span>
+                  <input
+                    type="text"
+                    inputMode="text"
+                    autoComplete="off"
+                    autoFocus
+                    className="expo-field__input expo-cd-mobile-gate__input"
+                    value={tableInputDraft}
+                    onChange={(event) => {
+                      setTableInputDraft(event.target.value)
+                      if (tableInputError) setTableInputError(null)
+                    }}
+                    placeholder="Contoh: 04, 12, atau Take Away"
+                    aria-invalid={Boolean(tableInputError)}
+                  />
+                </label>
+
+                {tableInputError && (
+                  <p className="expo-cd-mobile-gate__error" role="alert">
+                    {tableInputError}
+                  </p>
+                )}
+
+                <button
+                  type="submit"
+                  className="expo-tool-btn expo-tool-btn--primary expo-cd-mobile-gate__submit"
+                >
+                  Lihat Status Pesanan
+                </button>
+
+                <button
+                  type="button"
+                  className="expo-tool-btn expo-cd-mobile-gate__alt"
+                  onClick={() => handleSubmitMobileTable('Take Away')}
+                >
+                  Saya Pesan Take Away
+                </button>
+              </form>
+
+              <p className="expo-cd-mobile-gate__hint">
+                Nomor meja tertera pada meja Anda atau pada struk pembayaran.
+              </p>
+            </section>
+          ) : (
+            <div className="expo-cd-mobile-content">
+              <div className="expo-cd-mobile-summary">
+                <div className="expo-cd-mobile-summary__info">
+                  <span className="expo-cd-mobile-summary__eyebrow">
+                    MONITORING MEJA ANDA
+                  </span>
+                  <strong className="expo-cd-mobile-summary__title">
+                    {formattedSelectedTable}
+                  </strong>
+                </div>
+                <span className="expo-cd-mobile-summary__count">
+                  {mobileActiveTableBills.length} pesanan aktif
+                </span>
+              </div>
+
+              <div
+                className="expo-segmented expo-cd-segmented expo-cd-mobile-filters"
+                role="group"
+                aria-label="Filter status pesanan meja Anda"
+              >
+                {CUSTOMER_FILTER_OPTIONS.map((option) => {
+                  const isActive = activeFilter === option.key
+                  return (
+                    <button
+                      key={option.key}
+                      type="button"
+                      className={`expo-seg-btn ${
+                        isActive ? 'expo-seg-btn--active' : ''
+                      }`}
+                      aria-pressed={isActive}
+                      onClick={() => setActiveFilter(option.key)}
+                    >
+                      <span>{option.label}</span>
+                    </button>
+                  )
+                })}
+              </div>
+
+              {effectiveLoading ? (
+                <div className="expo-empty expo-cd-mobile-empty">
+                  <div className="expo-empty__icon">
+                    <TicketEmptyIcon />
+                  </div>
+                  <p className="expo-empty__title">
+                    Memuat pesanan {formattedSelectedTable}
+                  </p>
+                  <p className="expo-empty__desc">
+                    TANGGAL BISNIS {effectiveBusinessDate}
+                  </p>
+                </div>
+              ) : mobileVisibleBills.length === 0 ? (
+                <div className="expo-empty expo-cd-mobile-empty">
+                  <div className="expo-empty__icon">
+                    <TicketEmptyIcon />
+                  </div>
+                  <p className="expo-empty__title">
+                    {mobileActiveTableBills.length === 0
+                      ? mobileCompletedHiddenCount > 0
+                        ? `Pesanan ${formattedSelectedTable} sudah selesai`
+                        : `Belum ada pesanan aktif untuk ${formattedSelectedTable}`
+                      : `Tidak ada pesanan pada filter "${
+                          CUSTOMER_FILTER_OPTIONS.find(
+                            (o) => o.key === activeFilter
+                          )?.label || activeFilter
+                        }"`}
+                  </p>
+                  <p className="expo-empty__desc">
+                    {mobileActiveTableBills.length === 0 &&
+                    mobileCompletedHiddenCount > 0
+                      ? 'TERIMA KASIH, PESANAN SELESAI TELAH OTOMATIS DITUTUP'
+                      : 'PASTIKAN NOMOR MEJA SESUAI STRUK ATAU TUNGGU PESANAN MASUK'}
+                  </p>
+                  <button
+                    type="button"
+                    className="expo-tool-btn expo-empty__action"
+                    onClick={handleChangeMobileTable}
+                  >
+                    Ganti Nomor Meja
+                  </button>
+                </div>
+              ) : (
+                <div className="expo-cd-mobile-list">
+                  {mobileVisibleBills.map((bill) => (
+                    <CustomerBillCard
+                      key={bill.billKey}
+                      bill={bill}
+                      nowMs={doneClockNowMs}
+                    />
+                  ))}
+                </div>
+              )}
+            </div>
+          )}
+        </main>
+      </div>
+    )
+  }
+
+  // =========================================================================
+  // MODE DESKTOP / MONITOR TV: Papan Estimasi Pesanan Customer Lengkap
+  // =========================================================================
   return (
     <div className="expo-shell expo-cd-shell">
       <header className="expo-header expo-cd-header">
