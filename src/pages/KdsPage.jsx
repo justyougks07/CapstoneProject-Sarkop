@@ -12,6 +12,10 @@ import TutorialBanner from '../components/TutorialBanner.jsx'
 import TutorialCoach from '../components/TutorialCoach.jsx'
 import { useDisplaySession } from '../hooks/useDisplaySession.js'
 import { useKdsOrders } from '../hooks/useKdsOrders.js'
+import {
+  CLICK_MODE_STEP,
+  useKdsPreferences,
+} from '../hooks/useKdsPreferences.js'
 import { useTutorialOrders } from '../hooks/useTutorialOrders.js'
 import { useTheme } from '../hooks/useTheme.js'
 import { formatSessionTimestamp } from '../utils/dateTime.js'
@@ -79,17 +83,16 @@ function exitFullscreenSafe() {
 }
 
 const GRID_ROW_HEIGHT = 4
-const GRID_MARGIN = [14, 14]
-const GRID_UNIT_STEP = GRID_ROW_HEIGHT + GRID_MARGIN[1]
 
-function pxToGridH(px) {
-  return Math.max(6, Math.ceil((px + GRID_MARGIN[1]) / GRID_UNIT_STEP))
+function pxToGridH(px, marginY) {
+  const unitStep = GRID_ROW_HEIGHT + marginY
+  return Math.max(6, Math.ceil((px + marginY) / unitStep))
 }
 
-function estimateBillHeightPx(bill) {
+function estimateBillHeightPx(bill, sizeConfig) {
   const rowCount = bill.displayGroups?.length || bill.items?.length || 1
-  const guestExtra = bill.customerName || bill.tableNumber ? 22 : 0
-  return 124 + guestExtra + rowCount * 52
+  const guestExtra = bill.customerName || bill.tableNumber ? sizeConfig.guestExtraPx : 0
+  return sizeConfig.baseHeightPx + guestExtra + rowCount * sizeConfig.rowHeightPx
 }
 
 const MeasuredBillTile = memo(function MeasuredBillTile({
@@ -146,6 +149,13 @@ function TicketEmptyIcon() {
 export default function KdsPage({ userEmail, onSignOut, onSessionExpired }) {
   const { theme, toggleTheme } = useTheme()
   const {
+    itemClickMode,
+    cardSize,
+    cardSizeConfig,
+    setItemClickMode,
+    setCardSize,
+  } = useKdsPreferences()
+  const {
     displaySession,
     openSession,
     closeSession,
@@ -156,6 +166,7 @@ export default function KdsPage({ userEmail, onSignOut, onSessionExpired }) {
   const [summaryOpen, setSummaryOpen] = useState(true)
   const [historyOpen, setHistoryOpen] = useState(false)
   const [sessionPanelOpen, setSessionPanelOpen] = useState(false)
+  const [prefsPanelOpen, setPrefsPanelOpen] = useState(false)
   const [soundEnabled, setSoundEnabled] = useState(true)
   const [highlightedItemName, setHighlightedItemName] = useState(null)
   const [manualOrder, setManualOrder] = useState([])
@@ -276,6 +287,8 @@ export default function KdsPage({ userEmail, onSignOut, onSessionExpired }) {
   const effectiveCompleteBillWithEvents = tutorialActive
     ? tutorial.completeBillWithEvents
     : completeBillWithEvents
+  // Saat Mode Tutorial aktif, selalu gunakan mode klik bertahap agar langkah walkthrough tidak terganggu
+  const effectiveItemClickMode = tutorialActive ? CLICK_MODE_STEP : itemClickMode
 
   const handleToggleTutorial = useCallback(() => {
     setTutorialActive((prev) => {
@@ -284,6 +297,7 @@ export default function KdsPage({ userEmail, onSignOut, onSessionExpired }) {
       setHighlightedItemName(null)
       setManualOrder([])
       setSessionPanelOpen(false)
+      setPrefsPanelOpen(false)
       if (next) {
         unlockAudioContext()
         tutorial.resetTutorial()
@@ -414,7 +428,12 @@ export default function KdsPage({ userEmail, onSignOut, onSessionExpired }) {
       const key = event.key.toLowerCase()
       if (key === 's') {
         event.preventDefault()
+        setPrefsPanelOpen(false)
         setSessionPanelOpen((prev) => !prev)
+      } else if (key === 'p') {
+        event.preventDefault()
+        setSessionPanelOpen(false)
+        setPrefsPanelOpen((prev) => !prev)
       } else if (key === 'd') {
         event.preventDefault()
         toggleTheme()
@@ -436,6 +455,7 @@ export default function KdsPage({ userEmail, onSignOut, onSessionExpired }) {
       } else if (key === 'escape') {
         setHoldTarget(null)
         setSessionPanelOpen(false)
+        setPrefsPanelOpen(false)
         setHighlightedItemName(null)
         setHistoryOpen(false)
         setActiveFilter(STATUS_DALAM_PROSES)
@@ -468,14 +488,29 @@ export default function KdsPage({ userEmail, onSignOut, onSessionExpired }) {
     })
   }, [visibleBills, manualOrder])
 
+  const gridMargin = useMemo(
+    () => [cardSizeConfig.margin, cardSizeConfig.margin],
+    [cardSizeConfig.margin]
+  )
+
   const columnCount = useMemo(() => {
     const usable = Math.max(0, containerWidth || 0)
-    return Math.max(1, Math.min(4, Math.floor((usable + 14) / (260 + 14))))
-  }, [containerWidth])
+    const gap = cardSizeConfig.margin
+    const minW = cardSizeConfig.minWidthPx
+    return Math.max(
+      1,
+      Math.min(cardSizeConfig.maxCols, Math.floor((usable + gap) / (minW + gap)))
+    )
+  }, [containerWidth, cardSizeConfig])
 
   // Batch pengukuran tinggi ResizeObserver per frame agar mount ratusan kartu hanya memicu 1 render
   const pendingHeightsRef = useRef(new Map())
   const heightRafRef = useRef(null)
+  const marginYRef = useRef(cardSizeConfig.margin)
+
+  useEffect(() => {
+    marginYRef.current = cardSizeConfig.margin
+  }, [cardSizeConfig.margin])
 
   useEffect(() => {
     const pendingMap = pendingHeightsRef.current
@@ -499,12 +534,16 @@ export default function KdsPage({ userEmail, onSignOut, onSessionExpired }) {
 
       const entries = [...batch.entries()]
       batch.clear()
+      const marginY = marginYRef.current
 
       setHeightsByKey((prev) => {
         let next = prev
         for (const [key, height] of entries) {
           const prevPx = next[key]
-          if (prevPx == null || pxToGridH(prevPx) !== pxToGridH(height)) {
+          if (
+            prevPx == null ||
+            pxToGridH(prevPx, marginY) !== pxToGridH(height, marginY)
+          ) {
             if (next === prev) next = { ...prev }
             next[key] = height
           }
@@ -521,10 +560,14 @@ export default function KdsPage({ userEmail, onSignOut, onSessionExpired }) {
         orderedVisibleBills,
         columnCount,
         (bill) =>
-          pxToGridH(heightsByKey[bill.billKey] ?? estimateBillHeightPx(bill)),
+          pxToGridH(
+            heightsByKey[bill.billKey] ??
+              estimateBillHeightPx(bill, cardSizeConfig),
+            cardSizeConfig.margin
+          ),
         DEFAULT_GRID_LEFT_PRIORITY_THRESHOLD
       ),
-    [orderedVisibleBills, columnCount, heightsByKey]
+    [orderedVisibleBills, columnCount, heightsByKey, cardSizeConfig]
   )
 
   const handleRglDragStart = useCallback((_layout, oldItem, newItem) => {
@@ -595,11 +638,21 @@ export default function KdsPage({ userEmail, onSignOut, onSessionExpired }) {
   }, [])
 
   const handleToggleSessionPanel = useCallback(() => {
+    setPrefsPanelOpen(false)
     setSessionPanelOpen((prev) => !prev)
   }, [])
 
   const handleCloseSessionPanel = useCallback(() => {
     setSessionPanelOpen(false)
+  }, [])
+
+  const handleTogglePrefsPanel = useCallback(() => {
+    setSessionPanelOpen(false)
+    setPrefsPanelOpen((prev) => !prev)
+  }, [])
+
+  const handleClosePrefsPanel = useCallback(() => {
+    setPrefsPanelOpen(false)
   }, [])
 
   const sessionOpenedLabel = displaySession.isOpen
@@ -654,6 +707,13 @@ export default function KdsPage({ userEmail, onSignOut, onSessionExpired }) {
         onCloseSession={handleCloseSession}
         onResumeLastSession={handleResumeLastSession}
         onChangeSessionScope={handleChangeSessionScope}
+        itemClickMode={itemClickMode}
+        onChangeItemClickMode={setItemClickMode}
+        cardSize={cardSize}
+        onChangeCardSize={setCardSize}
+        prefsPanelOpen={prefsPanelOpen}
+        onTogglePrefsPanel={handleTogglePrefsPanel}
+        onClosePrefsPanel={handleClosePrefsPanel}
         userEmail={userEmail}
         onSignOut={onSignOut}
       />
@@ -712,7 +772,11 @@ export default function KdsPage({ userEmail, onSignOut, onSessionExpired }) {
             </div>
           )}
 
-          <div ref={containerRef} className="expo-rgl-wrap">
+          <div
+            ref={containerRef}
+            className="expo-rgl-wrap"
+            data-card-size={cardSize}
+          >
             {!isBoardVisible ? (
               <section
                 className="expo-empty expo-session-gate"
@@ -837,7 +901,7 @@ export default function KdsPage({ userEmail, onSignOut, onSessionExpired }) {
                   gridConfig={{
                     cols: columnCount,
                     rowHeight: GRID_ROW_HEIGHT,
-                    margin: GRID_MARGIN,
+                    margin: gridMargin,
                     containerPadding: [0, 0],
                   }}
                   dragConfig={{
@@ -883,6 +947,7 @@ export default function KdsPage({ userEmail, onSignOut, onSessionExpired }) {
                             isBillPending={effectivePendingBillKeys.has(
                               bill.billKey
                             )}
+                            itemClickMode={effectiveItemClickMode}
                             onAdvanceItemUnitNext={effectiveAdvanceItemUnitNext}
                             onCompleteItemUnit={effectiveCompleteItemUnit}
                             onUndoItemUnitCompletion={

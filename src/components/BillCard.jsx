@@ -272,6 +272,7 @@ const SwipeableItemRow = memo(function SwipeableItemRow({
   isCompleted,
   isPending,
   isItemHighlighted,
+  itemClickMode = 'step',
   onAdvanceItemUnitNext,
   onCompleteItemUnit,
   onUndoItemUnitCompletion,
@@ -401,12 +402,21 @@ const SwipeableItemRow = memo(function SwipeableItemRow({
     onHoldItemGroup?.(bill, group)
   }
 
-  // Klik baris item: naikkan 1 unit ke status berikutnya (atau batalkan 1 unit saat done/countdown)
+  // Klik baris item: sesuai mode personalisasi ("step" bertahap atau "instant" langsung selesai)
+  const isInstantMode = itemClickMode === 'instant'
   const handleRowActivate = () => {
     if (clickDisabled) return
     if (holdFiredRef.current || suppressNextClickRef.current) {
       holdFiredRef.current = false
       suppressNextClickRef.current = false
+      return
+    }
+    if (isInstantMode) {
+      if (group.isVerified) {
+        onUndoItemUnitCompletion?.(bill, group)
+      } else {
+        onCompleteItemUnit?.(bill, group)
+      }
       return
     }
     onAdvanceItemUnitNext?.(bill, group)
@@ -429,11 +439,15 @@ const SwipeableItemRow = memo(function SwipeableItemRow({
     ? isMultiUnit
       ? `Klik/geser kiri: 1 item ← ${prevLabel || 'tahap sebelumnya'} · Tahan (hold) untuk menu batch`
       : `Klik/geser kiri: kembali ke ${prevLabel || 'tahap sebelumnya'} · Tahan (hold) untuk aksi lain`
-    : nextLabel
+    : isInstantMode
       ? isMultiUnit
-        ? `Klik: 1 item → ${nextLabel} · Geser kanan: Selesai 1×${prevLabel ? ` · Geser kiri: 1 item ← ${prevLabel}` : ''} · Tahan (hold): menu batch`
-        : `Klik: lanjut ke ${nextLabel} · Geser kanan: Selesai${prevLabel ? ` · Geser kiri: kembali ke ${prevLabel}` : ''} · Tahan (hold): lompat status`
-      : undefined
+        ? `Klik/geser kanan: langsung Selesai 1×${prevLabel ? ` · Geser kiri: 1 item ← ${prevLabel}` : ''} · Tahan (hold): menu batch`
+        : `Klik/geser kanan: langsung Selesai${prevLabel ? ` · Geser kiri: kembali ke ${prevLabel}` : ''} · Tahan (hold): lompat status`
+      : nextLabel
+        ? isMultiUnit
+          ? `Klik: 1 item → ${nextLabel} · Geser kanan: Selesai 1×${prevLabel ? ` · Geser kiri: 1 item ← ${prevLabel}` : ''} · Tahan (hold): menu batch`
+          : `Klik: lanjut ke ${nextLabel} · Geser kanan: Selesai${prevLabel ? ` · Geser kiri: kembali ke ${prevLabel}` : ''} · Tahan (hold): lompat status`
+        : undefined
 
   return (
     <li className="expo-item-entry">
@@ -563,6 +577,7 @@ const BillCard = memo(function BillCard({
   showStoreTag,
   pendingItemKeys,
   isBillPending = false,
+  itemClickMode = 'step',
   onAdvanceItemUnitNext,
   onCompleteItemUnit,
   onUndoItemUnitCompletion,
@@ -728,6 +743,7 @@ const BillCard = memo(function BillCard({
                 isCompleted={isCompleted}
                 isPending={isPending}
                 isItemHighlighted={isItemHighlighted}
+                itemClickMode={itemClickMode}
                 onAdvanceItemUnitNext={onAdvanceItemUnitNext}
                 onCompleteItemUnit={onCompleteItemUnit}
                 onUndoItemUnitCompletion={onUndoItemUnitCompletion}
