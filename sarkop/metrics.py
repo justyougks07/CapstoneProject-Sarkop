@@ -8,7 +8,7 @@ start / end (tanggal 'YYYY-MM-DD', inklusif).
 from collections import defaultdict
 from datetime import date, timedelta
 
-from .constants import DAYS_ID, SHIFT_NAMES, shift_hours, shift_of
+from .constants import DAYS_ID, HOUR_CYCLE, SHIFT_NAMES, shift_hours, shift_of, shifts_of
 
 
 def _filter(records, store=None, start=None, end=None):
@@ -55,7 +55,7 @@ def kpi(snap, store=None, start=None, end=None):
 
 
 def rush_hour(snap, store=None, start=None, end=None):
-    """Rata-rata pesanan per jam (per hari buka) dikelompokkan per shift, jam puncak tiap shift, heatmap."""
+    """Rata-rata pesanan per jam (per hari buka) dikelompokkan per shift, jam puncak tiap shift, seri 24 jam, dan heatmap."""
     rows = list(_filter(snap["hourly"], store, start, end))
     active = defaultdict(set)                       # store -> tanggal buka
     tot = defaultdict(lambda: [0, 0.0])             # (store, hour) -> [orders, revenue]
@@ -65,21 +65,35 @@ def rush_hour(snap, store=None, start=None, end=None):
         t[0] += r["orders"]
         t[1] += r["revenue"]
 
-    by_hour, peaks = [], []
+    by_hour, peaks, hourly_24 = [], [], []
     for s in sorted(active):
         n = len(active[s])
+        for h in HOUR_CYCLE:
+            o, rev = tot.get((s, h), (0, 0.0))
+            sh_list = shifts_of(h)
+            hourly_24.append({
+                "store": s, "hour": h, "hour_label": _hour_label(h),
+                "avg_orders": _r(o / n), "avg_revenue": _r(rev / n), "total_orders": o,
+                "shifts": sh_list, "shifts_label": " + ".join(sh_list),
+            })
         for sh in SHIFT_NAMES:
             best = None
+            shift_orders, shift_revenue = 0, 0.0
             for i, h in enumerate(shift_hours(sh)):
                 o, rev = tot.get((s, h), (0, 0.0))
+                shift_orders += o
+                shift_revenue += rev
                 rec = {"store": s, "shift": sh, "hour": h, "hour_label": _hour_label(h), "order_in_shift": i,
                        "avg_orders": _r(o / n), "avg_revenue": _r(rev / n), "total_orders": o}
                 by_hour.append(rec)
                 if best is None or rec["avg_orders"] > best["avg_orders"]:
                     best = rec
-            shift_orders = sum(x["total_orders"] for x in by_hour if x["store"] == s and x["shift"] == sh)
-            peaks.append({"store": s, "shift": sh, "peak_hour": best["hour"], "peak_label": best["hour_label"],
-                          "avg_orders_at_peak": best["avg_orders"], "shift_avg_orders_per_day": _r(shift_orders / n, 1)})
+            peaks.append({
+                "store": s, "shift": sh, "peak_hour": best["hour"], "peak_label": best["hour_label"],
+                "avg_orders_at_peak": best["avg_orders"],
+                "shift_avg_orders_per_day": _r(shift_orders / n, 1),
+                "shift_avg_revenue_per_day": _r(shift_revenue / n),
+            })
 
     # Heatmap hari x jam: rata-rata pesanan per tanggal (gabungan cabang terpilih).
     dates_by_wd = defaultdict(set)
@@ -88,10 +102,10 @@ def rush_hour(snap, store=None, start=None, end=None):
         wd = _weekday(r["date"])
         dates_by_wd[wd].add(r["date"])
         cell[(wd, r["hour"])] += r["orders"]
-    heatmap = [{"day": DAYS_ID[wd], "day_index": wd, "hour": h, "shift": shift_of(h),
+    heatmap = [{"day": DAYS_ID[wd], "day_index": wd, "hour": h, "shift": shift_of(h), "shifts": shifts_of(h),
                 "avg_orders": _r(cell.get((wd, h), 0) / len(dates_by_wd[wd]))}
-               for wd in sorted(dates_by_wd) for h in range(24)]
-    return {"by_hour": by_hour, "peaks": peaks, "heatmap": heatmap}
+               for wd in sorted(dates_by_wd) for h in HOUR_CYCLE]
+    return {"by_hour": by_hour, "peaks": peaks, "hourly_24": hourly_24, "heatmap": heatmap}
 
 
 def daily_sales(snap, store=None, start=None, end=None, period="day"):

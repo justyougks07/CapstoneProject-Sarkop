@@ -12,7 +12,7 @@ from fastapi.testclient import TestClient
 
 from api import main as api_main
 from sarkop import metrics, pipeline, snapshot
-from sarkop.constants import SHIFT_NAMES, STORES
+from sarkop.constants import SHIFT_NAMES, STORES, shifts_of
 
 STORE_A_ID = "f5fc6b5f-6ecf-4f2b-9258-df4ec23dd07e"  # Sarkop Tanjung Satu
 STORE_B_ID = "658fc576-2940-4bb4-9b79-a0c1519ff7a0"  # Sarkop Jatinangor
@@ -43,11 +43,11 @@ def _make_synthetic_raw() -> pd.DataFrame:
             "synced_at": synced,
         })
 
-    # 22 transaksi di Store A (Tanjung Satu) lintas 2 tanggal dan 3 shift (Pagi=8, Siang=15, Malam=23 & 1)
+    # 22 transaksi di Store A (Tanjung Satu) lintas 2 tanggal dan mencakup ke-5 shift (8, 15, 17, 23, 3)
     # Semua membeli Kopi Susu + Pisang Goreng agar memenuhi threshold co-occurrence (>=20 item tx, >=10 pair tx).
     for i in range(22):
         day = "2026-10-05" if i < 12 else "2026-10-12"  # Senin minggu 1 & minggu 2
-        hour = [8, 15, 23, 1][i % 4]
+        hour = [8, 15, 17, 23, 3][i % 5]
         pay = "QRIS" if i % 2 == 0 else "Tunai"
         tx = f"TX-A-{i:03d}"
         add_line(STORE_A_ID, tx, 1, "  kopi   susu ", "01 Coffee", 1, 20000, day, hour, pay, "2026-10-12T10:00:00Z")
@@ -142,13 +142,22 @@ class PipelineAndSnapshotTests(unittest.TestCase):
         self.assertEqual(k_filtered["revenue"], 350000.0)
         self.assertEqual(k_filtered["active_days"], 1)
 
-        # rush_hour
+        # rush_hour (5 shift tumpang tindih + hourly_24 tanpa hitung ganda)
+        self.assertEqual(shifts_of(8), ["Shift 1", "Shift 2"])
+        self.assertEqual(shifts_of(14), ["Shift 2", "Shift 3"])
+        self.assertEqual(shifts_of(20), ["Shift 3", "Shift 4"])
+        self.assertEqual(shifts_of(23), ["Shift 4", "Shift 5"])
+        self.assertEqual(shifts_of(4), ["Shift 5"])
+
         rh_all = metrics.rush_hour(self.snap)
         self.assertTrue(len(rh_all["by_hour"]) > 0)
-        self.assertEqual(len(rh_all["peaks"]), 6)  # 2 stores * 3 shifts
+        self.assertEqual(len(rh_all["peaks"]), 10)  # 2 stores * 5 shifts
+        self.assertEqual(len(rh_all["hourly_24"]), 48)  # 2 stores * 24 jam
+        self.assertEqual(sum(r["total_orders"] for r in rh_all["hourly_24"]), 26)
         self.assertTrue(len(rh_all["heatmap"]) > 0)
         rh_b = metrics.rush_hour(self.snap, store=STORES[1], start="2026-10-06", end="2026-10-06")
-        self.assertEqual(len(rh_b["peaks"]), 3)
+        self.assertEqual(len(rh_b["peaks"]), 5)
+        self.assertEqual(len(rh_b["hourly_24"]), 24)
 
         # daily_sales day vs week
         ds_day = metrics.daily_sales(self.snap, period="day")
