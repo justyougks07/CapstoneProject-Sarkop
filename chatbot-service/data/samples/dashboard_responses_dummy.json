@@ -1,0 +1,1894 @@
+{
+"/meta": {
+"generated_at": "2026-12-15T10:00:00+00:00",
+"data_from": "2026-10-16",
+"data_to": "2026-12-15",
+"last_transaction_at": "2026-12-15T10:00:00+00:00",
+"transactions": 4113,
+"item_lines": 7020,
+"stores": [
+"Sarkop Jatinangor",
+"Sarkop Tanjung Satu"
+],
+"shifts": [
+{
+"name": "Pagi",
+"start": 6,
+"end": 14,
+"label": "Pagi (06.00–13.59)"
+},
+{
+"name": "Siang",
+"start": 14,
+"end": 22,
+"label": "Siang (14.00–21.59)"
+},
+{
+"name": "Malam",
+"start": 22,
+"end": 6,
+"label": "Malam (22.00–05.59)"
+}
+]
+},
+"/rush-hour": {
+"by_hour": [],
+"peaks": [
+{
+"store": "Sarkop Jatinangor",
+"shift": "Pagi",
+"peak_hour": 12,
+"peak_label": "12.00–12.59",
+"avg_orders_at_peak": 2.28,
+"shift_avg_orders_per_day": 6.1
+},
+{
+"store": "Sarkop Jatinangor",
+"shift": "Siang",
+"peak_hour": 21,
+"peak_label": "21.00–21.59",
+"avg_orders_at_peak": 4.62,
+"shift_avg_orders_per_day": 14.1
+},
+{
+"store": "Sarkop Jatinangor",
+"shift": "Malam",
+"peak_hour": 22,
+"peak_label": "22.00–22.59",
+"avg_orders_at_peak": 3.23,
+"shift_avg_orders_per_day": 7.5
+},
+{
+"store": "Sarkop Tanjung Satu",
+"shift": "Pagi",
+"peak_hour": 12,
+"peak_label": "12.00–12.59",
+"avg_orders_at_peak": 2.87,
+"shift_avg_orders_per_day": 8.2
+},
+{
+"store": "Sarkop Tanjung Satu",
+"shift": "Siang",
+"peak_hour": 21,
+"peak_label": "21.00–21.59",
+"avg_orders_at_peak": 6.11,
+"shift_avg_orders_per_day": 19.9
+},
+{
+"store": "Sarkop Tanjung Satu",
+"shift": "Malam",
+"peak_hour": 22,
+"peak_label": "22.00–22.59",
+"avg_orders_at_peak": 5.28,
+"shift_avg_orders_per_day": 11.6
+}
+],
+"heatmap": []
+},
+"/stores": {
+"summary": [
+{
+"store": "Sarkop Tanjung Satu",
+"revenue": 60868000.0,
+"orders": 2421,
+"active_days": 61,
+"avg_order_value": 25141.68,
+"avg_daily_revenue": 997836.07,
+"avg_daily_orders": 39.7,
+"busiest_day": "Minggu"
+},
+{
+"store": "Sarkop Jatinangor",
+"revenue": 42711000.0,
+"orders": 1692,
+"active_days": 61,
+"avg_order_value": 25242.91,
+"avg_daily_revenue": 700180.33,
+"avg_daily_orders": 27.7,
+"busiest_day": "Sabtu"
+}
+],
+"by_weekday": [
+{
+"store": "Sarkop Jatinangor",
+"day": "Senin",
+"day_index": 0,
+"avg_orders": 26.1,
+"avg_revenue": 658111.11
+},
+{
+"store": "Sarkop Jatinangor",
+"day": "Selasa",
+"day_index": 1,
+"avg_orders": 22.6,
+"avg_revenue": 552555.56
+},
+{
+"store": "Sarkop Jatinangor",
+"day": "Rabu",
+"day_index": 2,
+"avg_orders": 26.1,
+"avg_revenue": 653250.0
+},
+{
+"store": "Sarkop Jatinangor",
+"day": "Kamis",
+"day_index": 3,
+"avg_orders": 27.4,
+"avg_revenue": 682125.0
+},
+{
+"store": "Sarkop Jatinangor",
+"day": "Jumat",
+"day_index": 4,
+"avg_orders": 26.6,
+"avg_revenue": 683111.11
+},
+{
+"store": "Sarkop Jatinangor",
+"day": "Sabtu",
+"day_index": 5,
+"avg_orders": 32.9,
+"avg_revenue": 813777.78
+},
+{
+"store": "Sarkop Jatinangor",
+"day": "Minggu",
+"day_index": 6,
+"avg_orders": 32.3,
+"avg_revenue": 851111.11
+},
+{
+"store": "Sarkop Tanjung Satu",
+"day": "Senin",
+"day_index": 0,
+"avg_orders": 37.3,
+"avg_revenue": 929111.11
+},
+{
+"store": "Sarkop Tanjung Satu",
+"day": "Selasa",
+"day_index": 1,
+"avg_orders": 34.1,
+"avg_revenue": 824222.22
+},
+{
+"store": "Sarkop Tanjung Satu",
+"day": "Rabu",
+"day_index": 2,
+"avg_orders": 36.8,
+"avg_revenue": 911500.0
+},
+{
+"store": "Sarkop Tanjung Satu",
+"day": "Kamis",
+"day_index": 3,
+"avg_orders": 39.1,
+"avg_revenue": 990500.0
+},
+{
+"store": "Sarkop Tanjung Satu",
+"day": "Jumat",
+"day_index": 4,
+"avg_orders": 36.3,
+"avg_revenue": 971222.22
+},
+{
+"store": "Sarkop Tanjung Satu",
+"day": "Sabtu",
+"day_index": 5,
+"avg_orders": 46.3,
+"avg_revenue": 1168222.22
+},
+{
+"store": "Sarkop Tanjung Satu",
+"day": "Minggu",
+"day_index": 6,
+"avg_orders": 47.4,
+"avg_revenue": 1179666.67
+}
+]
+},
+"/kpi?end=2026-12-15&start=2026-12-01": {
+"revenue": 25631000.0,
+"orders": 1037,
+"units": 2075.0,
+"avg_order_value": 24716.49,
+"active_days": 15,
+"avg_daily_revenue": 1708733.33,
+"avg_daily_orders": 69.1,
+"date_from": "2026-12-01",
+"date_to": "2026-12-15"
+},
+"/daily-sales?end=2026-12-15&start=2026-12-01": [
+{
+"date": "2026-12-01",
+"store": "Sarkop Jatinangor",
+"revenue": 600000.0,
+"orders": 24
+},
+{
+"date": "2026-12-01",
+"store": "Sarkop Tanjung Satu",
+"revenue": 849000.0,
+"orders": 38
+},
+{
+"date": "2026-12-02",
+"store": "Sarkop Jatinangor",
+"revenue": 809000.0,
+"orders": 30
+},
+{
+"date": "2026-12-02",
+"store": "Sarkop Tanjung Satu",
+"revenue": 942000.0,
+"orders": 39
+},
+{
+"date": "2026-12-03",
+"store": "Sarkop Jatinangor",
+"revenue": 632000.0,
+"orders": 26
+},
+{
+"date": "2026-12-03",
+"store": "Sarkop Tanjung Satu",
+"revenue": 1129000.0,
+"orders": 43
+},
+{
+"date": "2026-12-04",
+"store": "Sarkop Jatinangor",
+"revenue": 645000.0,
+"orders": 25
+},
+{
+"date": "2026-12-04",
+"store": "Sarkop Tanjung Satu",
+"revenue": 993000.0,
+"orders": 38
+},
+{
+"date": "2026-12-05",
+"store": "Sarkop Jatinangor",
+"revenue": 827000.0,
+"orders": 36
+},
+{
+"date": "2026-12-05",
+"store": "Sarkop Tanjung Satu",
+"revenue": 1041000.0,
+"orders": 46
+},
+{
+"date": "2026-12-06",
+"store": "Sarkop Jatinangor",
+"revenue": 806000.0,
+"orders": 33
+},
+{
+"date": "2026-12-06",
+"store": "Sarkop Tanjung Satu",
+"revenue": 1437000.0,
+"orders": 54
+},
+{
+"date": "2026-12-07",
+"store": "Sarkop Jatinangor",
+"revenue": 738000.0,
+"orders": 30
+},
+{
+"date": "2026-12-07",
+"store": "Sarkop Tanjung Satu",
+"revenue": 845000.0,
+"orders": 38
+},
+{
+"date": "2026-12-08",
+"store": "Sarkop Jatinangor",
+"revenue": 638000.0,
+"orders": 27
+},
+{
+"date": "2026-12-08",
+"store": "Sarkop Tanjung Satu",
+"revenue": 879000.0,
+"orders": 39
+},
+{
+"date": "2026-12-09",
+"store": "Sarkop Jatinangor",
+"revenue": 646000.0,
+"orders": 26
+},
+{
+"date": "2026-12-09",
+"store": "Sarkop Tanjung Satu",
+"revenue": 964000.0,
+"orders": 39
+},
+{
+"date": "2026-12-10",
+"store": "Sarkop Jatinangor",
+"revenue": 777000.0,
+"orders": 29
+},
+{
+"date": "2026-12-10",
+"store": "Sarkop Tanjung Satu",
+"revenue": 884000.0,
+"orders": 41
+},
+{
+"date": "2026-12-11",
+"store": "Sarkop Jatinangor",
+"revenue": 778000.0,
+"orders": 29
+},
+{
+"date": "2026-12-11",
+"store": "Sarkop Tanjung Satu",
+"revenue": 932000.0,
+"orders": 36
+},
+{
+"date": "2026-12-12",
+"store": "Sarkop Jatinangor",
+"revenue": 973000.0,
+"orders": 39
+},
+{
+"date": "2026-12-12",
+"store": "Sarkop Tanjung Satu",
+"revenue": 1442000.0,
+"orders": 54
+},
+{
+"date": "2026-12-13",
+"store": "Sarkop Jatinangor",
+"revenue": 961000.0,
+"orders": 34
+},
+{
+"date": "2026-12-13",
+"store": "Sarkop Tanjung Satu",
+"revenue": 1265000.0,
+"orders": 52
+},
+{
+"date": "2026-12-14",
+"store": "Sarkop Jatinangor",
+"revenue": 626000.0,
+"orders": 27
+},
+{
+"date": "2026-12-14",
+"store": "Sarkop Tanjung Satu",
+"revenue": 971000.0,
+"orders": 42
+},
+{
+"date": "2026-12-15",
+"store": "Sarkop Jatinangor",
+"revenue": 295000.0,
+"orders": 9
+},
+{
+"date": "2026-12-15",
+"store": "Sarkop Tanjung Satu",
+"revenue": 307000.0,
+"orders": 14
+}
+],
+"/kpi?end=2026-12-14&start=2026-12-08": {
+"revenue": 12736000.0,
+"orders": 514,
+"units": 1022.0,
+"avg_order_value": 24778.21,
+"active_days": 7,
+"avg_daily_revenue": 1819428.57,
+"avg_daily_orders": 73.4,
+"date_from": "2026-12-08",
+"date_to": "2026-12-14"
+},
+"/kpi?end=2026-12-07&start=2026-12-01": {
+"revenue": 12293000.0,
+"orders": 500,
+"units": 1005.0,
+"avg_order_value": 24586.0,
+"active_days": 7,
+"avg_daily_revenue": 1756142.86,
+"avg_daily_orders": 71.4,
+"date_from": "2026-12-01",
+"date_to": "2026-12-07"
+},
+"/top-menu?limit=100": {
+"total_menu_sold": 14,
+"top": [
+{
+"item": "Kopi Susu",
+"category": "Lainnya",
+"qty": 1188.0,
+"revenue": 14256000.0,
+"orders": 1000,
+"revenue_share_pct": 13.76
+},
+{
+"item": "Nasi Telur",
+"category": "Makanan Berat (Nasi)",
+"qty": 1041.0,
+"revenue": 14574000.0,
+"orders": 872,
+"revenue_share_pct": 14.07
+},
+{
+"item": "Teh Tarik",
+"category": "Minuman",
+"qty": 938.0,
+"revenue": 9380000.0,
+"orders": 785,
+"revenue_share_pct": 9.06
+},
+{
+"item": "Mie Kuah",
+"category": "Makanan Berat (Mie)",
+"qty": 791.0,
+"revenue": 10283000.0,
+"orders": 657,
+"revenue_share_pct": 9.93
+},
+{
+"item": "Nasi Goreng",
+"category": "Makanan Berat (Nasi)",
+"qty": 785.0,
+"revenue": 14130000.0,
+"orders": 651,
+"revenue_share_pct": 13.64
+},
+{
+"item": "Mie Goreng",
+"category": "Makanan Berat (Mie)",
+"qty": 686.0,
+"revenue": 8918000.0,
+"orders": 572,
+"revenue_share_pct": 8.61
+},
+{
+"item": "Kopi Hitam",
+"category": "Lainnya",
+"qty": 616.0,
+"revenue": 4928000.0,
+"orders": 517,
+"revenue_share_pct": 4.76
+},
+{
+"item": "Pisang Goreng",
+"category": "Snack & Roti Bakar",
+"qty": 513.0,
+"revenue": 6156000.0,
+"orders": 433,
+"revenue_share_pct": 5.94
+},
+{
+"item": "Es Jeruk",
+"category": "Lainnya",
+"qty": 452.0,
+"revenue": 4068000.0,
+"orders": 379,
+"revenue_share_pct": 3.93
+},
+{
+"item": "Roti Bakar",
+"category": "Lainnya",
+"qty": 402.0,
+"revenue": 6030000.0,
+"orders": 340,
+"revenue_share_pct": 5.82
+},
+{
+"item": "Susu Jahe",
+"category": "Lainnya",
+"qty": 395.0,
+"revenue": 4345000.0,
+"orders": 333,
+"revenue_share_pct": 4.19
+},
+{
+"item": "Kentang Goreng",
+"category": "Snack & Roti Bakar",
+"qty": 274.0,
+"revenue": 3836000.0,
+"orders": 226,
+"revenue_share_pct": 3.7
+},
+{
+"item": "Coklat Panas",
+"category": "Lainnya",
+"qty": 150.0,
+"revenue": 1950000.0,
+"orders": 135,
+"revenue_share_pct": 1.88
+},
+{
+"item": "Telur Rebus",
+"category": "Lainnya",
+"qty": 145.0,
+"revenue": 725000.0,
+"orders": 120,
+"revenue_share_pct": 0.7
+}
+],
+"least": [
+{
+"item": "Telur Rebus",
+"category": "Lainnya",
+"qty": 145.0,
+"revenue": 725000.0,
+"orders": 120,
+"revenue_share_pct": 0.7
+},
+{
+"item": "Coklat Panas",
+"category": "Lainnya",
+"qty": 150.0,
+"revenue": 1950000.0,
+"orders": 135,
+"revenue_share_pct": 1.88
+},
+{
+"item": "Kentang Goreng",
+"category": "Snack & Roti Bakar",
+"qty": 274.0,
+"revenue": 3836000.0,
+"orders": 226,
+"revenue_share_pct": 3.7
+},
+{
+"item": "Susu Jahe",
+"category": "Lainnya",
+"qty": 395.0,
+"revenue": 4345000.0,
+"orders": 333,
+"revenue_share_pct": 4.19
+},
+{
+"item": "Roti Bakar",
+"category": "Lainnya",
+"qty": 402.0,
+"revenue": 6030000.0,
+"orders": 340,
+"revenue_share_pct": 5.82
+},
+{
+"item": "Es Jeruk",
+"category": "Lainnya",
+"qty": 452.0,
+"revenue": 4068000.0,
+"orders": 379,
+"revenue_share_pct": 3.93
+},
+{
+"item": "Pisang Goreng",
+"category": "Snack & Roti Bakar",
+"qty": 513.0,
+"revenue": 6156000.0,
+"orders": 433,
+"revenue_share_pct": 5.94
+},
+{
+"item": "Kopi Hitam",
+"category": "Lainnya",
+"qty": 616.0,
+"revenue": 4928000.0,
+"orders": 517,
+"revenue_share_pct": 4.76
+},
+{
+"item": "Mie Goreng",
+"category": "Makanan Berat (Mie)",
+"qty": 686.0,
+"revenue": 8918000.0,
+"orders": 572,
+"revenue_share_pct": 8.61
+},
+{
+"item": "Nasi Goreng",
+"category": "Makanan Berat (Nasi)",
+"qty": 785.0,
+"revenue": 14130000.0,
+"orders": 651,
+"revenue_share_pct": 13.64
+},
+{
+"item": "Mie Kuah",
+"category": "Makanan Berat (Mie)",
+"qty": 791.0,
+"revenue": 10283000.0,
+"orders": 657,
+"revenue_share_pct": 9.93
+},
+{
+"item": "Teh Tarik",
+"category": "Minuman",
+"qty": 938.0,
+"revenue": 9380000.0,
+"orders": 785,
+"revenue_share_pct": 9.06
+},
+{
+"item": "Nasi Telur",
+"category": "Makanan Berat (Nasi)",
+"qty": 1041.0,
+"revenue": 14574000.0,
+"orders": 872,
+"revenue_share_pct": 14.07
+},
+{
+"item": "Kopi Susu",
+"category": "Lainnya",
+"qty": 1188.0,
+"revenue": 14256000.0,
+"orders": 1000,
+"revenue_share_pct": 13.76
+}
+]
+},
+"/top-menu?end=2026-12-15&limit=100&start=2026-12-01": {
+"total_menu_sold": 14,
+"top": [
+{
+"item": "Kopi Susu",
+"category": "Lainnya",
+"qty": 304.0,
+"revenue": 3648000.0,
+"orders": 258,
+"revenue_share_pct": 14.23
+},
+{
+"item": "Nasi Telur",
+"category": "Makanan Berat (Nasi)",
+"qty": 265.0,
+"revenue": 3710000.0,
+"orders": 230,
+"revenue_share_pct": 14.47
+},
+{
+"item": "Teh Tarik",
+"category": "Minuman",
+"qty": 218.0,
+"revenue": 2180000.0,
+"orders": 184,
+"revenue_share_pct": 8.51
+},
+{
+"item": "Mie Goreng",
+"category": "Makanan Berat (Mie)",
+"qty": 189.0,
+"revenue": 2457000.0,
+"orders": 161,
+"revenue_share_pct": 9.59
+},
+{
+"item": "Mie Kuah",
+"category": "Makanan Berat (Mie)",
+"qty": 189.0,
+"revenue": 2457000.0,
+"orders": 159,
+"revenue_share_pct": 9.59
+},
+{
+"item": "Nasi Goreng",
+"category": "Makanan Berat (Nasi)",
+"qty": 182.0,
+"revenue": 3276000.0,
+"orders": 156,
+"revenue_share_pct": 12.78
+},
+{
+"item": "Kopi Hitam",
+"category": "Lainnya",
+"qty": 170.0,
+"revenue": 1360000.0,
+"orders": 136,
+"revenue_share_pct": 5.31
+},
+{
+"item": "Pisang Goreng",
+"category": "Snack & Roti Bakar",
+"qty": 140.0,
+"revenue": 1680000.0,
+"orders": 118,
+"revenue_share_pct": 6.55
+},
+{
+"item": "Es Jeruk",
+"category": "Lainnya",
+"qty": 107.0,
+"revenue": 963000.0,
+"orders": 95,
+"revenue_share_pct": 3.76
+},
+{
+"item": "Susu Jahe",
+"category": "Lainnya",
+"qty": 100.0,
+"revenue": 1100000.0,
+"orders": 84,
+"revenue_share_pct": 4.29
+},
+{
+"item": "Roti Bakar",
+"category": "Lainnya",
+"qty": 86.0,
+"revenue": 1290000.0,
+"orders": 75,
+"revenue_share_pct": 5.03
+},
+{
+"item": "Kentang Goreng",
+"category": "Snack & Roti Bakar",
+"qty": 61.0,
+"revenue": 854000.0,
+"orders": 53,
+"revenue_share_pct": 3.33
+},
+{
+"item": "Coklat Panas",
+"category": "Lainnya",
+"qty": 42.0,
+"revenue": 546000.0,
+"orders": 37,
+"revenue_share_pct": 2.13
+},
+{
+"item": "Telur Rebus",
+"category": "Lainnya",
+"qty": 22.0,
+"revenue": 110000.0,
+"orders": 19,
+"revenue_share_pct": 0.43
+}
+],
+"least": [
+{
+"item": "Telur Rebus",
+"category": "Lainnya",
+"qty": 22.0,
+"revenue": 110000.0,
+"orders": 19,
+"revenue_share_pct": 0.43
+},
+{
+"item": "Coklat Panas",
+"category": "Lainnya",
+"qty": 42.0,
+"revenue": 546000.0,
+"orders": 37,
+"revenue_share_pct": 2.13
+},
+{
+"item": "Kentang Goreng",
+"category": "Snack & Roti Bakar",
+"qty": 61.0,
+"revenue": 854000.0,
+"orders": 53,
+"revenue_share_pct": 3.33
+},
+{
+"item": "Roti Bakar",
+"category": "Lainnya",
+"qty": 86.0,
+"revenue": 1290000.0,
+"orders": 75,
+"revenue_share_pct": 5.03
+},
+{
+"item": "Susu Jahe",
+"category": "Lainnya",
+"qty": 100.0,
+"revenue": 1100000.0,
+"orders": 84,
+"revenue_share_pct": 4.29
+},
+{
+"item": "Es Jeruk",
+"category": "Lainnya",
+"qty": 107.0,
+"revenue": 963000.0,
+"orders": 95,
+"revenue_share_pct": 3.76
+},
+{
+"item": "Pisang Goreng",
+"category": "Snack & Roti Bakar",
+"qty": 140.0,
+"revenue": 1680000.0,
+"orders": 118,
+"revenue_share_pct": 6.55
+},
+{
+"item": "Kopi Hitam",
+"category": "Lainnya",
+"qty": 170.0,
+"revenue": 1360000.0,
+"orders": 136,
+"revenue_share_pct": 5.31
+},
+{
+"item": "Nasi Goreng",
+"category": "Makanan Berat (Nasi)",
+"qty": 182.0,
+"revenue": 3276000.0,
+"orders": 156,
+"revenue_share_pct": 12.78
+},
+{
+"item": "Mie Goreng",
+"category": "Makanan Berat (Mie)",
+"qty": 189.0,
+"revenue": 2457000.0,
+"orders": 161,
+"revenue_share_pct": 9.59
+},
+{
+"item": "Mie Kuah",
+"category": "Makanan Berat (Mie)",
+"qty": 189.0,
+"revenue": 2457000.0,
+"orders": 159,
+"revenue_share_pct": 9.59
+},
+{
+"item": "Teh Tarik",
+"category": "Minuman",
+"qty": 218.0,
+"revenue": 2180000.0,
+"orders": 184,
+"revenue_share_pct": 8.51
+},
+{
+"item": "Nasi Telur",
+"category": "Makanan Berat (Nasi)",
+"qty": 265.0,
+"revenue": 3710000.0,
+"orders": 230,
+"revenue_share_pct": 14.47
+},
+{
+"item": "Kopi Susu",
+"category": "Lainnya",
+"qty": 304.0,
+"revenue": 3648000.0,
+"orders": 258,
+"revenue_share_pct": 14.23
+}
+]
+},
+"/menu-pairs?limit=100": [
+{
+"store": "Sarkop Tanjung Satu",
+"item_a": "Kopi Susu",
+"item_b": "Teh Tarik",
+"orders_together": 84,
+"pct_of_item_a": 13.8,
+"pct_of_item_b": 17.5,
+"lift": 0.7
+},
+{
+"store": "Sarkop Tanjung Satu",
+"item_a": "Nasi Telur",
+"item_b": "Teh Tarik",
+"orders_together": 80,
+"pct_of_item_a": 16.0,
+"pct_of_item_b": 16.7,
+"lift": 0.81
+},
+{
+"store": "Sarkop Tanjung Satu",
+"item_a": "Kopi Susu",
+"item_b": "Nasi Telur",
+"orders_together": 77,
+"pct_of_item_a": 12.7,
+"pct_of_item_b": 15.4,
+"lift": 0.61
+},
+{
+"store": "Sarkop Tanjung Satu",
+"item_a": "Kopi Susu",
+"item_b": "Nasi Goreng",
+"orders_together": 71,
+"pct_of_item_a": 11.7,
+"pct_of_item_b": 18.4,
+"lift": 0.74
+},
+{
+"store": "Sarkop Jatinangor",
+"item_a": "Kopi Susu",
+"item_b": "Nasi Telur",
+"orders_together": 70,
+"pct_of_item_a": 17.8,
+"pct_of_item_b": 18.9,
+"lift": 0.81
+},
+{
+"store": "Sarkop Tanjung Satu",
+"item_a": "Kopi Susu",
+"item_b": "Mie Kuah",
+"orders_together": 63,
+"pct_of_item_a": 10.4,
+"pct_of_item_b": 17.7,
+"lift": 0.71
+},
+{
+"store": "Sarkop Tanjung Satu",
+"item_a": "Nasi Goreng",
+"item_b": "Nasi Telur",
+"orders_together": 55,
+"pct_of_item_a": 14.3,
+"pct_of_item_b": 11.0,
+"lift": 0.69
+},
+{
+"store": "Sarkop Tanjung Satu",
+"item_a": "Mie Kuah",
+"item_b": "Nasi Telur",
+"orders_together": 55,
+"pct_of_item_a": 15.5,
+"pct_of_item_b": 11.0,
+"lift": 0.75
+},
+{
+"store": "Sarkop Tanjung Satu",
+"item_a": "Kopi Susu",
+"item_b": "Mie Goreng",
+"orders_together": 54,
+"pct_of_item_a": 8.9,
+"pct_of_item_b": 16.1,
+"lift": 0.64
+},
+{
+"store": "Sarkop Tanjung Satu",
+"item_a": "Kopi Hitam",
+"item_b": "Teh Tarik",
+"orders_together": 49,
+"pct_of_item_a": 15.1,
+"pct_of_item_b": 10.2,
+"lift": 0.76
+},
+{
+"store": "Sarkop Tanjung Satu",
+"item_a": "Kopi Hitam",
+"item_b": "Kopi Susu",
+"orders_together": 47,
+"pct_of_item_a": 14.5,
+"pct_of_item_b": 7.7,
+"lift": 0.58
+},
+{
+"store": "Sarkop Tanjung Satu",
+"item_a": "Mie Goreng",
+"item_b": "Teh Tarik",
+"orders_together": 45,
+"pct_of_item_a": 13.4,
+"pct_of_item_b": 9.4,
+"lift": 0.68
+},
+{
+"store": "Sarkop Jatinangor",
+"item_a": "Kopi Susu",
+"item_b": "Mie Kuah",
+"orders_together": 44,
+"pct_of_item_a": 11.2,
+"pct_of_item_b": 14.6,
+"lift": 0.63
+},
+{
+"store": "Sarkop Jatinangor",
+"item_a": "Kopi Susu",
+"item_b": "Nasi Goreng",
+"orders_together": 43,
+"pct_of_item_a": 10.9,
+"pct_of_item_b": 16.2,
+"lift": 0.7
+},
+{
+"store": "Sarkop Tanjung Satu",
+"item_a": "Kopi Susu",
+"item_b": "Pisang Goreng",
+"orders_together": 43,
+"pct_of_item_a": 7.1,
+"pct_of_item_b": 17.1,
+"lift": 0.68
+},
+{
+"store": "Sarkop Jatinangor",
+"item_a": "Kopi Susu",
+"item_b": "Teh Tarik",
+"orders_together": 42,
+"pct_of_item_a": 10.7,
+"pct_of_item_b": 13.8,
+"lift": 0.59
+},
+{
+"store": "Sarkop Tanjung Satu",
+"item_a": "Nasi Goreng",
+"item_b": "Teh Tarik",
+"orders_together": 42,
+"pct_of_item_a": 10.9,
+"pct_of_item_b": 8.8,
+"lift": 0.55
+},
+{
+"store": "Sarkop Jatinangor",
+"item_a": "Nasi Goreng",
+"item_b": "Nasi Telur",
+"orders_together": 41,
+"pct_of_item_a": 15.4,
+"pct_of_item_b": 11.1,
+"lift": 0.7
+},
+{
+"store": "Sarkop Tanjung Satu",
+"item_a": "Mie Goreng",
+"item_b": "Nasi Telur",
+"orders_together": 41,
+"pct_of_item_a": 12.2,
+"pct_of_item_b": 8.2,
+"lift": 0.59
+},
+{
+"store": "Sarkop Jatinangor",
+"item_a": "Mie Kuah",
+"item_b": "Nasi Telur",
+"orders_together": 40,
+"pct_of_item_a": 13.2,
+"pct_of_item_b": 10.8,
+"lift": 0.6
+},
+{
+"store": "Sarkop Jatinangor",
+"item_a": "Kopi Susu",
+"item_b": "Mie Goreng",
+"orders_together": 39,
+"pct_of_item_a": 9.9,
+"pct_of_item_b": 16.5,
+"lift": 0.71
+},
+{
+"store": "Sarkop Tanjung Satu",
+"item_a": "Mie Kuah",
+"item_b": "Teh Tarik",
+"orders_together": 38,
+"pct_of_item_a": 10.7,
+"pct_of_item_b": 7.9,
+"lift": 0.54
+},
+{
+"store": "Sarkop Tanjung Satu",
+"item_a": "Kopi Hitam",
+"item_b": "Nasi Telur",
+"orders_together": 37,
+"pct_of_item_a": 11.4,
+"pct_of_item_b": 7.4,
+"lift": 0.55
+},
+{
+"store": "Sarkop Tanjung Satu",
+"item_a": "Kopi Hitam",
+"item_b": "Nasi Goreng",
+"orders_together": 37,
+"pct_of_item_a": 11.4,
+"pct_of_item_b": 9.6,
+"lift": 0.72
+},
+{
+"store": "Sarkop Jatinangor",
+"item_a": "Mie Goreng",
+"item_b": "Nasi Telur",
+"orders_together": 36,
+"pct_of_item_a": 15.3,
+"pct_of_item_b": 9.7,
+"lift": 0.7
+},
+{
+"store": "Sarkop Jatinangor",
+"item_a": "Mie Kuah",
+"item_b": "Teh Tarik",
+"orders_together": 36,
+"pct_of_item_a": 11.9,
+"pct_of_item_b": 11.8,
+"lift": 0.66
+},
+{
+"store": "Sarkop Jatinangor",
+"item_a": "Nasi Telur",
+"item_b": "Teh Tarik",
+"orders_together": 36,
+"pct_of_item_a": 9.7,
+"pct_of_item_b": 11.8,
+"lift": 0.54
+},
+{
+"store": "Sarkop Tanjung Satu",
+"item_a": "Mie Goreng",
+"item_b": "Mie Kuah",
+"orders_together": 36,
+"pct_of_item_a": 10.7,
+"pct_of_item_b": 10.1,
+"lift": 0.73
+},
+{
+"store": "Sarkop Tanjung Satu",
+"item_a": "Mie Kuah",
+"item_b": "Nasi Goreng",
+"orders_together": 35,
+"pct_of_item_a": 9.9,
+"pct_of_item_b": 9.1,
+"lift": 0.62
+},
+{
+"store": "Sarkop Tanjung Satu",
+"item_a": "Nasi Telur",
+"item_b": "Roti Bakar",
+"orders_together": 35,
+"pct_of_item_a": 7.0,
+"pct_of_item_b": 17.6,
+"lift": 0.85
+},
+{
+"store": "Sarkop Tanjung Satu",
+"item_a": "Es Jeruk",
+"item_b": "Nasi Telur",
+"orders_together": 32,
+"pct_of_item_a": 13.9,
+"pct_of_item_b": 6.4,
+"lift": 0.67
+},
+{
+"store": "Sarkop Jatinangor",
+"item_a": "Mie Kuah",
+"item_b": "Nasi Goreng",
+"orders_together": 31,
+"pct_of_item_a": 10.3,
+"pct_of_item_b": 11.7,
+"lift": 0.65
+},
+{
+"store": "Sarkop Jatinangor",
+"item_a": "Pisang Goreng",
+"item_b": "Teh Tarik",
+"orders_together": 31,
+"pct_of_item_a": 17.0,
+"pct_of_item_b": 10.2,
+"lift": 0.94
+},
+{
+"store": "Sarkop Jatinangor",
+"item_a": "Nasi Goreng",
+"item_b": "Teh Tarik",
+"orders_together": 31,
+"pct_of_item_a": 11.7,
+"pct_of_item_b": 10.2,
+"lift": 0.65
+},
+{
+"store": "Sarkop Tanjung Satu",
+"item_a": "Pisang Goreng",
+"item_b": "Teh Tarik",
+"orders_together": 31,
+"pct_of_item_a": 12.4,
+"pct_of_item_b": 6.5,
+"lift": 0.62
+},
+{
+"store": "Sarkop Tanjung Satu",
+"item_a": "Kopi Hitam",
+"item_b": "Mie Goreng",
+"orders_together": 31,
+"pct_of_item_a": 9.5,
+"pct_of_item_b": 9.2,
+"lift": 0.69
+},
+{
+"store": "Sarkop Tanjung Satu",
+"item_a": "Kopi Susu",
+"item_b": "Roti Bakar",
+"orders_together": 31,
+"pct_of_item_a": 5.1,
+"pct_of_item_b": 15.6,
+"lift": 0.62
+},
+{
+"store": "Sarkop Tanjung Satu",
+"item_a": "Es Jeruk",
+"item_b": "Kopi Susu",
+"orders_together": 31,
+"pct_of_item_a": 13.4,
+"pct_of_item_b": 5.1,
+"lift": 0.54
+},
+{
+"store": "Sarkop Tanjung Satu",
+"item_a": "Nasi Telur",
+"item_b": "Pisang Goreng",
+"orders_together": 30,
+"pct_of_item_a": 6.0,
+"pct_of_item_b": 12.0,
+"lift": 0.58
+},
+{
+"store": "Sarkop Tanjung Satu",
+"item_a": "Kopi Susu",
+"item_b": "Susu Jahe",
+"orders_together": 29,
+"pct_of_item_a": 4.8,
+"pct_of_item_b": 14.9,
+"lift": 0.6
+},
+{
+"store": "Sarkop Tanjung Satu",
+"item_a": "Nasi Telur",
+"item_b": "Susu Jahe",
+"orders_together": 29,
+"pct_of_item_a": 5.8,
+"pct_of_item_b": 14.9,
+"lift": 0.72
+},
+{
+"store": "Sarkop Tanjung Satu",
+"item_a": "Kopi Hitam",
+"item_b": "Mie Kuah",
+"orders_together": 29,
+"pct_of_item_a": 8.9,
+"pct_of_item_b": 8.2,
+"lift": 0.61
+},
+{
+"store": "Sarkop Jatinangor",
+"item_a": "Kopi Hitam",
+"item_b": "Teh Tarik",
+"orders_together": 28,
+"pct_of_item_a": 14.6,
+"pct_of_item_b": 9.2,
+"lift": 0.81
+},
+{
+"store": "Sarkop Tanjung Satu",
+"item_a": "Es Jeruk",
+"item_b": "Nasi Goreng",
+"orders_together": 28,
+"pct_of_item_a": 12.1,
+"pct_of_item_b": 7.3,
+"lift": 0.76
+},
+{
+"store": "Sarkop Tanjung Satu",
+"item_a": "Nasi Goreng",
+"item_b": "Susu Jahe",
+"orders_together": 28,
+"pct_of_item_a": 7.3,
+"pct_of_item_b": 14.4,
+"lift": 0.91
+},
+{
+"store": "Sarkop Jatinangor",
+"item_a": "Kopi Hitam",
+"item_b": "Nasi Telur",
+"orders_together": 27,
+"pct_of_item_a": 14.1,
+"pct_of_item_b": 7.3,
+"lift": 0.64
+},
+{
+"store": "Sarkop Tanjung Satu",
+"item_a": "Susu Jahe",
+"item_b": "Teh Tarik",
+"orders_together": 27,
+"pct_of_item_a": 13.9,
+"pct_of_item_b": 5.6,
+"lift": 0.7
+},
+{
+"store": "Sarkop Jatinangor",
+"item_a": "Nasi Goreng",
+"item_b": "Pisang Goreng",
+"orders_together": 26,
+"pct_of_item_a": 9.8,
+"pct_of_item_b": 14.3,
+"lift": 0.91
+},
+{
+"store": "Sarkop Tanjung Satu",
+"item_a": "Mie Goreng",
+"item_b": "Nasi Goreng",
+"orders_together": 26,
+"pct_of_item_a": 7.7,
+"pct_of_item_b": 6.8,
+"lift": 0.49
+},
+{
+"store": "Sarkop Tanjung Satu",
+"item_a": "Es Jeruk",
+"item_b": "Teh Tarik",
+"orders_together": 26,
+"pct_of_item_a": 11.3,
+"pct_of_item_b": 5.4,
+"lift": 0.57
+},
+{
+"store": "Sarkop Jatinangor",
+"item_a": "Kopi Hitam",
+"item_b": "Kopi Susu",
+"orders_together": 25,
+"pct_of_item_a": 13.0,
+"pct_of_item_b": 6.4,
+"lift": 0.56
+},
+{
+"store": "Sarkop Jatinangor",
+"item_a": "Es Jeruk",
+"item_b": "Teh Tarik",
+"orders_together": 25,
+"pct_of_item_a": 16.9,
+"pct_of_item_b": 8.2,
+"lift": 0.94
+},
+{
+"store": "Sarkop Jatinangor",
+"item_a": "Kopi Susu",
+"item_b": "Pisang Goreng",
+"orders_together": 25,
+"pct_of_item_a": 6.4,
+"pct_of_item_b": 13.7,
+"lift": 0.59
+},
+{
+"store": "Sarkop Tanjung Satu",
+"item_a": "Mie Kuah",
+"item_b": "Pisang Goreng",
+"orders_together": 25,
+"pct_of_item_a": 7.0,
+"pct_of_item_b": 10.0,
+"lift": 0.68
+},
+{
+"store": "Sarkop Tanjung Satu",
+"item_a": "Nasi Goreng",
+"item_b": "Pisang Goreng",
+"orders_together": 25,
+"pct_of_item_a": 6.5,
+"pct_of_item_b": 10.0,
+"lift": 0.63
+},
+{
+"store": "Sarkop Jatinangor",
+"item_a": "Nasi Telur",
+"item_b": "Pisang Goreng",
+"orders_together": 24,
+"pct_of_item_a": 6.5,
+"pct_of_item_b": 13.2,
+"lift": 0.6
+},
+{
+"store": "Sarkop Jatinangor",
+"item_a": "Nasi Telur",
+"item_b": "Susu Jahe",
+"orders_together": 23,
+"pct_of_item_a": 6.2,
+"pct_of_item_b": 16.5,
+"lift": 0.75
+},
+{
+"store": "Sarkop Jatinangor",
+"item_a": "Mie Kuah",
+"item_b": "Pisang Goreng",
+"orders_together": 23,
+"pct_of_item_a": 7.6,
+"pct_of_item_b": 12.6,
+"lift": 0.71
+},
+{
+"store": "Sarkop Jatinangor",
+"item_a": "Mie Goreng",
+"item_b": "Mie Kuah",
+"orders_together": 23,
+"pct_of_item_a": 9.7,
+"pct_of_item_b": 7.6,
+"lift": 0.55
+},
+{
+"store": "Sarkop Jatinangor",
+"item_a": "Mie Goreng",
+"item_b": "Teh Tarik",
+"orders_together": 23,
+"pct_of_item_a": 9.7,
+"pct_of_item_b": 7.5,
+"lift": 0.54
+},
+{
+"store": "Sarkop Tanjung Satu",
+"item_a": "Kentang Goreng",
+"item_b": "Kopi Susu",
+"orders_together": 23,
+"pct_of_item_a": 16.9,
+"pct_of_item_b": 3.8,
+"lift": 0.67
+},
+{
+"store": "Sarkop Tanjung Satu",
+"item_a": "Mie Kuah",
+"item_b": "Roti Bakar",
+"orders_together": 23,
+"pct_of_item_a": 6.5,
+"pct_of_item_b": 11.6,
+"lift": 0.79
+},
+{
+"store": "Sarkop Jatinangor",
+"item_a": "Kopi Susu",
+"item_b": "Susu Jahe",
+"orders_together": 22,
+"pct_of_item_a": 5.6,
+"pct_of_item_b": 15.8,
+"lift": 0.68
+},
+{
+"store": "Sarkop Jatinangor",
+"item_a": "Mie Kuah",
+"item_b": "Roti Bakar",
+"orders_together": 22,
+"pct_of_item_a": 7.3,
+"pct_of_item_b": 15.6,
+"lift": 0.87
+},
+{
+"store": "Sarkop Jatinangor",
+"item_a": "Es Jeruk",
+"item_b": "Nasi Telur",
+"orders_together": 22,
+"pct_of_item_a": 14.9,
+"pct_of_item_b": 5.9,
+"lift": 0.68
+},
+{
+"store": "Sarkop Tanjung Satu",
+"item_a": "Roti Bakar",
+"item_b": "Teh Tarik",
+"orders_together": 22,
+"pct_of_item_a": 11.1,
+"pct_of_item_b": 4.6,
+"lift": 0.56
+},
+{
+"store": "Sarkop Tanjung Satu",
+"item_a": "Kentang Goreng",
+"item_b": "Nasi Telur",
+"orders_together": 22,
+"pct_of_item_a": 16.2,
+"pct_of_item_b": 4.4,
+"lift": 0.78
+},
+{
+"store": "Sarkop Jatinangor",
+"item_a": "Kopi Hitam",
+"item_b": "Mie Kuah",
+"orders_together": 21,
+"pct_of_item_a": 10.9,
+"pct_of_item_b": 7.0,
+"lift": 0.61
+},
+{
+"store": "Sarkop Tanjung Satu",
+"item_a": "Mie Goreng",
+"item_b": "Roti Bakar",
+"orders_together": 21,
+"pct_of_item_a": 6.2,
+"pct_of_item_b": 10.6,
+"lift": 0.76
+},
+{
+"store": "Sarkop Tanjung Satu",
+"item_a": "Mie Goreng",
+"item_b": "Pisang Goreng",
+"orders_together": 21,
+"pct_of_item_a": 6.2,
+"pct_of_item_b": 8.4,
+"lift": 0.6
+},
+{
+"store": "Sarkop Jatinangor",
+"item_a": "Es Jeruk",
+"item_b": "Mie Goreng",
+"orders_together": 20,
+"pct_of_item_a": 13.5,
+"pct_of_item_b": 8.5,
+"lift": 0.97
+},
+{
+"store": "Sarkop Jatinangor",
+"item_a": "Mie Goreng",
+"item_b": "Nasi Goreng",
+"orders_together": 20,
+"pct_of_item_a": 8.5,
+"pct_of_item_b": 7.5,
+"lift": 0.54
+},
+{
+"store": "Sarkop Jatinangor",
+"item_a": "Kopi Susu",
+"item_b": "Roti Bakar",
+"orders_together": 20,
+"pct_of_item_a": 5.1,
+"pct_of_item_b": 14.2,
+"lift": 0.61
+},
+{
+"store": "Sarkop Jatinangor",
+"item_a": "Es Jeruk",
+"item_b": "Kopi Susu",
+"orders_together": 20,
+"pct_of_item_a": 13.5,
+"pct_of_item_b": 5.1,
+"lift": 0.58
+},
+{
+"store": "Sarkop Tanjung Satu",
+"item_a": "Es Jeruk",
+"item_b": "Kopi Hitam",
+"orders_together": 20,
+"pct_of_item_a": 8.7,
+"pct_of_item_b": 6.2,
+"lift": 0.64
+},
+{
+"store": "Sarkop Jatinangor",
+"item_a": "Mie Goreng",
+"item_b": "Roti Bakar",
+"orders_together": 19,
+"pct_of_item_a": 8.1,
+"pct_of_item_b": 13.5,
+"lift": 0.97
+},
+{
+"store": "Sarkop Tanjung Satu",
+"item_a": "Nasi Goreng",
+"item_b": "Roti Bakar",
+"orders_together": 19,
+"pct_of_item_a": 4.9,
+"pct_of_item_b": 9.5,
+"lift": 0.6
+},
+{
+"store": "Sarkop Tanjung Satu",
+"item_a": "Mie Goreng",
+"item_b": "Susu Jahe",
+"orders_together": 19,
+"pct_of_item_a": 5.7,
+"pct_of_item_b": 9.8,
+"lift": 0.71
+},
+{
+"store": "Sarkop Tanjung Satu",
+"item_a": "Es Jeruk",
+"item_b": "Pisang Goreng",
+"orders_together": 19,
+"pct_of_item_a": 8.2,
+"pct_of_item_b": 7.6,
+"lift": 0.79
+},
+{
+"store": "Sarkop Jatinangor",
+"item_a": "Nasi Telur",
+"item_b": "Roti Bakar",
+"orders_together": 18,
+"pct_of_item_a": 4.9,
+"pct_of_item_b": 12.8,
+"lift": 0.58
+},
+{
+"store": "Sarkop Jatinangor",
+"item_a": "Nasi Goreng",
+"item_b": "Susu Jahe",
+"orders_together": 18,
+"pct_of_item_a": 6.8,
+"pct_of_item_b": 12.9,
+"lift": 0.82
+},
+{
+"store": "Sarkop Tanjung Satu",
+"item_a": "Es Jeruk",
+"item_b": "Mie Kuah",
+"orders_together": 18,
+"pct_of_item_a": 7.8,
+"pct_of_item_b": 5.1,
+"lift": 0.53
+},
+{
+"store": "Sarkop Tanjung Satu",
+"item_a": "Mie Kuah",
+"item_b": "Susu Jahe",
+"orders_together": 17,
+"pct_of_item_a": 4.8,
+"pct_of_item_b": 8.8,
+"lift": 0.6
+},
+{
+"store": "Sarkop Jatinangor",
+"item_a": "Kentang Goreng",
+"item_b": "Teh Tarik",
+"orders_together": 16,
+"pct_of_item_a": 17.8,
+"pct_of_item_b": 5.2,
+"lift": 0.99
+},
+{
+"store": "Sarkop Tanjung Satu",
+"item_a": "Kentang Goreng",
+"item_b": "Kopi Hitam",
+"orders_together": 16,
+"pct_of_item_a": 11.8,
+"pct_of_item_b": 4.9,
+"lift": 0.88
+},
+{
+"store": "Sarkop Jatinangor",
+"item_a": "Mie Kuah",
+"item_b": "Susu Jahe",
+"orders_together": 15,
+"pct_of_item_a": 5.0,
+"pct_of_item_b": 10.8,
+"lift": 0.6
+},
+{
+"store": "Sarkop Jatinangor",
+"item_a": "Es Jeruk",
+"item_b": "Mie Kuah",
+"orders_together": 14,
+"pct_of_item_a": 9.5,
+"pct_of_item_b": 4.6,
+"lift": 0.53
+},
+{
+"store": "Sarkop Jatinangor",
+"item_a": "Coklat Panas",
+"item_b": "Kopi Susu",
+"orders_together": 14,
+"pct_of_item_a": 28.6,
+"pct_of_item_b": 3.6,
+"lift": 1.23
+},
+{
+"store": "Sarkop Jatinangor",
+"item_a": "Mie Goreng",
+"item_b": "Pisang Goreng",
+"orders_together": 14,
+"pct_of_item_a": 5.9,
+"pct_of_item_b": 7.7,
+"lift": 0.55
+},
+{
+"store": "Sarkop Jatinangor",
+"item_a": "Mie Goreng",
+"item_b": "Susu Jahe",
+"orders_together": 14,
+"pct_of_item_a": 5.9,
+"pct_of_item_b": 10.1,
+"lift": 0.72
+},
+{
+"store": "Sarkop Jatinangor",
+"item_a": "Kopi Hitam",
+"item_b": "Nasi Goreng",
+"orders_together": 14,
+"pct_of_item_a": 7.3,
+"pct_of_item_b": 5.3,
+"lift": 0.46
+},
+{
+"store": "Sarkop Jatinangor",
+"item_a": "Kopi Hitam",
+"item_b": "Mie Goreng",
+"orders_together": 14,
+"pct_of_item_a": 7.3,
+"pct_of_item_b": 5.9,
+"lift": 0.52
+},
+{
+"store": "Sarkop Tanjung Satu",
+"item_a": "Coklat Panas",
+"item_b": "Kopi Susu",
+"orders_together": 14,
+"pct_of_item_a": 16.3,
+"pct_of_item_b": 2.3,
+"lift": 0.65
+},
+{
+"store": "Sarkop Jatinangor",
+"item_a": "Roti Bakar",
+"item_b": "Teh Tarik",
+"orders_together": 13,
+"pct_of_item_a": 9.2,
+"pct_of_item_b": 4.3,
+"lift": 0.51
+},
+{
+"store": "Sarkop Jatinangor",
+"item_a": "Es Jeruk",
+"item_b": "Pisang Goreng",
+"orders_together": 12,
+"pct_of_item_a": 8.1,
+"pct_of_item_b": 6.6,
+"lift": 0.75
+},
+{
+"store": "Sarkop Jatinangor",
+"item_a": "Kentang Goreng",
+"item_b": "Nasi Telur",
+"orders_together": 12,
+"pct_of_item_a": 13.3,
+"pct_of_item_b": 3.2,
+"lift": 0.61
+},
+{
+"store": "Sarkop Jatinangor",
+"item_a": "Susu Jahe",
+"item_b": "Teh Tarik",
+"orders_together": 12,
+"pct_of_item_a": 8.6,
+"pct_of_item_b": 3.9,
+"lift": 0.48
+},
+{
+"store": "Sarkop Jatinangor",
+"item_a": "Kopi Hitam",
+"item_b": "Susu Jahe",
+"orders_together": 11,
+"pct_of_item_a": 5.7,
+"pct_of_item_b": 7.9,
+"lift": 0.7
+},
+{
+"store": "Sarkop Jatinangor",
+"item_a": "Kentang Goreng",
+"item_b": "Mie Goreng",
+"orders_together": 10,
+"pct_of_item_a": 11.1,
+"pct_of_item_b": 4.2,
+"lift": 0.8
+},
+{
+"store": "Sarkop Jatinangor",
+"item_a": "Kentang Goreng",
+"item_b": "Kopi Susu",
+"orders_together": 10,
+"pct_of_item_a": 11.1,
+"pct_of_item_b": 2.5,
+"lift": 0.48
+}
+],
+"/payments": [
+{
+"payment_type": "tunai",
+"orders": 3263,
+"revenue": 81382000.0,
+"pct_orders": 79.3
+},
+{
+"payment_type": "qris",
+"orders": 850,
+"revenue": 22197000.0,
+"pct_orders": 20.7
+}
+],
+"/kpi?end=2026-12-14&start=2026-12-14": {
+"revenue": 1597000.0,
+"orders": 69,
+"units": 128.0,
+"avg_order_value": 23144.93,
+"active_days": 1,
+"avg_daily_revenue": 1597000.0,
+"avg_daily_orders": 69.0,
+"date_from": "2026-12-14",
+"date_to": "2026-12-14"
+},
+"/kpi?end=2026-12-07&start=2026-12-07": {
+"revenue": 1583000.0,
+"orders": 68,
+"units": 131.0,
+"avg_order_value": 23279.41,
+"active_days": 1,
+"avg_daily_revenue": 1583000.0,
+"avg_daily_orders": 68.0,
+"date_from": "2026-12-07",
+"date_to": "2026-12-07"
+},
+"/kpi?end=2026-12-14&start=2026-12-14&store=Sarkop Jatinangor": {
+"revenue": 626000.0,
+"orders": 27,
+"units": 50.0,
+"avg_order_value": 23185.19,
+"active_days": 1,
+"avg_daily_revenue": 626000.0,
+"avg_daily_orders": 27.0,
+"date_from": "2026-12-14",
+"date_to": "2026-12-14"
+},
+"/kpi?end=2026-12-07&start=2026-12-07&store=Sarkop Jatinangor": {
+"revenue": 738000.0,
+"orders": 30,
+"units": 61.0,
+"avg_order_value": 24600.0,
+"active_days": 1,
+"avg_daily_revenue": 738000.0,
+"avg_daily_orders": 30.0,
+"date_from": "2026-12-07",
+"date_to": "2026-12-07"
+},
+"/kpi?end=2026-12-14&start=2026-12-01": {
+"revenue": 25029000.0,
+"orders": 1014,
+"units": 2027.0,
+"avg_order_value": 24683.43,
+"active_days": 14,
+"avg_daily_revenue": 1787785.71,
+"avg_daily_orders": 72.4,
+"date_from": "2026-12-01",
+"date_to": "2026-12-14"
+},
+"/kpi?end=2026-11-14&start=2026-11-01": {
+"revenue": 23820000.0,
+"orders": 943,
+"units": 1933.0,
+"avg_order_value": 25259.81,
+"active_days": 14,
+"avg_daily_revenue": 1701428.57,
+"avg_daily_orders": 67.4,
+"date_from": "2026-11-01",
+"date_to": "2026-11-14"
+},
+"/kpi?end=2026-12-14&start=2026-12-14&store=Sarkop Tanjung Satu": {
+"revenue": 971000.0,
+"orders": 42,
+"units": 78.0,
+"avg_order_value": 23119.05,
+"active_days": 1,
+"avg_daily_revenue": 971000.0,
+"avg_daily_orders": 42.0,
+"date_from": "2026-12-14",
+"date_to": "2026-12-14"
+},
+"/kpi?end=2026-08-31&start=2026-08-01": {
+"revenue": 0.0,
+"orders": 0,
+"units": 0.0,
+"avg_order_value": 0,
+"active_days": 0,
+"avg_daily_revenue": 0,
+"avg_daily_orders": 0,
+"date_from": null,
+"date_to": null
+},
+"/rush-hour-note": "heatmap dan by_hour dikosongkan karena tidak dipakai chatbot"
+}

@@ -1,0 +1,22 @@
+# Deploy chatbot-service ke Render (New > Blueprint, atau salin nilainya ke Web Service biasa).
+# Bila chatbot-service berada di dalam repo yang lebih besar, ubah rootDir menjadi path foldernya, mis. chatbot-service.
+services:
+  - type: web
+    name: sarkop-chatbot-service
+    runtime: docker
+    rootDir: .
+    plan: free
+    healthCheckPath: /health
+    envVars:          # sync: false = nilainya diisi di dashboard Render, tidak pernah di repo
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: GEMINI_MODEL
+        sync: false
+      - key: SERVICE_API_KEY
+        sync: false
+      - key: OWNER_API_KEY
+        sync: false
+      - key: DASHBOARD_API_URL
+        sync: false
+      - key: CORS_ALLOW_ORIGINS
+        value: ""

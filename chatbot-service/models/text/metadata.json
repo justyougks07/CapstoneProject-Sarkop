@@ -1,0 +1,212 @@
+{
+  "trained_at": "2026-12-18T02:18:40+00:00",
+  "intent": {
+    "data": "kalimat buatan, bukan pertanyaan owner asli",
+    "n_train": 800,
+    "n_train_augmented": 1004,
+    "n_test": 92,
+    "class_counts_train": {
+      "belum_tersedia": 81,
+      "di_luar_konteks": 130,
+      "ide_paket": 62,
+      "istilah": 70,
+      "jam_ramai": 64,
+      "metode_bayar": 58,
+      "perbandingan_cabang": 60,
+      "performa_menu": 77,
+      "ringkasan_omzet": 68,
+      "sapaan": 66,
+      "tren_omzet": 64
+    },
+    "candidates": [
+      {
+        "model": "ComplementNB",
+        "augmentasi": false,
+        "macro_f1": 0.7946,
+        "accuracy": 0.7913
+      },
+      {
+        "model": "ComplementNB",
+        "augmentasi": true,
+        "macro_f1": 0.8039,
+        "accuracy": 0.8013
+      },
+      {
+        "model": "LogisticRegression C=10 tanpa bobot",
+        "augmentasi": false,
+        "macro_f1": 0.8478,
+        "accuracy": 0.8387
+      },
+      {
+        "model": "LogisticRegression C=10 tanpa bobot",
+        "augmentasi": true,
+        "macro_f1": 0.8459,
+        "accuracy": 0.8375
+      },
+      {
+        "model": "LogisticRegression C=10 berbobot kelas",
+        "augmentasi": false,
+        "macro_f1": 0.8603,
+        "accuracy": 0.8538
+      },
+      {
+        "model": "LogisticRegression C=10 berbobot kelas",
+        "augmentasi": true,
+        "macro_f1": 0.8542,
+        "accuracy": 0.8462
+      },
+      {
+        "model": "LogisticRegression C=30 berbobot kelas",
+        "augmentasi": false,
+        "macro_f1": 0.8607,
+        "accuracy": 0.8538
+      },
+      {
+        "model": "LogisticRegression C=30 berbobot kelas",
+        "augmentasi": true,
+        "macro_f1": 0.8646,
+        "accuracy": 0.8575
+      }
+    ],
+    "selected": {
+      "model": "LogisticRegression C=30 berbobot kelas",
+      "augmentasi": true,
+      "macro_f1": 0.8646,
+      "accuracy": 0.8575
+    },
+    "test": {
+      "macro_f1": 0.9353,
+      "accuracy": 0.9348,
+      "per_class": {
+        "belum_tersedia": {
+          "precision": 1.0,
+          "recall": 0.75,
+          "f1": 0.857,
+          "n": 8
+        },
+        "di_luar_konteks": {
+          "precision": 0.917,
+          "recall": 0.917,
+          "f1": 0.917,
+          "n": 12
+        },
+        "ide_paket": {
+          "precision": 0.889,
+          "recall": 1.0,
+          "f1": 0.941,
+          "n": 8
+        },
+        "istilah": {
+          "precision": 1.0,
+          "recall": 0.875,
+          "f1": 0.933,
+          "n": 8
+        },
+        "jam_ramai": {
+          "precision": 0.875,
+          "recall": 0.875,
+          "f1": 0.875,
+          "n": 8
+        },
+        "metode_bayar": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "n": 8
+        },
+        "perbandingan_cabang": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "n": 8
+        },
+        "performa_menu": {
+          "precision": 0.778,
+          "recall": 0.875,
+          "f1": 0.824,
+          "n": 8
+        },
+        "ringkasan_omzet": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "n": 8
+        },
+        "sapaan": {
+          "precision": 0.889,
+          "recall": 1.0,
+          "f1": 0.941,
+          "n": 8
+        },
+        "tren_omzet": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "n": 8
+        }
+      }
+    }
+  },
+  "sentiment": {
+    "data": "SmSA (IndoNLU), ulasan publik, bukan ulasan Sarkop",
+    "n_train": 10981,
+    "n_removed_overlap": 19,
+    "n_valid": 1260,
+    "n_test": 500,
+    "class_counts_train": {
+      "positif": 6406,
+      "netral": 1145,
+      "negatif": 3430
+    },
+    "candidates": [
+      {
+        "model": "ComplementNB",
+        "macro_f1": 0.8014,
+        "accuracy": 0.8468,
+        "f1_netral": 0.713
+      },
+      {
+        "model": "LogisticRegression tanpa bobot",
+        "macro_f1": 0.8508,
+        "accuracy": 0.8825,
+        "f1_netral": 0.7884
+      },
+      {
+        "model": "LogisticRegression berbobot kelas",
+        "macro_f1": 0.8484,
+        "accuracy": 0.8802,
+        "f1_netral": 0.7798
+      }
+    ],
+    "selected": {
+      "model": "LogisticRegression tanpa bobot",
+      "macro_f1": 0.8508,
+      "accuracy": 0.8825,
+      "f1_netral": 0.7884
+    },
+    "test": {
+      "macro_f1": 0.7512,
+      "accuracy": 0.81,
+      "per_class": {
+        "negatif": {
+          "precision": 0.75,
+          "recall": 0.956,
+          "f1": 0.841,
+          "n": 204
+        },
+        "netral": {
+          "precision": 0.804,
+          "recall": 0.42,
+          "f1": 0.552,
+          "n": 88
+        },
+        "positif": {
+          "precision": 0.892,
+          "recall": 0.832,
+          "f1": 0.861,
+          "n": 208
+        }
+      }
+    }
+  }
+}

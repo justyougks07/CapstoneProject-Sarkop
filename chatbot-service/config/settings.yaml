@@ -1,0 +1,29 @@
+# Konfigurasi chatbot-service (chatbot owner dan sentimen ulasan)
+
+paths:
+  items_csv: data/raw/items_all.csv            # data penjualan asli (tidak masuk repo)
+  menu_csv: data/raw/menu_macro_category.csv   # pemetaan menu -> kategori dari tim Data Science
+
+# Dipakai python -m chatbot_ml.build_menu_knowledge (bahan RAG menu)
+macro_categories:            # urutan kanonik nama macro_category dari file menu
+  - Minuman
+  - Makanan Berat (Nasi)
+  - Makanan Berat (Mie)
+  - Snack & Roti Bakar
+  - Topping & Tambahan
+  - Lainnya
+unknown_macro: Lainnya
+
+gemini:                       # batas pemakaian Gemini
+  max_concurrent_requests: 2
+  rate_limit_cooldown_seconds: 60   # setelah HTTP 429, chatbot memakai jawaban template selama ini
+
+owner_chat:
+  min_intent_confidence: 0.3  # di bawah ini chatbot minta pertanyaan ditulis ulang
+  min_domain_overlap: 0.2     # bagian kata penting yang harus dikenal di domain penjualan Sarkop
+  min_similarity: 0.2         # batas kemiripan untuk embedding lokal
+  top_k: 3                    # jumlah dokumen istilah yang dikirim ke Gemini
+  max_answer_seconds: 8
+  dashboard_timeout_seconds: 10
+  cache_ttl_seconds: 120      # sama dengan interval pembaruan dashboard
+  cache_max_entries: 200

@@ -1,0 +1,13 @@
+{
+  "sapaan": "Halo! Saya asisten penjualan Sarkop. Mau tahu soal omzet, jam ramai, cabang, atau menu?",
+  "terima_kasih": "Sama-sama! Silakan tanya lagi kapan saja.",
+  "di_luar_konteks": "Maaf, saya hanya bisa membantu soal penjualan Sarkop, seperti omzet, jam ramai, cabang, dan menu.",
+  "belum_tersedia": "Maaf, saya belum bisa membantu soal itu. Saya hanya bisa membaca data penjualan, jadi laba, biaya, stok, data karyawan, dan ramalan tidak tersedia, dan saya tidak bisa mengubah data.",
+  "tidak_paham": "Maaf, saya belum yakin dengan maksudnya. Coba tanya seperti: \"omzet minggu ini naik atau turun?\" atau \"menu apa yang paling laku bulan ini?\"",
+  "istilah_tidak_ada": "Maaf, saya belum punya penjelasan untuk istilah itu.",
+  "kosong": "Belum ada transaksi untuk {where} pada {period}. Data yang tersedia: {available}.",
+  "tanpa_data": "Datanya belum cukup untuk menjawab pertanyaan itu.",
+  "dashboard_gagal": "Maaf, data dashboard sedang tidak bisa diambil. Coba lagi sebentar lagi.",
+  "dashboard_no_data": "Dashboard belum mengirim data. Buka dashboard dan login dulu, lalu tanya lagi.",
+  "dashboard_not_configured": "Alamat data dashboard belum diatur di server. Hubungi pengelola sistem."
+}
