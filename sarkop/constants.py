@@ -5,8 +5,8 @@ STORE_NAMES = {
     "658fc576-2940-4bb4-9b79-a0c1519ff7a0": "Sarkop Jatinangor",
 }
 STORES = list(STORE_NAMES.values())
-STORE_COLORS = {"Sarkop Tanjung Satu": "#2D5A44", "Sarkop Jatinangor": "#B85D3B"}
-STORE_COLORS_DARK = {"Sarkop Tanjung Satu": "#529E78", "Sarkop Jatinangor": "#D47A55"}
+STORE_COLORS = {"Sarkop Tanjung Satu": "#C5381D", "Sarkop Jatinangor": "#0A7EA4"}
+STORE_COLORS_DARK = {"Sarkop Tanjung Satu": "#C5381D", "Sarkop Jatinangor": "#259DB5"}
 
 DAYS_ID = ["Senin", "Selasa", "Rabu", "Kamis", "Jumat", "Sabtu", "Minggu"]
 
