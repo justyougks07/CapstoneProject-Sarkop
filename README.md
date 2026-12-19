@@ -106,6 +106,7 @@ src/
 ├── styles/kds.css               # Sistem desain Swiss Expo Pass & responsif
 └── utils/                       # Logika status/grid, tanggal/waktu, SLA, audio, tutorial
 docs/
+├── api-contract.md              # Kontrak data Supabase & REST API lintas FS, DS, dan Gen AI (v1.0.0 Final)
 └── staging-policies.md          # Panduan kebijakan RLS, GRANT, Realtime & Auth Supabase
 tests/
 └── kdsLogic.test.mjs            # 29 skenario pengujian otomatis logika KDS
