@@ -3,10 +3,9 @@ import GridLayout, { useContainerWidth } from 'react-grid-layout'
 import { fastVerticalCompactor } from 'react-grid-layout/extras'
 import 'react-grid-layout/css/styles.css'
 import 'react-resizable/css/styles.css'
-import { LiveStatsStrip, ThemeIcon } from '../components/KdsHeader.jsx'
+import { ThemeIcon } from '../components/KdsHeader.jsx'
 import CustomerBillCard from '../components/CustomerBillCard.jsx'
-import CustomerProductionSidebar from '../components/CustomerProductionSidebar.jsx'
-import HistoryDrawer from '../components/HistoryDrawer.jsx'
+import { useEtaEstimates } from '../hooks/useEtaEstimates.js'
 import { useKdsOrders } from '../hooks/useKdsOrders.js'
 import { useLiveClock } from '../hooks/useLiveClock.js'
 import { useTheme } from '../hooks/useTheme.js'
@@ -14,9 +13,7 @@ import {
   buildSequentialGridItems,
   computeBillStats,
   DEFAULT_GRID_LEFT_PRIORITY_THRESHOLD,
-  filterBillsByStatus,
   sortBillsByOrderTime,
-  STATUS_DALAM_PROSES,
   STATUS_SELESAI,
 } from '../utils/kdsLogic.js'
 import {
@@ -32,12 +29,6 @@ const GRID_MARGIN = [14, 14]
 const GRID_UNIT_STEP = GRID_ROW_HEIGHT + GRID_MARGIN[1]
 const MOBILE_MEDIA_QUERY = '(max-width: 768px)'
 const MOBILE_TABLE_STORAGE_KEY = 'sarkop.customer.mobileTable'
-
-const CUSTOMER_FILTER_OPTIONS = [
-  { key: 'Semua', label: 'Semua Menu' },
-  { key: STATUS_DALAM_PROSES, label: 'Sedang Diproses' },
-  { key: STATUS_SELESAI, label: 'Estimasi Selesai' },
-]
 
 function pxToGridH(px) {
   return Math.max(5, Math.ceil((px + GRID_MARGIN[1]) / GRID_UNIT_STEP))
@@ -136,31 +127,38 @@ function hasDemoQueryParam() {
   }
 }
 
+function saveMobileTable(value) {
+  try {
+    if (typeof window === 'undefined') return
+    if (value) {
+      window.localStorage?.setItem(MOBILE_TABLE_STORAGE_KEY, value)
+      window.sessionStorage?.setItem(MOBILE_TABLE_STORAGE_KEY, value)
+    } else {
+      window.localStorage?.removeItem(MOBILE_TABLE_STORAGE_KEY)
+      window.sessionStorage?.removeItem(MOBILE_TABLE_STORAGE_KEY)
+    }
+  } catch {
+    // Abaikan kegagalan storage
+  }
+}
+
 function readInitialMobileTable() {
   if (typeof window === 'undefined') return ''
   try {
     const params = new URLSearchParams(window.location.search)
     const fromQuery = params.get('meja') || params.get('table') || ''
     if (normalizeTableInput(fromQuery)) {
-      return fromQuery.trim()
+      const cleaned = fromQuery.trim()
+      saveMobileTable(cleaned)
+      return cleaned
     }
-    const saved = window.sessionStorage?.getItem(MOBILE_TABLE_STORAGE_KEY) || ''
+    const saved =
+      window.localStorage?.getItem(MOBILE_TABLE_STORAGE_KEY) ||
+      window.sessionStorage?.getItem(MOBILE_TABLE_STORAGE_KEY) ||
+      ''
     return normalizeTableInput(saved) ? saved.trim() : ''
   } catch {
     return ''
-  }
-}
-
-function saveMobileTable(value) {
-  try {
-    if (typeof window === 'undefined' || !window.sessionStorage) return
-    if (value) {
-      window.sessionStorage.setItem(MOBILE_TABLE_STORAGE_KEY, value)
-    } else {
-      window.sessionStorage.removeItem(MOBILE_TABLE_STORAGE_KEY)
-    }
-  } catch {
-    // Abaikan kegagalan sessionStorage
   }
 }
 
@@ -196,12 +194,8 @@ export default function CustomerDisplayPage({
   const { theme, toggleTheme } = useTheme()
   const isMobile = useIsMobileViewport()
 
-  const [activeFilter, setActiveFilter] = useState('Semua')
-  const [summaryOpen, setSummaryOpen] = useState(true)
-  const [historyOpen, setHistoryOpen] = useState(false)
-  const [highlightedItemName, setHighlightedItemName] = useState(null)
   const [heightsByKey, setHeightsByKey] = useState({})
-  const [demoMode, setDemoMode] = useState(
+  const [demoMode] = useState(
     () => Boolean(initialDemoMode) || hasDemoQueryParam()
   )
   const [demoAnchorMs] = useState(() => Date.now())
@@ -224,10 +218,8 @@ export default function CustomerDisplayPage({
     storeTimeZone,
     bills,
     events,
-    eventDurations,
     loading,
     errorMessage,
-    rlsWarning,
     connectionStatus,
     isConfigured,
   } = useKdsOrders({ onSessionExpired, includeEvents: true })
@@ -253,7 +245,9 @@ export default function CustomerDisplayPage({
 
   const effectiveBills = useDummyData ? dummyDataset.bills : bills
   const effectiveEvents = useDummyData ? dummyDataset.events : events
-  const effectiveEventDurations = useDummyData ? new Map() : eventDurations
+  const etaEstimates = useEtaEstimates(effectiveBills, {
+    events: effectiveEvents,
+  })
   const effectiveBusinessDate = useDummyData
     ? dummyDataset.businessDate
     : businessDate
@@ -305,11 +299,8 @@ export default function CustomerDisplayPage({
   )
 
   const mobileVisibleBills = useMemo(
-    () =>
-      sortBillsByOrderTime(
-        filterBillsByStatus(mobileActiveTableBills, activeFilter)
-      ),
-    [mobileActiveTableBills, activeFilter]
+    () => sortBillsByOrderTime(mobileActiveTableBills),
+    [mobileActiveTableBills]
   )
 
   const handleSubmitMobileTable = useCallback((rawValue) => {
@@ -321,18 +312,17 @@ export default function CustomerDisplayPage({
     setTableInputError(null)
     setSelectedMobileTable(cleaned)
     setTableInputDraft(cleaned)
-    setActiveFilter('Semua')
     saveMobileTable(cleaned)
+    try {
+      const url = new URL(window.location.href)
+      url.searchParams.set('meja', cleaned)
+      window.history.replaceState({}, '', url.toString())
+    } catch {
+      // Abaikan bila history API tidak tersedia
+    }
   }, [])
 
-  const handleChangeMobileTable = useCallback(() => {
-    setTableInputDraft(selectedMobileTable)
-    setTableInputError(null)
-    setSelectedMobileTable('')
-    saveMobileTable('')
-  }, [selectedMobileTable])
-
-  // Pintasan keyboard Customer Display desktop (1-3 Filter, D Tema, B Rekap, R Riwayat, Esc Reset)
+  // Pintasan keyboard minimal desktop: D untuk ganti tema
   useEffect(() => {
     if (isMobile) return undefined
 
@@ -341,26 +331,9 @@ export default function CustomerDisplayPage({
       const tag = event.target?.tagName?.toLowerCase()
       if (tag === 'input' || tag === 'textarea' || tag === 'select') return
 
-      const key = event.key.toLowerCase()
-      if (key === '1') {
-        setActiveFilter('Semua')
-      } else if (key === '2') {
-        setActiveFilter(STATUS_DALAM_PROSES)
-      } else if (key === '3') {
-        setActiveFilter(STATUS_SELESAI)
-      } else if (key === 'd') {
+      if (event.key.toLowerCase() === 'd') {
         event.preventDefault()
         toggleTheme()
-      } else if (key === 'b') {
-        event.preventDefault()
-        setSummaryOpen((prev) => !prev)
-      } else if (key === 'r') {
-        event.preventDefault()
-        setHistoryOpen((prev) => !prev)
-      } else if (key === 'escape') {
-        setHighlightedItemName(null)
-        setHistoryOpen(false)
-        setActiveFilter('Semua')
       }
     }
 
@@ -368,14 +341,9 @@ export default function CustomerDisplayPage({
     return () => window.removeEventListener('keydown', handleKeyDown)
   }, [isMobile, toggleTheme])
 
-  const visibleBills = useMemo(
-    () => filterBillsByStatus(activeBoardBills, activeFilter),
-    [activeBoardBills, activeFilter]
-  )
-
   const orderedVisibleBills = useMemo(
-    () => sortBillsByOrderTime(visibleBills),
-    [visibleBills]
+    () => sortBillsByOrderTime(activeBoardBills),
+    [activeBoardBills]
   )
 
   const columnCount = useMemo(() => {
@@ -438,21 +406,6 @@ export default function CustomerDisplayPage({
     [orderedVisibleBills, columnCount, heightsByKey]
   )
 
-  const completedBills = useMemo(
-    () => effectiveBills.filter((bill) => bill.status === STATUS_SELESAI),
-    [effectiveBills]
-  )
-
-  const handleToggleHighlight = useCallback((itemName) => {
-    setHighlightedItemName((prev) => (prev === itemName ? null : itemName))
-  }, [])
-
-  const handleResetView = useCallback(() => {
-    setHighlightedItemName(null)
-    setHistoryOpen(false)
-    setActiveFilter('Semua')
-  }, [])
-
   const isOnline = useDummyData || connectionStatus === 'ONLINE'
   const dotModifier = isOnline
     ? 'expo-live-dot--online'
@@ -490,18 +443,9 @@ export default function CustomerDisplayPage({
 
           <div className="expo-cd-mobile-header__actions">
             {selectedMobileTable && (
-              <>
-                <span className="expo-cd-mobile-table-badge">
-                  {formattedSelectedTable}
-                </span>
-                <button
-                  type="button"
-                  className="expo-tool-btn expo-cd-mobile-switch-btn"
-                  onClick={handleChangeMobileTable}
-                >
-                  Ganti Meja
-                </button>
-              </>
+              <span className="expo-cd-mobile-table-badge">
+                {formattedSelectedTable}
+              </span>
             )}
             <button
               type="button"
@@ -616,29 +560,6 @@ export default function CustomerDisplayPage({
                 </span>
               </div>
 
-              <div
-                className="expo-segmented expo-cd-segmented expo-cd-mobile-filters"
-                role="group"
-                aria-label="Filter status pesanan meja Anda"
-              >
-                {CUSTOMER_FILTER_OPTIONS.map((option) => {
-                  const isActive = activeFilter === option.key
-                  return (
-                    <button
-                      key={option.key}
-                      type="button"
-                      className={`expo-seg-btn ${
-                        isActive ? 'expo-seg-btn--active' : ''
-                      }`}
-                      aria-pressed={isActive}
-                      onClick={() => setActiveFilter(option.key)}
-                    >
-                      <span>{option.label}</span>
-                    </button>
-                  )
-                })}
-              </div>
-
               {effectiveLoading ? (
                 <div className="expo-empty expo-cd-mobile-empty">
                   <div className="expo-empty__icon">
@@ -647,9 +568,7 @@ export default function CustomerDisplayPage({
                   <p className="expo-empty__title">
                     Memuat pesanan {formattedSelectedTable}
                   </p>
-                  <p className="expo-empty__desc">
-                    TANGGAL BISNIS {effectiveBusinessDate}
-                  </p>
+                  <p className="expo-empty__desc">{effectiveBusinessDate}</p>
                 </div>
               ) : mobileVisibleBills.length === 0 ? (
                 <div className="expo-empty expo-cd-mobile-empty">
@@ -657,29 +576,15 @@ export default function CustomerDisplayPage({
                     <TicketEmptyIcon />
                   </div>
                   <p className="expo-empty__title">
-                    {mobileActiveTableBills.length === 0
-                      ? mobileCompletedHiddenCount > 0
-                        ? `Pesanan ${formattedSelectedTable} sudah selesai`
-                        : `Belum ada pesanan aktif untuk ${formattedSelectedTable}`
-                      : `Tidak ada pesanan pada filter "${
-                          CUSTOMER_FILTER_OPTIONS.find(
-                            (o) => o.key === activeFilter
-                          )?.label || activeFilter
-                        }"`}
+                    {mobileCompletedHiddenCount > 0
+                      ? `Pesanan ${formattedSelectedTable} sudah selesai`
+                      : `Belum ada pesanan aktif untuk ${formattedSelectedTable}`}
                   </p>
                   <p className="expo-empty__desc">
-                    {mobileActiveTableBills.length === 0 &&
-                    mobileCompletedHiddenCount > 0
+                    {mobileCompletedHiddenCount > 0
                       ? 'TERIMA KASIH, PESANAN SELESAI TELAH OTOMATIS DITUTUP'
-                      : 'PASTIKAN NOMOR MEJA SESUAI STRUK ATAU TUNGGU PESANAN MASUK'}
+                      : 'MENUNGGU PESANAN MASUK UNTUK MEJA INI'}
                   </p>
-                  <button
-                    type="button"
-                    className="expo-tool-btn expo-empty__action"
-                    onClick={handleChangeMobileTable}
-                  >
-                    Ganti Nomor Meja
-                  </button>
                 </div>
               ) : (
                 <div className="expo-cd-mobile-list">
@@ -688,6 +593,7 @@ export default function CustomerDisplayPage({
                       key={bill.billKey}
                       bill={bill}
                       nowMs={doneClockNowMs}
+                      mlEstimate={etaEstimates.get(bill.billKey) ?? null}
                     />
                   ))}
                 </div>
@@ -700,7 +606,7 @@ export default function CustomerDisplayPage({
   }
 
   // =========================================================================
-  // MODE DESKTOP / MONITOR TV: Papan Estimasi Pesanan Customer Lengkap
+  // MODE DESKTOP / MONITOR TV: Papan Status & Estimasi Pesanan Pelanggan
   // =========================================================================
   return (
     <div className="expo-shell expo-cd-shell">
@@ -713,44 +619,30 @@ export default function CustomerDisplayPage({
               aria-label={connectionTitle}
             />
             <h1 className="expo-brand__title expo-cd-brand__title">
-              SARKOP - ESTIMASI PESANAN CUSTOMER
+              SARKOP · STATUS PESANAN
             </h1>
-          </div>
-
-          <div
-            className="expo-segmented expo-cd-segmented"
-            role="group"
-            aria-label="Filter status estimasi pesanan"
-          >
-            {CUSTOMER_FILTER_OPTIONS.map((option) => {
-              const isActive = activeFilter === option.key
-              return (
-                <button
-                  key={option.key}
-                  type="button"
-                  className={`expo-seg-btn ${
-                    isActive ? 'expo-seg-btn--active' : ''
-                  }`}
-                  aria-pressed={isActive}
-                  onClick={() => setActiveFilter(option.key)}
-                >
-                  <span>{option.label}</span>
-                </button>
-              )
-            })}
           </div>
         </div>
 
         <div className="expo-header__right expo-cd-header__right">
-          <div className="expo-cd-header-stats">
-            <LiveStatsStrip bills={effectiveBills} stats={effectiveStats} />
-          </div>
+          <span className="expo-cd-mobile-summary__count">
+            {effectiveStats.dalamProses} diproses · {effectiveStats.selesai} selesai
+          </span>
+          <button
+            type="button"
+            className="expo-tool-btn expo-tool-btn--icon"
+            onClick={toggleTheme}
+            aria-label={
+              theme === 'light' ? 'Ganti ke mode gelap' : 'Ganti ke mode terang'
+            }
+            title={
+              theme === 'light' ? 'Ganti ke mode gelap' : 'Ganti ke mode terang'
+            }
+          >
+            <ThemeIcon theme={theme} />
+          </button>
         </div>
       </header>
-
-      <div className="expo-cd-subbar" aria-label="Ringkasan statistik pesanan">
-        <LiveStatsStrip bills={effectiveBills} stats={effectiveStats} />
-      </div>
 
       <div className="expo-workspace">
         <main
@@ -763,64 +655,24 @@ export default function CustomerDisplayPage({
             </div>
           )}
 
-          {!useDummyData && !errorMessage && rlsWarning && (
-            <div className="expo-banner expo-banner--warning" role="status">
-              {rlsWarning}
-            </div>
-          )}
-
-          {highlightedItemName && (
-            <div className="expo-highlight-bar" role="status">
-              <span className="expo-highlight-bar__text">
-                Highlight: <strong>{highlightedItemName}</strong>
-              </span>
-              <button
-                type="button"
-                className="expo-highlight-bar__btn"
-                onClick={() => setHighlightedItemName(null)}
-              >
-                Reset (Esc)
-              </button>
-            </div>
-          )}
-
           <div ref={containerRef} className="expo-rgl-wrap">
             {effectiveLoading ? (
               <div className="expo-empty">
                 <div className="expo-empty__icon">
                   <TicketEmptyIcon />
                 </div>
-                <p className="expo-empty__title">Memuat estimasi pesanan</p>
-                <p className="expo-empty__desc">
-                  TANGGAL BISNIS {effectiveBusinessDate}
-                </p>
+                <p className="expo-empty__title">Memuat status pesanan</p>
+                <p className="expo-empty__desc">{effectiveBusinessDate}</p>
               </div>
-            ) : visibleBills.length === 0 ? (
+            ) : orderedVisibleBills.length === 0 ? (
               <div className="expo-empty">
                 <div className="expo-empty__icon">
                   <TicketEmptyIcon />
                 </div>
                 <p className="expo-empty__title">
-                  {activeBoardBills.length === 0
-                    ? 'Belum ada pesanan aktif saat ini'
-                    : `Tidak ada pesanan pada filter "${
-                        CUSTOMER_FILTER_OPTIONS.find(
-                          (o) => o.key === activeFilter
-                        )?.label || activeFilter
-                      }"`}
+                  Belum ada pesanan aktif saat ini
                 </p>
-                <p className="expo-empty__desc">
-                  TANGGAL BISNIS {effectiveBusinessDate}
-                </p>
-                {!useDummyData && effectiveBills.length === 0 && (
-                  <button
-                    type="button"
-                    className="expo-tool-btn expo-empty__action"
-                    onClick={() => setDemoMode(true)}
-                  >
-                    Tampilkan Preview Dummy
-                  </button>
-                )}
+                <p className="expo-empty__desc">{effectiveBusinessDate}</p>
               </div>
             ) : (
               gridMounted && (
@@ -838,147 +690,26 @@ export default function CustomerDisplayPage({
                   resizeConfig={{ enabled: false }}
                   compactor={fastVerticalCompactor}
                 >
-                  {orderedVisibleBills.map((bill) => {
-                    const matchesHighlight = highlightedItemName
-                      ? bill.items.some(
-                          (item) => item.item_name === highlightedItemName
-                        )
-                      : false
-
-                    return (
-                      <div key={bill.billKey} className="expo-rgl-item">
-                        <MeasuredCustomerTile
-                          billKey={bill.billKey}
-                          onMeasureHeight={handleMeasureHeight}
-                        >
-                          <CustomerBillCard
-                            bill={bill}
-                            nowMs={doneClockNowMs}
-                            highlightedItemName={highlightedItemName}
-                            isHighlighted={
-                              Boolean(highlightedItemName) && matchesHighlight
-                            }
-                            isDimmed={
-                              Boolean(highlightedItemName) && !matchesHighlight
-                            }
-                          />
-                        </MeasuredCustomerTile>
-                      </div>
-                    )
-                  })}
+                  {orderedVisibleBills.map((bill) => (
+                    <div key={bill.billKey} className="expo-rgl-item">
+                      <MeasuredCustomerTile
+                        billKey={bill.billKey}
+                        onMeasureHeight={handleMeasureHeight}
+                      >
+                        <CustomerBillCard
+                          bill={bill}
+                          nowMs={doneClockNowMs}
+                          mlEstimate={etaEstimates.get(bill.billKey) ?? null}
+                        />
+                      </MeasuredCustomerTile>
+                    </div>
+                  ))}
                 </GridLayout>
               )
             )}
           </div>
         </main>
-
-        <CustomerProductionSidebar
-          bills={activeBoardBills}
-          isOpen={summaryOpen}
-          storeTimeZone={storeTimeZone}
-          highlightedItemName={highlightedItemName}
-          onSelectItem={handleToggleHighlight}
-        />
       </div>
-
-      <footer
-        className="expo-footer expo-cd-footer"
-        aria-label="Pintasan tampilan customer display dan target estimasi"
-      >
-        <div className="expo-shortcuts">
-          <span className="expo-shortcut">
-            <button
-              type="button"
-              className="expo-kbd expo-cd-kbd-btn"
-              onClick={() => setActiveFilter('Semua')}
-              aria-label="Filter Semua Menu"
-            >
-              1
-            </button>
-            <button
-              type="button"
-              className="expo-kbd expo-cd-kbd-btn"
-              onClick={() => setActiveFilter(STATUS_DALAM_PROSES)}
-              aria-label="Filter Sedang Diproses"
-            >
-              2
-            </button>
-            <button
-              type="button"
-              className="expo-kbd expo-cd-kbd-btn"
-              onClick={() => setActiveFilter(STATUS_SELESAI)}
-              aria-label="Filter Estimasi Selesai"
-            >
-              3
-            </button>
-            <span>Filter</span>
-          </span>
-
-          <button
-            type="button"
-            className="expo-shortcut expo-cd-shortcut-btn"
-            onClick={toggleTheme}
-          >
-            <span className="expo-kbd">D</span>
-            <span>Tema</span>
-          </button>
-
-          <button
-            type="button"
-            className="expo-shortcut expo-cd-shortcut-btn"
-            onClick={() => setSummaryOpen((prev) => !prev)}
-          >
-            <span className="expo-kbd">B</span>
-            <span>Rekap</span>
-          </button>
-
-          <button
-            type="button"
-            className="expo-shortcut expo-cd-shortcut-btn"
-            onClick={() => setHistoryOpen((prev) => !prev)}
-          >
-            <span className="expo-kbd">R</span>
-            <span>Riwayat</span>
-          </button>
-
-          <button
-            type="button"
-            className="expo-shortcut expo-cd-shortcut-btn"
-            onClick={handleResetView}
-          >
-            <span className="expo-kbd">Esc</span>
-            <span>Reset</span>
-          </button>
-        </div>
-
-        <div className="expo-footer__right">
-          {demoMode && isConfigured ? (
-            <button
-              type="button"
-              className="expo-highlight-bar__btn"
-              onClick={() => setDemoMode(false)}
-            >
-              Keluar Preview Dummy
-            </button>
-          ) : (
-            <span>
-              {useDummyData
-                ? `${effectiveBusinessDate} · PREVIEW DUMMY`
-                : effectiveBusinessDate}
-            </span>
-          )}
-          <span className="expo-footer__target">ESTIMASI TARGET: 15:00</span>
-        </div>
-      </footer>
-
-      <HistoryDrawer
-        isOpen={historyOpen}
-        onClose={() => setHistoryOpen(false)}
-        completedBills={completedBills}
-        storeTimeZone={storeTimeZone}
-        events={effectiveEvents}
-        eventDurations={effectiveEventDurations}
-      />
     </div>
   )
 }

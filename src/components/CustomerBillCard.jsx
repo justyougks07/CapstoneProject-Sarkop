@@ -5,8 +5,8 @@ import { formatQuantity, STATUS_SELESAI } from '../utils/kdsLogic.js'
 import { getElapsedSeconds } from '../utils/sla.js'
 import {
   getCompletedHideCountdown,
-  getDummyBillEstimate,
-  getDummyItemEstimate,
+  getCustomerBillEstimate,
+  getCustomerItemEstimate,
 } from '../utils/customerEstimate.js'
 
 function formatTableLabel(tableNumber) {
@@ -41,12 +41,17 @@ function GuestUserIcon() {
 
 const CustomerBillHeaderEta = memo(function CustomerBillHeaderEta({
   bill,
+  liveNowMs,
   isCompleted,
   hideCountdown,
+  mlEstimate = null,
 }) {
-  const liveNowMs = useLiveClock(!isCompleted)
   const elapsedSeconds = getElapsedSeconds(bill, liveNowMs)
-  const estimate = getDummyBillEstimate(bill, elapsedSeconds)
+  const estimate = getCustomerBillEstimate(
+    bill,
+    elapsedSeconds,
+    mlEstimate
+  )
   const tableLabel = formatTableLabel(bill.tableNumber ?? bill.table_number)
   const customerName = formatCustomerName(
     bill.customerName ?? bill.customer_name
@@ -105,11 +110,13 @@ const CustomerBillHeaderEta = memo(function CustomerBillHeaderEta({
 const CustomerBillCard = memo(function CustomerBillCard({
   bill,
   nowMs,
+  mlEstimate = null,
   highlightedItemName = null,
   isHighlighted = false,
   isDimmed = false,
 }) {
   const isCompleted = bill.status === STATUS_SELESAI
+  const liveNowMs = useLiveClock(!isCompleted)
   const hideCountdown = isCompleted
     ? getCompletedHideCountdown(bill, nowMs)
     : null
@@ -135,13 +142,20 @@ const CustomerBillCard = memo(function CustomerBillCard({
       >
         <CustomerBillHeaderEta
           bill={bill}
+          liveNowMs={liveNowMs}
           isCompleted={isCompleted}
           hideCountdown={hideCountdown}
+          mlEstimate={mlEstimate}
         />
 
         <ul className="expo-cd-items" aria-label="Daftar item pesanan">
           {displayGroups.map((group) => {
-            const itemEst = getDummyItemEstimate(group)
+            const itemEst = getCustomerItemEstimate(
+              group,
+              bill,
+              mlEstimate,
+              liveNowMs
+            )
             const isItemHighlighted =
               Boolean(highlightedItemName) &&
               group.item_name === highlightedItemName

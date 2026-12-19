@@ -6,7 +6,7 @@ import {
   normalizeItemStage,
   STATUS_SELESAI,
 } from './kdsLogic.js'
-import { getSlaTier } from './sla.js'
+import { getElapsedSeconds, getSlaTier } from './sla.js'
 
 export const CUSTOMER_DUMMY_STORE_ID = 'customer-dummy-store'
 export const CUSTOMER_DONE_HIDE_SECONDS = 60
@@ -287,6 +287,205 @@ export function getDummyBillEstimate(bill, elapsedSeconds = 0) {
     showDot,
     pillText: `${remainingMinutes} mnt lagi`,
     subtitleText: `Estimasi: ${displayTotalMinutes} mnt`,
+    source: 'fallback',
+  }
+}
+
+/**
+ * Menghitung target durasi dan sisa waktu aktual (detik & menit) dari estimasi ML
+ * yang disinkronkan terhadap waktu berlalu sejak pesanan masuk (elapsedSeconds).
+ */
+export function resolveMlBillTiming(mlEstimate, elapsedSeconds = 0) {
+  if (!mlEstimate || typeof mlEstimate !== 'object') return null
+
+  const hasTarget =
+    Number.isFinite(mlEstimate.targetMin) &&
+    Number.isFinite(mlEstimate.targetMax)
+  const hasQueueRemaining =
+    Number.isFinite(mlEstimate.remainingMin) &&
+    Number.isFinite(mlEstimate.remainingMax)
+  const hasRange =
+    Number.isFinite(mlEstimate.rangeMin) &&
+    Number.isFinite(mlEstimate.rangeMax)
+
+  if (!hasTarget && !hasQueueRemaining && !hasRange) {
+    return null
+  }
+
+  const targetMin = hasTarget
+    ? Math.max(1, Math.round(mlEstimate.targetMin))
+    : hasQueueRemaining
+      ? Math.max(1, Math.round(mlEstimate.remainingMin))
+      : Math.max(1, Math.round(mlEstimate.rangeMin))
+  const targetMax = hasTarget
+    ? Math.max(targetMin, Math.round(mlEstimate.targetMax))
+    : hasQueueRemaining
+      ? Math.max(targetMin, Math.round(mlEstimate.remainingMax))
+      : Math.max(targetMin, Math.round(mlEstimate.rangeMax))
+  const targetMinutes = Number.isFinite(mlEstimate.targetMinutes)
+    ? Math.max(1, Math.round(mlEstimate.targetMinutes))
+    : Number.isFinite(mlEstimate.remainingMinutes)
+      ? Math.max(1, Math.round(mlEstimate.remainingMinutes))
+      : Math.max(1, Math.round((targetMin + targetMax) / 2))
+
+  const safeElapsedSeconds = Math.max(0, Math.floor(Number(elapsedSeconds) || 0))
+  const targetSeconds = Math.max(60, targetMinutes * 60)
+  const remainingSeconds = targetSeconds - safeElapsedSeconds
+
+  const elapsedMinutes = Math.floor(safeElapsedSeconds / 60)
+  const remMin = Math.max(1, targetMin - elapsedMinutes)
+  const remMax = Math.max(remMin, targetMax - elapsedMinutes)
+  const isOverdue = remainingSeconds < 0 || elapsedMinutes >= targetMax
+
+  return {
+    targetMinutes,
+    targetMin,
+    targetMax,
+    targetSeconds,
+    remainingSeconds,
+    remMin,
+    remMax,
+    isOverdue,
+    hasQueueEstimate: hasTarget || hasQueueRemaining,
+  }
+}
+
+/**
+ * Menggabungkan estimasi ML (POST /predict atau POST /predict-queue dari ml-service)
+ * ke format tampilan header kartu bill Customer Display, disesuaikan dengan waktu
+ * berlalu sejak pesanan masuk (elapsedSeconds). Fallback otomatis ke getDummyBillEstimate
+ * saat ml-service belum aktif.
+ */
+export function getCustomerBillEstimate(
+  bill,
+  elapsedSeconds = 0,
+  mlEstimate = null
+) {
+  const fallback = getDummyBillEstimate(bill, elapsedSeconds)
+  if (!mlEstimate || bill?.status === STATUS_SELESAI) {
+    return fallback
+  }
+
+  const timing = resolveMlBillTiming(mlEstimate, elapsedSeconds)
+  if (!timing) {
+    return fallback
+  }
+
+  const {
+    targetMinutes,
+    targetMin,
+    targetMax,
+    remainingSeconds,
+    remMin,
+    remMax,
+    isOverdue,
+    hasQueueEstimate,
+  } = timing
+
+  const slaTier = getSlaTier(elapsedSeconds, false)
+  const barTier = isOverdue
+    ? 'late'
+    : remainingSeconds <= 180
+      ? 'warn'
+      : slaTier
+  const pillTier = isOverdue || slaTier === 'late' ? 'late' : 'warn'
+  const showDot = pillTier === 'late'
+
+  const pillText =
+    remMin === remMax ? `± ${remMin} mnt` : `${remMin}–${remMax} mnt`
+  const estLabel =
+    targetMin === targetMax ? `${targetMin} mnt` : `${targetMin}–${targetMax} mnt`
+
+  let subtitleText = `ML: ${estLabel}`
+  if (Number.isInteger(mlEstimate.positionInQueue)) {
+    const stagePrefix =
+      mlEstimate.queueStatus === 'cooking'
+        ? 'Dimasak'
+        : `Antrean #${mlEstimate.positionInQueue}`
+    const displayRange = isOverdue
+      ? 'Melewati estimasi'
+      : hasQueueEstimate
+        ? pillText
+        : estLabel
+    subtitleText = `${stagePrefix} · ${displayRange}`
+  }
+
+  return {
+    totalMinutes: targetMinutes,
+    remainingMinutes: Math.round((remMin + remMax) / 2),
+    remainingSeconds,
+    isOverdue,
+    barTier,
+    pillTier,
+    showDot,
+    pillText,
+    subtitleText,
+    source: 'ml',
+    isSynthetic: Boolean(mlEstimate.isSynthetic),
+    positionInQueue: mlEstimate.positionInQueue ?? null,
+    queueStatus: mlEstimate.queueStatus ?? null,
+    estimatedReadyAt: mlEstimate.estimatedReadyAt ?? null,
+  }
+}
+
+/**
+ * Menghitung estimasi per-item secara dinamis berdasarkan beban antrean bill
+ * dari POST /predict-queue (mlEstimate) + waktu masak dasar item, dikurangi
+ * waktu yang sudah berlalu sejak pesanan masuk.
+ * Bila mlEstimate belum tersedia, otomatis fallback ke getDummyItemEstimate.
+ */
+export function getCustomerItemEstimate(
+  itemOrGroup,
+  bill = null,
+  mlEstimate = null,
+  nowMs = null
+) {
+  const base = getDummyItemEstimate(itemOrGroup)
+  const status = itemOrGroup?.status || 'pending'
+  if (
+    !mlEstimate ||
+    status === 'done' ||
+    status === 'ready' ||
+    status === 'cancelled' ||
+    bill?.status === STATUS_SELESAI
+  ) {
+    return base
+  }
+
+  const elapsedSeconds =
+    bill && Number.isFinite(nowMs) ? getElapsedSeconds(bill, nowMs) : 0
+  const timing = resolveMlBillTiming(mlEstimate, elapsedSeconds)
+  if (!timing || !timing.hasQueueEstimate) {
+    return base
+  }
+
+  const { remMin: billRemMin, remMax: billRemMax } = timing
+  const billRemMid = Math.round((billRemMin + billRemMax) / 2)
+
+  const activeGroups = (
+    Array.isArray(bill?.displayGroups) && bill.displayGroups.length > 0
+      ? bill.displayGroups
+      : bill?.items || []
+  ).filter((g) => g?.status !== 'done' && g?.status !== 'cancelled')
+
+  let heaviestBase = base.baseMinutes
+  for (const g of activeGroups) {
+    const gMin = getDummyItemEstimate(g).baseMinutes
+    if (gMin > heaviestBase) heaviestBase = gMin
+  }
+
+  // Waktu tunggu antrean sebelum bill masuk kompor = sisa waktu bill - waktu masak item terberat
+  const queueWaitMinutes = Math.max(0, billRemMid - heaviestBase)
+  const effectiveWait = status === 'cooking' ? 0 : queueWaitMinutes
+  const dynamicMinutes = Math.max(
+    1,
+    Math.min(billRemMax, Math.round(effectiveWait + base.baseMinutes))
+  )
+
+  return {
+    ...base,
+    remainingMinutes: dynamicMinutes,
+    timeLabel: `± ${dynamicMinutes} mnt`,
   }
 }
 
