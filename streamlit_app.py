@@ -609,7 +609,7 @@ def _render_chat_visual(visual: dict, dark: bool):
     if ranking and ranking.get("rows"):
         rows = ranking["rows"]
         st.markdown(f"**{html.escape(ranking.get('title', 'Peringkat'))}**")
-        bar_list([(r["label"], r["value"], r["display"]) for r in rows], BRAND)
+        st.markdown(bar_list([(r["label"], r["display"], r["value"]) for r in rows]), unsafe_allow_html=True)
 
 
 def section_chatbot(snap, stores, dark: bool):
