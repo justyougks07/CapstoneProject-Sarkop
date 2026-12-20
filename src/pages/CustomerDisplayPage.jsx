@@ -23,6 +23,7 @@ import {
   getCompletedHideCountdown,
   normalizeTableInput,
 } from '../utils/customerEstimate.js'
+import { buildCustomerUrl } from '../utils/routeAccess.js'
 
 const GRID_ROW_HEIGHT = 4
 const GRID_MARGIN = [14, 14]
@@ -214,11 +215,25 @@ export default function CustomerDisplayPage({
     errorMessage,
     connectionStatus,
     isConfigured,
+    activeStoreId,
   } = useKdsOrders({
     onSessionExpired,
     includeEvents: !guestMode,
     forcedStoreId: storeId,
   })
+
+  // Staff login yang membuka /customer tanpa store id: path disesuaikan ke store akun login
+  useEffect(() => {
+    if (guestMode || storeId || !activeStoreId) return
+    if (typeof window === 'undefined') return
+    try {
+      const url = new URL(window.location.href)
+      url.pathname = buildCustomerUrl({ storeId: activeStoreId })
+      window.history.replaceState(window.history.state, '', url.toString())
+    } catch {
+      // Abaikan bila history API tidak tersedia
+    }
+  }, [guestMode, storeId, activeStoreId])
 
   useEffect(() => {
     if (typeof document !== 'undefined') {

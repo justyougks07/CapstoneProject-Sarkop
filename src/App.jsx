@@ -6,6 +6,7 @@ import KdsLoginPage from './pages/KdsLoginPage.jsx'
 import KdsPage from './pages/KdsPage.jsx'
 import PortalPage from './pages/PortalPage.jsx'
 import {
+  buildCustomerUrl,
   getCustomerStoreId,
   isCustomerRoute,
   resolveAppView,
@@ -176,7 +177,9 @@ export default function App() {
       userEmail={session?.user?.email || null}
       onSignOut={handleSignOut}
       onSessionExpired={handleSessionExpired}
-      onNavigateCustomer={() => navigateTo('/customer')}
+      onNavigateCustomer={(storeId) =>
+        navigateTo(buildCustomerUrl({ storeId }))
+      }
     />
   )
 }

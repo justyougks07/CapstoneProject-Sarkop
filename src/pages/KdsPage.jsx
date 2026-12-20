@@ -999,7 +999,11 @@ export default function KdsPage({
         prefsPanelOpen={prefsPanelOpen}
         onTogglePrefsPanel={handleTogglePrefsPanel}
         onClosePrefsPanel={handleClosePrefsPanel}
-        onNavigateCustomer={onNavigateCustomer}
+        onNavigateCustomer={
+          onNavigateCustomer
+            ? () => onNavigateCustomer(activeStore?.id || null)
+            : undefined
+        }
       />
 
       <HistoryDrawer
