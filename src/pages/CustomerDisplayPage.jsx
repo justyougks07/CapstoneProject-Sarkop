@@ -28,7 +28,6 @@ const GRID_ROW_HEIGHT = 4
 const GRID_MARGIN = [14, 14]
 const GRID_UNIT_STEP = GRID_ROW_HEIGHT + GRID_MARGIN[1]
 const MOBILE_MEDIA_QUERY = '(max-width: 768px)'
-const MOBILE_TABLE_STORAGE_KEY = 'sarkop.customer.mobileTable'
 
 function pxToGridH(px) {
   return Math.max(5, Math.ceil((px + GRID_MARGIN[1]) / GRID_UNIT_STEP))
@@ -127,36 +126,12 @@ function hasDemoQueryParam() {
   }
 }
 
-function saveMobileTable(value) {
-  try {
-    if (typeof window === 'undefined') return
-    if (value) {
-      window.localStorage?.setItem(MOBILE_TABLE_STORAGE_KEY, value)
-      window.sessionStorage?.setItem(MOBILE_TABLE_STORAGE_KEY, value)
-    } else {
-      window.localStorage?.removeItem(MOBILE_TABLE_STORAGE_KEY)
-      window.sessionStorage?.removeItem(MOBILE_TABLE_STORAGE_KEY)
-    }
-  } catch {
-    // Abaikan kegagalan storage
-  }
-}
-
-function readInitialMobileTable() {
+function readMobileTableFromUrl() {
   if (typeof window === 'undefined') return ''
   try {
     const params = new URLSearchParams(window.location.search)
     const fromQuery = params.get('meja') || params.get('table') || ''
-    if (normalizeTableInput(fromQuery)) {
-      const cleaned = fromQuery.trim()
-      saveMobileTable(cleaned)
-      return cleaned
-    }
-    const saved =
-      window.localStorage?.getItem(MOBILE_TABLE_STORAGE_KEY) ||
-      window.sessionStorage?.getItem(MOBILE_TABLE_STORAGE_KEY) ||
-      ''
-    return normalizeTableInput(saved) ? saved.trim() : ''
+    return normalizeTableInput(fromQuery) ? fromQuery.trim() : ''
   } catch {
     return ''
   }
@@ -200,12 +175,24 @@ export default function CustomerDisplayPage({
   )
   const [demoAnchorMs] = useState(() => Date.now())
 
-  // State khusus mode mobile (QR scan): input nomor meja agar pelanggan hanya memantau bill mejanya sendiri
+  // State khusus mode mobile (QR scan): dikelola murni lewat URL (?meja= / ?table=)
   const [selectedMobileTable, setSelectedMobileTable] = useState(
-    readInitialMobileTable
+    readMobileTableFromUrl
   )
-  const [tableInputDraft, setTableInputDraft] = useState(readInitialMobileTable)
+  const [tableInputDraft, setTableInputDraft] = useState(readMobileTableFromUrl)
   const [tableInputError, setTableInputError] = useState(null)
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return undefined
+    const handlePopState = () => {
+      const fromUrl = readMobileTableFromUrl()
+      setSelectedMobileTable(fromUrl)
+      setTableInputDraft(fromUrl)
+      setTableInputError(null)
+    }
+    window.addEventListener('popstate', handlePopState)
+    return () => window.removeEventListener('popstate', handlePopState)
+  }, [])
 
   const {
     width: containerWidth,
@@ -312,11 +299,11 @@ export default function CustomerDisplayPage({
     setTableInputError(null)
     setSelectedMobileTable(cleaned)
     setTableInputDraft(cleaned)
-    saveMobileTable(cleaned)
     try {
       const url = new URL(window.location.href)
+      url.searchParams.delete('table')
       url.searchParams.set('meja', cleaned)
-      window.history.replaceState({}, '', url.toString())
+      window.history.pushState({}, '', url.toString())
     } catch {
       // Abaikan bila history API tidak tersedia
     }
