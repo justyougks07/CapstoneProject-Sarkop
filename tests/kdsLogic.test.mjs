@@ -55,6 +55,21 @@ import {
   createTutorialDataset,
   TUTORIAL_STORE_ID,
 } from '../src/utils/tutorialDummy.js'
+import {
+  createCustomerDummyDataset,
+  CUSTOMER_DONE_HIDE_SECONDS,
+  filterBillsByTableNumber,
+  formatMobileTableDisplay,
+  getCompletedHideCountdown,
+  getCustomerBillEstimate,
+  getCustomerItemEstimate,
+  getDummyBillEstimate,
+  getDummyItemBaseMinutes,
+  getDummyItemEstimate,
+  matchesTableNumber,
+  normalizeTableInput,
+  resolveMlBillTiming,
+} from '../src/utils/customerEstimate.js'
 
 const STORE_A = '658fc576-2940-4bb4-9b79-a0c1519ff7a0'
 const STORE_B = 'f5fc6b5f-6ecf-4f2b-9258-df4ec23dd07e'
@@ -1560,4 +1575,232 @@ test('29. Mode Tutorial menghasilkan dataset dummy valid (3 bill, multi-qty, pre
   assert.equal(spawned.transaction.receipt_number, 104)
   assert.equal(spawned.transaction.store_id, TUTORIAL_STORE_ID)
   assert.ok(spawned.items.length >= 2)
+})
+
+test('30. Estimasi dummy Customer Display deterministik per menu, status item, dan dataset preview', () => {
+  // Menu dikenal memakai estimasi tetap
+  assert.equal(
+    getDummyItemBaseMinutes('Nasi Goreng Rempah Beef Shortplate', '02 NASI GORENG'),
+    12
+  )
+  assert.equal(getDummyItemBaseMinutes('Air Mineral', '07 MINUMAN'), 2)
+
+  // Menu baru di luar tabel tetap deterministik
+  const unknownA = getDummyItemBaseMinutes('Es Matcha Latte', 'Minuman')
+  const unknownB = getDummyItemBaseMinutes('Es Matcha Latte', 'Minuman')
+  assert.equal(unknownA, unknownB)
+  assert.ok(unknownA >= 2 && unknownA <= 5)
+
+  // Mapping status item ke label ramah pelanggan
+  const cookingEst = getDummyItemEstimate({
+    item_name: 'Nasi Goreng Rempah Beef Shortplate',
+    status: 'cooking',
+  })
+  assert.equal(cookingEst.timeLabel, '± 12 mnt')
+  assert.equal(cookingEst.statusLabel, 'Sedang Dimasak')
+  assert.equal(cookingEst.statusTone, 'process')
+
+  const doneEst = getDummyItemEstimate({
+    item_name: 'Kosu Butterscotch',
+    status: 'done',
+  })
+  assert.equal(doneEst.timeLabel, '0 mnt')
+  assert.equal(doneEst.statusLabel, 'Selesai')
+  assert.equal(doneEst.statusTone, 'ready')
+
+  // Dataset dummy preview berisi 8 bill (#8546-#8553) dengan nomor meja & nama pemesan
+  const nowMs = Date.parse('2026-12-17T04:00:00Z')
+  const dummy = createCustomerDummyDataset({ nowMs, storeTimeZone: 'UTC' })
+  assert.equal(dummy.bills.length, 8)
+  const bill8546 = dummy.bills.find((b) => b.receiptNumber === 8546)
+  const bill8552 = dummy.bills.find((b) => b.receiptNumber === 8552)
+  assert.ok(bill8546)
+  assert.ok(bill8552)
+  assert.equal(bill8546.tableNumber, '04')
+  assert.equal(bill8546.customerName, 'Andi Pratama')
+  assert.equal(bill8552.tableNumber, '05')
+  assert.equal(bill8552.customerName, 'Fajar Nugroho')
+  assert.equal(bill8552.status, STATUS_SELESAI)
+
+  const lateBillEst = getDummyBillEstimate(bill8546, 960)
+  assert.equal(lateBillEst.barTier, 'late')
+  assert.equal(lateBillEst.showDot, true)
+
+  const doneBillEst = getDummyBillEstimate(bill8552, 460)
+  assert.equal(doneBillEst.barTier, 'safe')
+  assert.equal(doneBillEst.pillText, 'Selesai')
+
+  // Countdown 1 menit (60 detik) setelah pesanan Selesai -> otomatis hilang setelah habis
+  assert.equal(CUSTOMER_DONE_HIDE_SECONDS, 60)
+  const cdActive = getCompletedHideCountdown(bill8552, nowMs)
+  assert.equal(cdActive.isDoneBill, true)
+  assert.equal(cdActive.isExpired, false)
+  assert.equal(cdActive.remainingSeconds, 55)
+
+  // 55 detik kemudian (tepat 60 detik sejak selesai) -> otomatis hilang (isExpired = true)
+  const cdExpired = getCompletedHideCountdown(bill8552, nowMs + 55_000)
+  assert.equal(cdExpired.remainingSeconds, 0)
+  assert.equal(cdExpired.isExpired, true)
+
+  // Bill yang masih Dalam Proses tidak pernah expired
+  const cdInProcess = getCompletedHideCountdown(bill8546, nowMs + 120_000)
+  assert.equal(cdInProcess.isDoneBill, false)
+  assert.equal(cdInProcess.isExpired, false)
+})
+
+test('31. Filter nomor meja mode mobile QR mencocokkan variasi input dan mengisolasi bill per meja', () => {
+  assert.equal(normalizeTableInput('04'), '4')
+  assert.equal(normalizeTableInput('Meja 04'), '4')
+  assert.equal(normalizeTableInput('meja 4'), '4')
+  assert.equal(normalizeTableInput('#4'), '4')
+  assert.equal(normalizeTableInput('TakeAway'), 'take away')
+  assert.equal(normalizeTableInput('take-away'), 'take away')
+  assert.equal(normalizeTableInput('   '), '')
+
+  assert.equal(formatMobileTableDisplay('04'), 'Meja 04')
+  assert.equal(formatMobileTableDisplay('Meja 12'), 'Meja 12')
+  assert.equal(formatMobileTableDisplay('takeaway'), 'Take Away')
+
+  const nowMs = Date.parse('2026-12-17T04:00:00Z')
+  const dummy = createCustomerDummyDataset({ nowMs, storeTimeZone: 'UTC' })
+
+  const meja4Bills = filterBillsByTableNumber(dummy.bills, '4')
+  assert.equal(meja4Bills.length, 1)
+  assert.equal(meja4Bills[0].receiptNumber, 8546)
+
+  const meja04Prefixed = filterBillsByTableNumber(dummy.bills, 'Meja 04')
+  assert.equal(meja04Prefixed.length, 1)
+  assert.equal(meja04Prefixed[0].receiptNumber, 8546)
+
+  const takeAwayBills = filterBillsByTableNumber(dummy.bills, 'takeaway')
+  assert.equal(takeAwayBills.length, 1)
+  assert.equal(takeAwayBills[0].receiptNumber, 8548)
+
+  assert.equal(matchesTableNumber({ table_number: '04' }, '14'), false)
+  assert.equal(filterBillsByTableNumber(dummy.bills, '99').length, 0)
+  assert.equal(filterBillsByTableNumber(dummy.bills, '').length, 0)
+})
+
+test('33. getCustomerBillEstimate memakai prediksi ML jika tersedia dan fallback mulus saat offline', () => {
+  const nowMs = Date.parse('2026-12-17T10:00:00Z')
+  const dataset = createCustomerDummyDataset({
+    nowMs,
+    storeTimeZone: 'UTC',
+  })
+  const activeBill = dataset.bills.find((b) => b.status === STATUS_DALAM_PROSES)
+  assert.ok(activeBill)
+
+  const fallback = getCustomerBillEstimate(activeBill, 120, null)
+  assert.equal(fallback.source, 'fallback')
+  assert.equal(
+    fallback.pillText,
+    getDummyBillEstimate(activeBill, 120).pillText
+  )
+
+  const liveMl = getCustomerBillEstimate(activeBill, 180, {
+    rangeMin: 10,
+    rangeMax: 14,
+    isSynthetic: true,
+  })
+  assert.equal(liveMl.source, 'ml')
+  assert.equal(liveMl.pillText, '7–11 mnt')
+  assert.equal(liveMl.subtitleText, 'ML: 10–14 mnt')
+  assert.equal(liveMl.barTier, 'safe')
+
+  const overdueMl = getCustomerBillEstimate(activeBill, 15 * 60, {
+    rangeMin: 10,
+    rangeMax: 14,
+    isSynthetic: true,
+  })
+  assert.equal(overdueMl.pillText, '± 1 mnt')
+  assert.equal(overdueMl.barTier, 'late')
+  assert.equal(overdueMl.pillTier, 'late')
+})
+
+test('34. getCustomerItemEstimate menambah waktu tunggu antrean dari /predict-queue secara dinamis', () => {
+  const nowMs = Date.parse('2026-12-19T10:22:00Z')
+  const bill = {
+    status: STATUS_DALAM_PROSES,
+    displayGroups: [
+      { item_name: 'Nasi Beef Shortplate - Normal', qty: 1, status: 'pending' },
+      { item_name: 'Air Mineral', qty: 1, status: 'pending' },
+      { item_name: 'Telur', qty: 1, status: 'done' },
+    ],
+  }
+  const busyMl = {
+    rangeMin: 22,
+    rangeMax: 28,
+    remainingMin: 22,
+    remainingMax: 28,
+    fetchedAtMs: nowMs,
+    positionInQueue: 9,
+    queueStatus: 'waiting',
+    isSynthetic: false,
+  }
+
+  const baseNasi = getDummyItemEstimate(bill.displayGroups[0])
+  const dynNasi = getCustomerItemEstimate(bill.displayGroups[0], bill, busyMl, nowMs)
+  const dynDrink = getCustomerItemEstimate(bill.displayGroups[1], bill, busyMl, nowMs)
+  const dynDone = getCustomerItemEstimate(bill.displayGroups[2], bill, busyMl, nowMs)
+
+  assert.ok(dynNasi.remainingMinutes > baseNasi.remainingMinutes)
+  assert.ok(dynNasi.remainingMinutes <= busyMl.remainingMax)
+  assert.ok(dynDrink.remainingMinutes > getDummyItemEstimate(bill.displayGroups[1]).remainingMinutes)
+  assert.equal(dynDone.isDone, true)
+})
+
+test('35. Estimasi Customer Display berkurang sesuai waktu berlalu sejak pesanan masuk dan menjadi merah saat lewat target', () => {
+  const orderedAtMs = Date.parse('2026-12-19T10:28:00Z')
+  const bill = {
+    status: STATUS_DALAM_PROSES,
+    occurredAtMs: orderedAtMs,
+    displayGroups: [
+      { item_name: 'Nasi Beef Shortplate - Normal', qty: 1, status: 'pending' },
+      { item_name: 'Air Mineral', qty: 1, status: 'pending' },
+    ],
+  }
+  const mlQueueEst = {
+    estimateMinutes: 24,
+    rangeMin: 22,
+    rangeMax: 27,
+    remainingMinutes: 11,
+    remainingMin: 9,
+    remainingMax: 14,
+    targetMinutes: 11,
+    targetMin: 9,
+    targetMax: 14,
+    positionInQueue: 1,
+    queueStatus: 'waiting',
+    isSynthetic: false,
+  }
+
+  const t4 = resolveMlBillTiming(mlQueueEst, 4 * 60)
+  assert.equal(t4.remainingSeconds, 7 * 60)
+  assert.equal(t4.isOverdue, false)
+  const cd4 = getCustomerBillEstimate(bill, 4 * 60, mlQueueEst)
+  assert.equal(cd4.pillText, '5–10 mnt')
+  assert.equal(cd4.isOverdue, false)
+
+  const t13 = resolveMlBillTiming(mlQueueEst, 13 * 60 + 12)
+  assert.equal(t13.remainingSeconds, -132)
+  assert.equal(t13.isOverdue, true)
+  const cd13 = getCustomerBillEstimate(bill, 13 * 60 + 12, mlQueueEst)
+  assert.equal(cd13.barTier, 'late')
+  assert.equal(cd13.pillTier, 'late')
+  assert.equal(cd13.isOverdue, true)
+
+  const itemAtStart = getCustomerItemEstimate(
+    bill.displayGroups[0],
+    bill,
+    mlQueueEst,
+    orderedAtMs
+  )
+  const itemAt13m = getCustomerItemEstimate(
+    bill.displayGroups[0],
+    bill,
+    mlQueueEst,
+    orderedAtMs + 13 * 60_000
+  )
+  assert.ok(itemAt13m.remainingMinutes < itemAtStart.remainingMinutes)
+  assert.equal(itemAt13m.remainingMinutes, 1)
 })

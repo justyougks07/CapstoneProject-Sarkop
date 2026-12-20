@@ -745,6 +745,8 @@ export function buildSmartQueueItems(bills) {
         billKey: bill.billKey,
         receiptNumber: bill.receiptNumber,
         transactionCode: bill.transactionCode,
+        tableNumber: bill.tableNumber ?? null,
+        customerName: bill.customerName ?? null,
         occurredAt: bill.occurredAt,
         occurredAtMs: bill.occurredAtMs ?? 0,
         lineNumber,
