@@ -137,6 +137,138 @@ lebih baik daripada depth 3 (1,229 vs 1,240), dan learning rate hampir tidak ber
 Artefak di `models/`: `model.joblib`, `baseline.json` (fallback), `menu_mapping.json`, `metadata.json`
 (versi, tanggal latih, fitur, metrik, rentang, offset store, `is_synthetic`).
 
+## 4a. Estimasi berbasis antrean (`/predict-queue`, DRAFT)
+Model `/predict` di atas hanya tahu **jumlah** bill yang masuk 15 menit terakhir, tidak tahu isinya. Pendekatan
+baru memisahkan dua hal:
+
+```
+estimasi selesai = waktu tunggu sampai dapat giliran + waktu masak pesanan itu sendiri (+ waktu menyajikan)
+```
+
+> ⚠️ Semua angka di bagian ini memakai label **SINTETIS** dan asumsi dapur yang **belum dikonfirmasi** ke Sarkop.
+> Respons dan metadata membawa `is_synthetic: true`.
+
+### Alur
+1. **Profil waktu masak per menu** (`estimator/menu_profile.py`, hasil di `data/processed/menu_time_profile.json`
+   dan `models/queue/`). Nilai awal per kategori dari `label.synthetic` di config (Nasi 8, Mie 7, Snack 5, Minuman 3,
+   Topping/Lainnya 1 menit, +0,75 menit per porsi tambahan). **Perkiraan staf dapur per menu** diisi di
+   `config/menu_time_overrides.csv`, lalu latih ulang. Nanti nilainya bisa dihitung dari waktu selesai asli KDS.
+   Waktu kerja satu bill = waktu dasar item terberat + tambahan per porsi lain (sama dengan aturan lama).
+2. **Rekonstruksi antrean historis** (`estimator/queue_sim.py`). Bill diurutkan menurut `occurred_at` per store
+   (FIFO). Dapur memasak `kitchen_slots` pesanan bersamaan. Saat tiap bill masuk dibuat snapshot dari bill
+   **sebelumnya** yang belum selesai: sisa beban kerja, jumlah bill dan porsi di depan, dan perkiraan kapan bill itu
+   mulai dimasak. Hasilnya `data/processed/queue_training.csv` (diabaikan git karena berasal dari transaksi asli).
+3. **Label sintetis antrean** (`queue_label` di config). Dapur yang disimulasikan memakai waktu masak = profil x faktor
+   acak lognormal (sigma 0.2, rata-rata 1), lalu durasi = tunggu + masak +
+   handover 2 menit + noise N(0; 1.0). Variasi
+   waktu masak itu **tidak diketahui** model maupun simulasi estimasi, mirip dapur sungguhan. Aturan label lama tetap
+   dipakai model `/predict`.
+4. **Model** (`estimator/train_queue.py`, ikut dijalankan `python -m estimator.train`). Fitur: jumlah item, porsi per
+   kategori, jam, hari, jam sibuk, ditambah `own_workload_minutes`, `queue_workload_minutes`, `queue_items_ahead`,
+   `queue_bills_ahead`, dan `wait_minutes`. `queue_10m`/`queue_15m` **tidak dipakai**, karena `/predict-queue` hanya
+   menerima pesanan aktif sehingga jumlah bill 15 menit terakhir tidak bisa dihitung dengan benar saat serving.
+
+### Asumsi `kitchen_slots` = 5
+Angka ini **perkiraan 5 wajan**, belum dikonfirmasi. Dengan pesanan asli Sarkop (sampai 38 bill per jam) dan waktu
+masak sintetis (rata-rata 8,8 menit per bill), jumlah slot sangat menentukan:
+
+| kitchen_slots | Tunggu median | Tunggu p90 | Tunggu maks | Bill yang melewati 60 menit |
+|---|---|---|---|---|
+| 2 | 14,8 menit | 131,3 menit | 495 menit | 25,8% |
+| 3 | 0 | 18,3 menit | 125 menit | 2,0% |
+| 5 | 0 | 1,2 menit | 24 menit | 0% |
+
+Dengan 2 slot sekitar seperempat pesanan historis akan menunggu lebih dari satu jam, jadi 2 tidak dipakai sebagai
+default. Ubah `kitchen.kitchen_slots` di config setelah ada jawaban Sarkop, lalu jalankan `python -m estimator.train`.
+
+### Perbandingan (split kronologis yang sama, tuning di validasi)
+
+| Pendekatan | Konfigurasi | MAE val | RMSE val | MAE test | RMSE test |
+|---|---|---|---|---|---|
+| Simulasi murni (tanpa ML) | profil + FIFO 5 slot | 1,636 | 2,111 | 1,666 | 2,149 |
+| Model sekarang, fitur lama | GB lr=0,05, depth=6 | 1,702 | 2,230 | 1,958 | 2,701 |
+| **Model + fitur beban antrean (terpilih)** | GB lr=0,05, depth=3 | 1,630 | 2,108 | 1,717 | 2,271 |
+
+- **Pembanding batas bawah:** "oracle" yang tahu waktu tunggu sebenarnya tetapi hanya tahu waktu masak dari profil
+  mendapat MAE test 1,592. Noise saja memberi MAE 0,798.
+- **Model fitur lama paling buruk** (MAE test 1,958): tanpa isi antrean ia tidak
+  tahu beban dapur.
+- **Model beban antrean dipilih karena MAE validasinya terendah**, tetapi selisihnya dengan simulasi murni sangat kecil
+  (0,005 menit), dan **di data test simulasi
+  murni justru sedikit lebih baik** (1,666 lawan 1,717).
+  Aturan pemilihan tidak diubah setelah melihat test. Kesimpulan yang jujur: dengan label sintetis ini, ML **tidak**
+  terbukti lebih baik dari simulasi. Wajar, karena label dibuat dari simulasi berstruktur sama. Manfaat ML baru bisa
+  dinilai dengan waktu selesai asli dari KDS.
+- Rentang "sekitar X-Y menit": residual kuantil 10% dan 90% validasi = [-2.43;
+  +2.82] menit; cakupan validasi 80.0%, test
+  78.2%.
+
+Tabel lengkap: `reports/model_comparison.md`, bagian "Estimasi berbasis antrean".
+
+### Saat serving
+- `POST /predict-queue` menerima **semua pesanan aktif** dan `now`. Pesanan diurutkan menurut `ordered_at` (FIFO).
+- Pesanan `cooking` menempati slot sampai sisa waktu masaknya habis (dari `started_at`); `waiting` menunggu giliran.
+  Bila `status` bernilai `null`, posisinya ditentukan dari urutan FIFO dan slot dapur (pesanan di belakang pesanan
+  yang menunggu juga menunggu, dan jumlah `cooking` tidak melebihi slot yang tersisa). `status_source: "antrean"`
+  dan sebuah peringatan menandainya, supaya FS tahu status itu bukan dari kasir.
+- Kolom opsional yang `null` dilewati: endpoint tidak error dan tidak mengisinya dengan angka bawaan. Kolom wajib
+  (`store_id`, `now`, `orders`, `order_id`, `ordered_at`, `items`) tetap wajib.
+- Pesanan berstatus `hold` (ditahan) tidak ikut antrean, tidak diestimasi, dan dilaporkan di `held_order_ids`.
+  Status ini tidak disimpan di service; FS mengirimnya setiap request.
+- Tanpa `batching`, estimasi sebuah pesanan **hanya dihitung dari pesanan di depannya**, jadi pesanan baru tidak
+  mengubah estimasi pesanan yang sudah dikirim. Dengan `target_order_id`, hanya estimasi pesanan itu yang dikembalikan.
+- Untuk pesanan yang sudah lama menunggu: estimasi = waktu yang sudah berlalu + sisa yang diprediksi dari kondisi
+  dapur sekarang. Ini pendekatan, karena model dilatih pada saat pesanan masuk.
+- Bila model antrean gagal dimuat: `method: "fallback"` (simulasi murni). Bila artefak antrean tidak ada: `503`.
+  `/predict` tidak terpengaruh.
+
+### Penggabungan menu yang sama (`batching`, v0.5.0, DRAFT)
+Estimasi yang dihitung per pesanan sendiri-sendiri terlalu lama bila dua pesanan nasi goreng sebenarnya dimasak dalam
+satu wajan. Aturan penggabungan dikirim FS di setiap request (objek `batching`, opsional), bukan disimpan atau
+dipelajari model. Semua kolomnya boleh `null`:
+
+| Field | Arti | Bila `null` |
+|---|---|---|
+| `items` | Opsi centang menu. Daftarnya dari `GET /menu-items` (pemetaan menu tim DS). | penggabungan tidak dipakai |
+| `items[].item_name` | Nama menu. | baris dilewati |
+| `items[].checked` | Dicentang boleh digabung (tidak dikirim = dicentang). | baris dilewati |
+| `items[].max_portions` | Porsi maksimal sekali masak. | tanpa batas |
+| `allow_overtake` | Izin penyalipan. `false` = hanya boleh bergabung tanpa menyalip. | dilewati |
+| `max_overtake_orders` | Batas antrean: berapa pesanan menunggu yang boleh disalip saat bergabung. | tanpa batas |
+| `join_window_minutes` | Boleh ikut wajan yang sudah mulai dimasak sampai X menit setelah mulai. | hanya bergabung dengan pesanan yang belum dimasak |
+
+Menu yang dikirim dua kali tidak membuat error: digabung, dan batas porsi terkecil yang dipakai.
+
+- Pesanan yang menunggu boleh menyalip **hanya** untuk ikut wajan pesanan di depannya, yaitu bila menunya dicentang
+  dan sama, semua batas di atas terpenuhi, **dan** hasilnya lebih cepat daripada dimasak sendiri. Bila tidak, pesanan
+  tetap di urutan antreannya. Bila ada slot kosong, pesanan tidak digabung.
+- **Hanya menu yang dicentang** yang ikut wajan. Menu lain di pesanan yang sama (mis. Indomie yang tidak dicentang)
+  tetap dimasak di posisi antrean pesanan itu, dan pesanan siap saat bagian terakhirnya selesai.
+- Menu yang digabung dihitung sebagai satu pekerjaan (menu terberat + tambahan per porsi, bukan dijumlahkan penuh).
+  Bila semua menunya ikut wajan, kedua pesanan mendapat `estimated_ready_at` yang sama (`batched_with` berisi
+  pasangannya). Pesanan yang diikuti bisa bertambah sedikit karena porsinya bertambah, dan pesanan lain bisa ikut
+  bergeser sedikit karena beban di depannya berubah. Satu pesanan hanya ikut satu wajan.
+- Contoh dari service lokal (5 slot penuh, TRX-0107 di-hold, TRX-0108 ikut wajan TRX-0106): TRX-0108 siap 19.43,
+  bukan 19.44. Selisihnya kecil karena slot cepat kosong. Manfaatnya terasa saat banyak pesanan menunggu.
+- **Model tidak dilatih ulang** untuk fitur ini. Penggabungan diterapkan pada jadwal antrean sebelum fitur dihitung,
+  lalu model yang sama memprediksi sisa waktunya. Tidak ada data dapur yang mencatat penggabungan, jadi manfaatnya
+  belum bisa diukur. Mengevaluasinya dengan label simulasi yang juga memakai aturan ini hanya akan membuktikan
+  asumsinya sendiri.
+- Tanpa `batching` dan tanpa `hold`, hasilnya identik dengan v0.3.0 pada 300 skenario acak, kecuali 43 skenario
+  dengan input yang bertentangan (lebih banyak `cooking` daripada slot). Pada kasus itu status kosong sekarang
+  tidak lagi menambah pesanan `cooking` melebihi slot.
+- v0.5.0 dibanding v0.4.0 pada 400 skenario acak per jenis: identik tanpa `batching`, identik untuk pesanan satu menu
+  (107 estimasi di dalamnya hasil penggabungan), dan berubah di 61 skenario pesanan banyak menu karena aturan
+  "hanya menu dicentang".
+
+### Keterbatasan
+- Label, waktu masak per menu, `kitchen_slots`, dan handover semuanya **asumsi**. Akurasi dunia nyata belum diketahui.
+- Model antrean belum mendukung label asli KDS, karena KDS tidak mencatat kapan pesanan **mulai** dimasak.
+- Tidak memodelkan stasiun terpisah (mis. minuman disiapkan di bar). Penggabungan menu hanya mengikuti aturan dari
+  request dan belum divalidasi dengan dapur Sarkop.
+- Beberapa nama menu dipetakan tim DS ke kategori `Lainnya` (waktu dasar 1 menit), mis. "Nasi Goreng Ayam Suwir".
+  Waktu masaknya akan terlalu singkat sampai diisi di `config/menu_time_overrides.csv` atau pemetaannya diperbaiki.
+
 ## 5. Cara menjalankan
 ```bash
 cd ml-service
@@ -144,8 +276,8 @@ python -m venv .venv && source .venv/bin/activate      # Windows: .venv\Scripts\
 pip install -r requirements.txt
 cp .env.example .env                                   # isi GEMINI_* bila ingin pesan AI
 
-python -m estimator.preprocess     # (opsional) laporan preprocessing
-python -m estimator.train          # latih ulang -> models/ dan reports/
+python -m estimator.preprocess     # (opsional) laporan preprocessing dan profil waktu masak
+python -m estimator.train          # latih ulang /predict dan model antrean -> models/, models/queue/, reports/
 uvicorn app.main:app --reload --port 8000
 # Swagger: http://localhost:8000/docs  (UI-nya memuat aset dari CDN jsdelivr, jadi browser butuh internet)
 python -m pytest                   # jalankan test
@@ -403,27 +535,33 @@ sekitar 300 MB.
 | Dokumentasi API yang bisa dicoba | Selesai | `GET /docs` |
 
 ## Pengujian
-`python -m pytest` menjalankan 101 test di `tests/`: fitur tanpa informasi masa depan, store berbeda dengan
+`python -m pytest` menjalankan 157 test di `tests/`: fitur tanpa informasi masa depan, store berbeda dengan
 `transaction_code` sama, offset zona waktu per store, preprocessing (duplikat, kosong, Uncategorized, item tak
 dikenal, konflik menu), aturan label sintetis, loader label asli dengan data contoh, input tidak valid, item dan
 store tidak dikenal, model hilang atau rusak (fallback), tanpa artefak (503), Gemini gagal (429, 5xx, 4xx,
 timeout, output tidak valid), retry lalu sukses, dan CORS. Untuk pesan AI:
 aturan "sejak dipesan", prompt tanpa data pelanggan, cache, cooldown 429, batas serentak, batas waktu di bawah
 4 detik, dan script evaluasi. Untuk chatbot: penolakan, RAG, jawaban tidak aman, info kosong, keluhan, Telegram, dan
-API key. Semua test memakai Gemini dan Telegram tiruan. Satu test dilewati bila `items_all.csv` tidak ada.
+API key. Untuk antrean: antrean kosong, 1 slot lawan 2 slot, sisa kerja pesanan yang sedang dimasak, slot penuh,
+tanpa kebocoran waktu (bill sesudahnya dan store lain tidak mengubah snapshot), profil per menu dan override,
+`/predict-queue` (normal, pesanan baru tidak mengubah yang di depan, status FIFO, tebakan tidak melebihi slot,
+hold, penggabungan dan batasnya, kolom `null` tanpa error, izin salip, hanya menu dicentang,
+`status_source`, `GET /menu-items`, input tidak valid, fallback, 503, API key). Semua test memakai Gemini dan Telegram tiruan. Satu test dilewati bila `items_all.csv` tidak ada.
 
 ## Struktur folder
 ```
 ml-service/
-├─ config/settings.yaml      # path, zona waktu, parameter label sintetis, split, rentang
+├─ config/settings.yaml      # path, zona waktu, label sintetis, kitchen_slots, split, rentang
+├─ config/menu_time_overrides.csv  # perkiraan waktu masak per menu dari staf dapur (opsional)
 ├─ estimator/                # data_prep, preprocess, features, labels, baseline, train, predictor, eval_messages,
+│                            # menu_profile, queue_sim, train_queue, queue_predictor,
 │                            # text_models, train_text_models, build_*, eval_chat
 ├─ app/                      # FastAPI (main, schemas, message_context, gemini_client, rag, chatbot, telegram, telegram_bot)
 ├─ prompts/                  # template prompt, few-shot, pesan fallback
 ├─ knowledge/                # bahan RAG: menu.json, info_usaha.json
 ├─ Dockerfile
 ├─ data/raw|processed|samples|intent
-├─ models/                   # artefak hasil train
+├─ models/                   # artefak hasil train; models/queue/ untuk /predict-queue
 ├─ reports/                  # laporan preprocessing, perbandingan model, evaluasi pesan AI
 ├─ docs/api-contract.md
 └─ tests/

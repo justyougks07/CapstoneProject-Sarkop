@@ -1,0 +1,5 @@
+# Perkiraan waktu masak per menu dari staf dapur Sarkop (menit). Satu baris per menu.
+# item_name harus sama dengan nama di POS. Kolom yang dikosongkan memakai nilai kategori.
+# Contoh (hapus tanda # untuk memakai):
+# Nasi Beef Shortplate,9,0.75,perkiraan staf dapur
+item_name,base_minutes,per_extra_qty_minutes,catatan

@@ -1,6 +1,6 @@
 {
-  "model_version": "eta-20261215060255-synthetic",
-  "trained_at": "2026-12-15T06:02:55.920568+00:00",
+  "model_version": "eta-20261218093915-synthetic",
+  "trained_at": "2026-12-18T09:39:15.789628+00:00",
   "is_synthetic": true,
   "synthetic_warning": "Metrik dihitung terhadap label SINTETIS dari aturan di config; tidak mewakili akurasi dunia nyata. Model kemungkinan besar hanya mempelajari ulang aturan pembuatnya.",
   "label_source": "synthetic",
@@ -171,7 +171,7 @@
       "params": {
         "alpha": 0.1
       },
-      "fit_seconds": 0.05,
+      "fit_seconds": 0.24,
       "val_mae": 1.5566,
       "val_rmse": 1.9879
     },
@@ -209,7 +209,7 @@
         "max_depth": 6,
         "min_samples_leaf": 1
       },
-      "fit_seconds": 0.71,
+      "fit_seconds": 0.88,
       "val_mae": 1.255,
       "val_rmse": 1.57
     },
@@ -220,7 +220,7 @@
         "max_depth": 6,
         "min_samples_leaf": 10
       },
-      "fit_seconds": 0.68,
+      "fit_seconds": 0.92,
       "val_mae": 1.2534,
       "val_rmse": 1.5669
     },
@@ -231,7 +231,7 @@
         "max_depth": 12,
         "min_samples_leaf": 1
       },
-      "fit_seconds": 1.1,
+      "fit_seconds": 1.64,
       "val_mae": 1.2569,
       "val_rmse": 1.5722
     },
@@ -242,7 +242,7 @@
         "max_depth": 12,
         "min_samples_leaf": 10
       },
-      "fit_seconds": 0.95,
+      "fit_seconds": 1.37,
       "val_mae": 1.2421,
       "val_rmse": 1.5554
     },
@@ -253,7 +253,7 @@
         "max_depth": null,
         "min_samples_leaf": 1
       },
-      "fit_seconds": 1.93,
+      "fit_seconds": 2.39,
       "val_mae": 1.3296,
       "val_rmse": 1.6695
     },
@@ -264,7 +264,7 @@
         "max_depth": null,
         "min_samples_leaf": 10
       },
-      "fit_seconds": 1.1,
+      "fit_seconds": 1.39,
       "val_mae": 1.2449,
       "val_rmse": 1.5604
     },
@@ -275,7 +275,7 @@
         "max_depth": 3,
         "max_iter": 300
       },
-      "fit_seconds": 0.25,
+      "fit_seconds": 0.16,
       "val_mae": 1.2395,
       "val_rmse": 1.5433
     },
@@ -286,7 +286,7 @@
         "max_depth": 6,
         "max_iter": 300
       },
-      "fit_seconds": 0.24,
+      "fit_seconds": 0.17,
       "val_mae": 1.2288,
       "val_rmse": 1.5323
     },
@@ -297,7 +297,7 @@
         "max_depth": 3,
         "max_iter": 300
       },
-      "fit_seconds": 0.11,
+      "fit_seconds": 0.08,
       "val_mae": 1.2393,
       "val_rmse": 1.5442
     },
@@ -308,7 +308,7 @@
         "max_depth": 6,
         "max_iter": 300
       },
-      "fit_seconds": 0.11,
+      "fit_seconds": 0.1,
       "val_mae": 1.2303,
       "val_rmse": 1.5339
     }
@@ -321,5 +321,71 @@
     "mae": 1.943,
     "rmse": 2.5781
   },
-  "item_match_rate_pct": 100.0
+  "item_match_rate_pct": 100.0,
+  "queue_model": {
+    "model_version": "eta-queue-20261218093917-synthetic",
+    "trained_at": "2026-12-18T09:39:17.950566+00:00",
+    "is_synthetic": true,
+    "method": "model",
+    "selected": {
+      "model": "gradient_boosting_queue",
+      "params": {
+        "learning_rate": 0.05,
+        "max_depth": 3,
+        "max_iter": 300
+      }
+    },
+    "kitchen": {
+      "kitchen_slots": 5,
+      "handover_minutes": 2
+    },
+    "best_per_model": {
+      "simulasi_murni": {
+        "params": {
+          "kitchen_slots": 5,
+          "handover_minutes": 2.0
+        },
+        "val_mae": 1.6357,
+        "val_rmse": 2.111
+      },
+      "gradient_boosting_current": {
+        "params": {
+          "learning_rate": 0.05,
+          "max_depth": 6,
+          "max_iter": 300
+        },
+        "val_mae": 1.7019,
+        "val_rmse": 2.2303
+      },
+      "gradient_boosting_queue": {
+        "params": {
+          "learning_rate": 0.05,
+          "max_depth": 3,
+          "max_iter": 300
+        },
+        "val_mae": 1.6304,
+        "val_rmse": 2.1077
+      }
+    },
+    "test_metrics": {
+      "simulasi_murni": {
+        "mae": 1.6663,
+        "rmse": 2.1491
+      },
+      "gradient_boosting_current": {
+        "mae": 1.958,
+        "rmse": 2.7013
+      },
+      "gradient_boosting_queue": {
+        "mae": 1.7167,
+        "rmse": 2.2705
+      }
+    },
+    "noise_floor_mae": 0.7979,
+    "oracle_known_wait_test": {
+      "mae": 1.592,
+      "rmse": 2.0584
+    },
+    "artifacts": "models/queue/"
+  }
 }

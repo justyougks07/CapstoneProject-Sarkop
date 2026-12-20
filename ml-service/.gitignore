@@ -9,3 +9,5 @@ data/raw/items_all.csv
 data/processed/bills.csv
 # Dataset publik, diunduh otomatis oleh estimator.train_text_models
 data/raw/smsa/
+# Tabel pelatihan model antrean (diturunkan dari transaksi asli)
+data/processed/queue_training.csv

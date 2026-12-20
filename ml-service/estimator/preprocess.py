@@ -2,14 +2,16 @@
 
     cd ml-service && python -m estimator.preprocess
 Output: data/processed/bills.csv, data/processed/store_offsets.json,
-        reports/preprocessing_report.json
+        data/processed/menu_time_profile.json, reports/preprocessing_report.json
 """
 from __future__ import annotations
 
 import json
 
+import pandas as pd
+
 from .config import load_config, resolve
-from .data_prep import assign_macro, build_bills, detect_store_offsets, load_items, load_menu_mapping
+from .data_prep import assign_macro, build_bills, detect_store_offsets, load_items, load_menu_mapping, normalize_name
 
 
 def run(cfg: dict | None = None) -> dict:
@@ -47,6 +49,12 @@ def run(cfg: dict | None = None) -> dict:
             "ordered_at_max": str(bills["ordered_at"].max()),
         },
     }
+    from .menu_profile import MenuTimeProfile, build_profile  # profil waktu masak per menu (/predict-queue)
+
+    menu = pd.read_csv(resolve(cfg["paths"]["menu_csv"]), encoding="utf-8-sig")
+    names = {normalize_name(n): " ".join(str(n).split()) for n in menu["item_name_clean"]}
+    MenuTimeProfile(build_profile(cfg, mapping, names)).save(resolve(cfg["menu_time"]["profile_json"]))
+
     rep_dir = resolve(cfg["paths"]["reports_dir"])
     rep_dir.mkdir(parents=True, exist_ok=True)
     (rep_dir / "preprocessing_report.json").write_text(

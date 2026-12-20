@@ -27,6 +27,15 @@ def trained_models(cfg):
     return mdir
 
 
+@pytest.fixture(scope="session")
+def trained_queue_models(trained_models, cfg):
+    """Pastikan artefak model antrean ada (latih bila belum)."""
+    if not (trained_models / "queue" / "metadata.json").exists():
+        from estimator.train_queue import run
+        run(cfg)
+    return trained_models
+
+
 def make_items(rows):
     cols = ["store_id", "transaction_code", "line_number", "item_name", "category", "net_quantity",
             "occurred_at", "business_hour"]

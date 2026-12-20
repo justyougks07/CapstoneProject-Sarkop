@@ -1,0 +1,271 @@
+{
+  "model_version": "eta-queue-20261218093917-synthetic",
+  "trained_at": "2026-12-18T09:39:17.950566+00:00",
+  "is_synthetic": true,
+  "synthetic_warning": "Metrik dihitung terhadap label SINTETIS dari simulasi dapur di config (kitchen_slots, profil menu, variasi waktu masak, noise); tidak mewakili akurasi dunia nyata. Simulasi murni diuntungkan karena label dibuat dengan struktur antrean yang sama.",
+  "kitchen": {
+    "kitchen_slots": 5,
+    "handover_minutes": 2
+  },
+  "queue_label_config": {
+    "service_time_sigma": 0.2,
+    "noise_std_minutes": 1.0,
+    "random_seed": 42,
+    "training_table": "data/processed/queue_training.csv"
+  },
+  "label_bounds": [
+    2.0,
+    60.0
+  ],
+  "method": "model",
+  "selected": {
+    "model": "gradient_boosting_queue",
+    "params": {
+      "learning_rate": 0.05,
+      "max_depth": 3,
+      "max_iter": 300
+    }
+  },
+  "feature_columns": [
+    "n_lines",
+    "total_qty",
+    "qty_minuman",
+    "qty_makanan_berat_nasi",
+    "qty_makanan_berat_mie",
+    "qty_snack_roti_bakar",
+    "qty_topping_tambahan",
+    "qty_lainnya",
+    "hour_local",
+    "dow_local",
+    "is_busy_hour",
+    "own_workload_minutes",
+    "queue_workload_minutes",
+    "queue_items_ahead",
+    "queue_bills_ahead",
+    "wait_minutes"
+  ],
+  "macro_categories": [
+    "Minuman",
+    "Makanan Berat (Nasi)",
+    "Makanan Berat (Mie)",
+    "Snack & Roti Bakar",
+    "Topping & Tambahan",
+    "Lainnya"
+  ],
+  "busy_hours_local": [
+    0,
+    19,
+    20,
+    21,
+    22,
+    23
+  ],
+  "quantity_caps": {
+    "n_lines": 14.0,
+    "total_qty": 26.0,
+    "qty_minuman": 13.0,
+    "qty_makanan_berat_nasi": 9.0,
+    "qty_makanan_berat_mie": 4.401000000001659,
+    "qty_snack_roti_bakar": 5.0,
+    "qty_topping_tambahan": 7.0,
+    "qty_lainnya": 1.0
+  },
+  "store_offsets_hours": {
+    "658fc576-2940-4bb4-9b79-a0c1519ff7a0": 7,
+    "f5fc6b5f-6ecf-4f2b-9258-df4ec23dd07e": 8
+  },
+  "default_offset_hours": 8,
+  "interval": {
+    "lower_residual": -2.4282695078961662,
+    "upper_residual": 2.8188437385719975,
+    "quantiles": [
+      0.1,
+      0.9
+    ],
+    "coverage_validation": 0.8001,
+    "coverage_test": 0.7818
+  },
+  "simulation_interval": {
+    "lower_residual": -2.436859293006254,
+    "upper_residual": 2.8152651201321532
+  },
+  "noise_floor_mae": 0.7979,
+  "oracle_known_wait_test": {
+    "mae": 1.592,
+    "rmse": 2.0584
+  },
+  "split": {
+    "train": [
+      "2026-09-26 16:07:16+00:00",
+      "2026-11-26 09:12:12+00:00",
+      17600
+    ],
+    "validation": [
+      "2026-11-26 09:26:20+00:00",
+      "2026-12-06 10:17:06+00:00",
+      3771
+    ],
+    "test": [
+      "2026-12-06 10:22:56+00:00",
+      "2026-12-15 03:13:05+00:00",
+      3772
+    ]
+  },
+  "validation_results": [
+    {
+      "model": "simulasi_murni",
+      "features": "profil menu + antrean FIFO",
+      "params": {
+        "kitchen_slots": 5,
+        "handover_minutes": 2.0
+      },
+      "fit_seconds": 0.0,
+      "val_mae": 1.6357,
+      "val_rmse": 2.111
+    },
+    {
+      "model": "gradient_boosting_current",
+      "features": "fitur lama (tanpa isi antrean)",
+      "params": {
+        "learning_rate": 0.05,
+        "max_depth": 3,
+        "max_iter": 300
+      },
+      "fit_seconds": 0.13,
+      "val_mae": 1.7083,
+      "val_rmse": 2.2367
+    },
+    {
+      "model": "gradient_boosting_current",
+      "features": "fitur lama (tanpa isi antrean)",
+      "params": {
+        "learning_rate": 0.05,
+        "max_depth": 6,
+        "max_iter": 300
+      },
+      "fit_seconds": 0.21,
+      "val_mae": 1.7019,
+      "val_rmse": 2.2303
+    },
+    {
+      "model": "gradient_boosting_current",
+      "features": "fitur lama (tanpa isi antrean)",
+      "params": {
+        "learning_rate": 0.1,
+        "max_depth": 3,
+        "max_iter": 300
+      },
+      "fit_seconds": 0.08,
+      "val_mae": 1.7092,
+      "val_rmse": 2.2361
+    },
+    {
+      "model": "gradient_boosting_current",
+      "features": "fitur lama (tanpa isi antrean)",
+      "params": {
+        "learning_rate": 0.1,
+        "max_depth": 6,
+        "max_iter": 300
+      },
+      "fit_seconds": 0.11,
+      "val_mae": 1.7049,
+      "val_rmse": 2.2332
+    },
+    {
+      "model": "gradient_boosting_queue",
+      "features": "fitur lama + beban antrean",
+      "params": {
+        "learning_rate": 0.05,
+        "max_depth": 3,
+        "max_iter": 300
+      },
+      "fit_seconds": 0.12,
+      "val_mae": 1.6304,
+      "val_rmse": 2.1077
+    },
+    {
+      "model": "gradient_boosting_queue",
+      "features": "fitur lama + beban antrean",
+      "params": {
+        "learning_rate": 0.05,
+        "max_depth": 6,
+        "max_iter": 300
+      },
+      "fit_seconds": 0.2,
+      "val_mae": 1.6328,
+      "val_rmse": 2.1084
+    },
+    {
+      "model": "gradient_boosting_queue",
+      "features": "fitur lama + beban antrean",
+      "params": {
+        "learning_rate": 0.1,
+        "max_depth": 3,
+        "max_iter": 300
+      },
+      "fit_seconds": 0.07,
+      "val_mae": 1.631,
+      "val_rmse": 2.109
+    },
+    {
+      "model": "gradient_boosting_queue",
+      "features": "fitur lama + beban antrean",
+      "params": {
+        "learning_rate": 0.1,
+        "max_depth": 6,
+        "max_iter": 300
+      },
+      "fit_seconds": 0.1,
+      "val_mae": 1.6358,
+      "val_rmse": 2.1122
+    }
+  ],
+  "best_per_model": {
+    "simulasi_murni": {
+      "params": {
+        "kitchen_slots": 5,
+        "handover_minutes": 2.0
+      },
+      "val_mae": 1.6357,
+      "val_rmse": 2.111
+    },
+    "gradient_boosting_current": {
+      "params": {
+        "learning_rate": 0.05,
+        "max_depth": 6,
+        "max_iter": 300
+      },
+      "val_mae": 1.7019,
+      "val_rmse": 2.2303
+    },
+    "gradient_boosting_queue": {
+      "params": {
+        "learning_rate": 0.05,
+        "max_depth": 3,
+        "max_iter": 300
+      },
+      "val_mae": 1.6304,
+      "val_rmse": 2.1077
+    }
+  },
+  "test_metrics": {
+    "simulasi_murni": {
+      "mae": 1.6663,
+      "rmse": 2.1491
+    },
+    "gradient_boosting_current": {
+      "mae": 1.958,
+      "rmse": 2.7013
+    },
+    "gradient_boosting_queue": {
+      "mae": 1.7167,
+      "rmse": 2.2705
+    }
+  },
+  "wait_stats_minutes": {
+    "median": 0.0,
+    "p90": 0.93,
+    "max": 24.34
+  },
+  "menu_profile_items": 362
+}

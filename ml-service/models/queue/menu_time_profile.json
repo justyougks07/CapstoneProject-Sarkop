@@ -1,0 +1,2569 @@
+{
+ "version": 1,
+ "generated_at": "2026-12-18T09:39:15+00:00",
+ "is_synthetic": true,
+ "note": "Nilai kategori berasal dari aturan sintetis di config, belum diukur di dapur Sarkop.",
+ "unknown_macro": "Lainnya",
+ "categories": {
+  "Minuman": {
+   "base_minutes": 3.0,
+   "per_extra_qty_minutes": 0.75
+  },
+  "Makanan Berat (Nasi)": {
+   "base_minutes": 8.0,
+   "per_extra_qty_minutes": 0.75
+  },
+  "Makanan Berat (Mie)": {
+   "base_minutes": 7.0,
+   "per_extra_qty_minutes": 0.75
+  },
+  "Snack & Roti Bakar": {
+   "base_minutes": 5.0,
+   "per_extra_qty_minutes": 0.75
+  },
+  "Topping & Tambahan": {
+   "base_minutes": 1.0,
+   "per_extra_qty_minutes": 0.75
+  },
+  "Lainnya": {
+   "base_minutes": 1.0,
+   "per_extra_qty_minutes": 0.75
+  }
+ },
+ "items": {
+  "abc kopi susu": {
+   "name": "Abc Kopi Susu",
+   "macro": "Minuman",
+   "base_minutes": 3.0,
+   "per_extra_qty_minutes": 0.75,
+   "source": "category_rule"
+  },
+  "adem sari panas dalam": {
+   "name": "Adem Sari (Panas Dalam)",
+   "macro": "Minuman",
+   "base_minutes": 3.0,
+   "per_extra_qty_minutes": 0.75,
+   "source": "category_rule"
+  },
+  "ademsari": {
+   "name": "Ademsari",
+   "macro": "Minuman",
+   "base_minutes": 3.0,
+   "per_extra_qty_minutes": 0.75,
+   "source": "category_rule"
+  },
+  "air mineral": {
+   "name": "Air Mineral",
+   "macro": "Minuman",
+   "base_minutes": 3.0,
+   "per_extra_qty_minutes": 0.75,
+   "source": "category_rule"
+  },
+  "americano": {
+   "name": "Americano",
+   "macro": "Lainnya",
+   "base_minutes": 1.0,
+   "per_extra_qty_minutes": 0.75,
+   "source": "category_rule"
+  },
+  "ayam suvi": {
+   "name": "Ayam Suvi",
+   "macro": "Topping & Tambahan",
+   "base_minutes": 1.0,
+   "per_extra_qty_minutes": 0.75,
+   "source": "category_rule"
+  },
+  "ayam suwir": {
+   "name": "Ayam Suwir",
+   "macro": "Topping & Tambahan",
+   "base_minutes": 1.0,
+   "per_extra_qty_minutes": 0.75,
+   "source": "category_rule"
+  },
+  "bandrek bajigur hanjuang": {
+   "name": "Bandrek Bajigur Hanjuang",
+   "macro": "Minuman",
+   "base_minutes": 3.0,
+   "per_extra_qty_minutes": 0.75,
+   "source": "category_rule"
+  },
+  "beef shortplate 30 gr": {
+   "name": "Beef Shortplate (30 Gr)",
+   "macro": "Topping & Tambahan",
+   "base_minutes": 1.0,
+   "per_extra_qty_minutes": 0.75,
+   "source": "category_rule"
+  },
+  "beef shortplate 30gr": {
+   "name": "Beef Shortplate 30Gr",
+   "macro": "Topping & Tambahan",
+   "base_minutes": 1.0,
+   "per_extra_qty_minutes": 0.75,
+   "source": "category_rule"
+  },
+  "beng beng coklat": {
+   "name": "Beng-Beng Coklat",
+   "macro": "Minuman",
+   "base_minutes": 3.0,
+   "per_extra_qty_minutes": 0.75,
+   "source": "category_rule"
+  },
+  "berry sensation": {
+   "name": "Berry Sensation",
+   "macro": "Minuman",
+   "base_minutes": 3.0,
+   "per_extra_qty_minutes": 0.75,
+   "source": "category_rule"
+  },
+  "berry sensation dilmah exceptional": {
+   "name": "Berry Sensation (Dilmah Exceptional)",
+   "macro": "Minuman",
+   "base_minutes": 3.0,
+   "per_extra_qty_minutes": 0.75,
+   "source": "category_rule"
+  },
+  "black apple kopi apel": {
+   "name": "Black Apple - Kopi Apel",
+   "macro": "Minuman",
+   "base_minutes": 3.0,
+   "per_extra_qty_minutes": 0.75,
+   "source": "category_rule"
+  },
+  "black lemon kopi lemon": {
+   "name": "Black Lemon - Kopi Lemon",
+   "macro": "Minuman",
+   "base_minutes": 3.0,
+   "per_extra_qty_minutes": 0.75,
+   "source": "category_rule"
+  },
+  "blackcurrant": {
+   "name": "Blackcurrant",
+   "macro": "Minuman",
+   "base_minutes": 3.0,
+   "per_extra_qty_minutes": 0.75,
+   "source": "category_rule"
+  },
+  "blackcurrant ahmad tea": {
+   "name": "Blackcurrant (Ahmad Tea)",
+   "macro": "Minuman",
+   "base_minutes": 3.0,
+   "per_extra_qty_minutes": 0.75,
+   "source": "category_rule"
+  },
+  "blackcurrant dilmah": {
+   "name": "Blackcurrant (Dilmah)",
+   "macro": "Minuman",
+   "base_minutes": 3.0,
+   "per_extra_qty_minutes": 0.75,
+   "source": "category_rule"
+  },
+  "cadbury chocolate drink": {
+   "name": "Cadbury Chocolate Drink",
+   "macro": "Minuman",
+   "base_minutes": 3.0,
+   "per_extra_qty_minutes": 0.75,
+   "source": "category_rule"
+  },
+  "camomile honey vanilla": {
+   "name": "Camomile Honey - Vanilla",
+   "macro": "Minuman",
+   "base_minutes": 3.0,
+   "per_extra_qty_minutes": 0.75,
+   "source": "category_rule"
+  },
+  "camomile honey vanilla ahmad tea": {
+   "name": "Camomile, Honey & Vanilla (Ahmad Tea)",
+   "macro": "Minuman",
+   "base_minutes": 3.0,
+   "per_extra_qty_minutes": 0.75,
+   "source": "category_rule"
+  },
+  "camomile lemongrass": {
+   "name": "Camomile & Lemongrass",
+   "macro": "Minuman",
+   "base_minutes": 3.0,
+   "per_extra_qty_minutes": 0.75,
+   "source": "category_rule"
+  },
+  "camomile lemongrass ahmad tea": {
+   "name": "Camomile & Lemongrass (Ahmad Tea)",
+   "macro": "Minuman",
+   "base_minutes": 3.0,
+   "per_extra_qty_minutes": 0.75,
+   "source": "category_rule"
+  },
+  "cappucino good day": {
+   "name": "Cappucino Good Day",
+   "macro": "Minuman",
+   "base_minutes": 3.0,
+   "per_extra_qty_minutes": 0.75,
+   "source": "category_rule"
+  },
+  "cdr": {
+   "name": "Cdr",
+   "macro": "Minuman",
+   "base_minutes": 3.0,
+   "per_extra_qty_minutes": 0.75,
+   "source": "category_rule"
+  },
+  "ceylon green tea dilmah exceptional": {
+   "name": "Ceylon Green Tea (Dilmah Exceptional)",
+   "macro": "Minuman",
+   "base_minutes": 3.0,
+   "per_extra_qty_minutes": 0.75,
+   "source": "category_rule"
+  },
+  "ceylon tea ahmad tea": {
+   "name": "Ceylon Tea (Ahmad Tea)",
+   "macro": "Minuman",
+   "base_minutes": 3.0,
+   "per_extra_qty_minutes": 0.75,
+   "source": "category_rule"
+  },
+  "chamomile infusion sir thomas j lipton": {
+   "name": "Chamomile Infusion (Sir Thomas J. Lipton)",
+   "macro": "Minuman",
+   "base_minutes": 3.0,
+   "per_extra_qty_minutes": 0.75,
+   "source": "category_rule"
+  },
+  "choco hazelnut hilo": {
+   "name": "Choco Hazelnut Hilo",
+   "macro": "Minuman",
+   "base_minutes": 3.0,
+   "per_extra_qty_minutes": 0.75,
+   "source": "category_rule"
+  },
+  "chocolatos": {
+   "name": "Chocolatos",
+   "macro": "Minuman",
+   "base_minutes": 3.0,
+   "per_extra_qty_minutes": 0.75,
+   "source": "category_rule"
+  },
+  "chocolatos cokelat": {
+   "name": "Chocolatos (Cokelat)",
+   "macro": "Minuman",
+   "base_minutes": 3.0,
+   "per_extra_qty_minutes": 0.75,
+   "source": "category_rule"
+  },
+  "cokelat cadbury": {
+   "name": "Cokelat Cadbury",
+   "macro": "Minuman",
+   "base_minutes": 3.0,
+   "per_extra_qty_minutes": 0.75,
+   "source": "category_rule"
+  },
+  "coksu": {
+   "name": "Coksu",
+   "macro": "Minuman",
+   "base_minutes": 3.0,
+   "per_extra_qty_minutes": 0.75,
+   "source": "category_rule"
+  },
+  "cosu sarkop": {
+   "name": "Cosu Sarkop",
+   "macro": "Minuman",
+   "base_minutes": 3.0,
+   "per_extra_qty_minutes": 0.75,
+   "source": "category_rule"
+  },
+  "creamy chicken carbonara": {
+   "name": "Creamy Chicken Carbonara",
+   "macro": "Makanan Berat (Mie)",
+   "base_minutes": 7.0,
+   "per_extra_qty_minutes": 0.75,
+   "source": "category_rule"
+  },
+  "dancow cokelat": {
+   "name": "Dancow (Cokelat)",
+   "macro": "Minuman",
+   "base_minutes": 3.0,
+   "per_extra_qty_minutes": 0.75,
+   "source": "category_rule"
+  },
+  "dancow putih": {
+   "name": "Dancow (Putih)",
+   "macro": "Minuman",
+   "base_minutes": 3.0,
+   "per_extra_qty_minutes": 0.75,
+   "source": "category_rule"
+  },
+  "darjeeling tea twinnings": {
+   "name": "Darjeeling Tea (Twinnings)",
+   "macro": "Minuman",
+   "base_minutes": 3.0,
+   "per_extra_qty_minutes": 0.75,
+   "source": "category_rule"
+  },
+  "decaffeinated black tea sir thomas j lipton": {
+   "name": "Decaffeinated Black Tea (Sir Thomas J. Lipton)",
+   "macro": "Minuman",
+   "base_minutes": 3.0,
+   "per_extra_qty_minutes": 0.75,
+   "source": "category_rule"
+  },
+  "delfi hot cocoa": {
+   "name": "Delfi Hot Cocoa",
+   "macro": "Minuman",
+   "base_minutes": 3.0,
+   "per_extra_qty_minutes": 0.75,
+   "source": "category_rule"
+  },
+  "detox ahmad tea": {
+   "name": "Detox (Ahmad Tea)",
+   "macro": "Minuman",
+   "base_minutes": 3.0,
+   "per_extra_qty_minutes": 0.75,
+   "source": "category_rule"
+  },
+  "earl grey ahmad tea": {
+   "name": "Earl Grey (Ahmad Tea)",
+   "macro": "Minuman",
+   "base_minutes": 3.0,
+   "per_extra_qty_minutes": 0.75,
+   "source": "category_rule"
+  },
+  "earl grey dilmah": {
+   "name": "Earl Grey (Dilmah)",
+   "macro": "Minuman",
+   "base_minutes": 3.0,
+   "per_extra_qty_minutes": 0.75,
+   "source": "category_rule"
+  },
+  "earl grey sir thomas j lipton": {
+   "name": "Earl Grey (Sir Thomas J. Lipton)",
+   "macro": "Minuman",
+   "base_minutes": 3.0,
+   "per_extra_qty_minutes": 0.75,
+   "source": "category_rule"
+  },
+  "earl grey tea": {
+   "name": "Earl Grey Tea",
+   "macro": "Minuman",
+   "base_minutes": 3.0,
+   "per_extra_qty_minutes": 0.75,
+   "source": "category_rule"
+  },
+  "earl grey tea twinnings": {
+   "name": "Earl Grey Tea (Twinnings)",
+   "macro": "Minuman",
+   "base_minutes": 3.0,
+   "per_extra_qty_minutes": 0.75,
+   "source": "category_rule"
+  },
+  "earl grey tea with vanilla": {
+   "name": "Earl Grey Tea With Vanilla",
+   "macro": "Minuman",
+   "base_minutes": 3.0,
+   "per_extra_qty_minutes": 0.75,
+   "source": "category_rule"
+  },
+  "earl grey tea with vanilla dilmah": {
+   "name": "Earl Grey Tea With Vanilla (Dilmah)",
+   "macro": "Minuman",
+   "base_minutes": 3.0,
+   "per_extra_qty_minutes": 0.75,
+   "source": "category_rule"
+  },
+  "elegant earl grey dilmah exceptional": {
+   "name": "Elegant Earl Grey (Dilmah Exceptional)",
+   "macro": "Minuman",
+   "base_minutes": 3.0,
+   "per_extra_qty_minutes": 0.75,
+   "source": "category_rule"
+  },
+  "english breakfast ahmad tea": {
+   "name": "English Breakfast (Ahmad Tea)",
+   "macro": "Minuman",
+   "base_minutes": 3.0,
+   "per_extra_qty_minutes": 0.75,
+   "source": "category_rule"
+  },
+  "english breakfast sir thomas j lipton": {
+   "name": "English Breakfast (Sir Thomas J. Lipton)",
+   "macro": "Minuman",
+   "base_minutes": 3.0,
+   "per_extra_qty_minutes": 0.75,
+   "source": "category_rule"
+  },
+  "english breakfast tea": {
+   "name": "English Breakfast Tea",
+   "macro": "Minuman",
+   "base_minutes": 3.0,
+   "per_extra_qty_minutes": 0.75,
+   "source": "category_rule"
+  },
+  "english breakfast tea twinnings": {
+   "name": "English Breakfast Tea (Twinnings)",
+   "macro": "Minuman",
+   "base_minutes": 3.0,
+   "per_extra_qty_minutes": 0.75,
+   "source": "category_rule"
+  },
+  "evening tea decaffeinated ahmad tea": {
+   "name": "Evening Tea Decaffeinated (Ahmad Tea)",
+   "macro": "Minuman",
+   "base_minutes": 3.0,
+   "per_extra_qty_minutes": 0.75,
+   "source": "category_rule"
+  },
+  "extra joss": {
+   "name": "Extra Joss",
+   "macro": "Minuman",
+   "base_minutes": 3.0,
+   "per_extra_qty_minutes": 0.75,
+   "source": "category_rule"
+  },
+  "extra joss susu": {
+   "name": "Extra Joss Susu",
+   "macro": "Minuman",
+   "base_minutes": 3.0,
+   "per_extra_qty_minutes": 0.75,
+   "source": "category_rule"
+  },
+  "extra joss susu josu": {
+   "name": "Extra Joss Susu (Josu)",
+   "macro": "Minuman",
+   "base_minutes": 3.0,
+   "per_extra_qty_minutes": 0.75,
+   "source": "category_rule"
+  },
+  "forrest berries sir thomas j lipton": {
+   "name": "Forrest Berries (Sir Thomas J. Lipton)",
+   "macro": "Minuman",
+   "base_minutes": 3.0,
+   "per_extra_qty_minutes": 0.75,
+   "source": "category_rule"
+  },
+  "four red fruits": {
+   "name": "Four Red Fruits",
+   "macro": "Minuman",
+   "base_minutes": 3.0,
+   "per_extra_qty_minutes": 0.75,
+   "source": "category_rule"
+  },
+  "four red fruits twinnings": {
+   "name": "Four Red Fruits (Twinnings)",
+   "macro": "Minuman",
+   "base_minutes": 3.0,
+   "per_extra_qty_minutes": 0.75,
+   "source": "category_rule"
+  },
+  "fragrant jasmine green tea dilmah exceptional": {
+   "name": "Fragrant Jasmine Green Tea (Dilmah Exceptional)",
+   "macro": "Minuman",
+   "base_minutes": 3.0,
+   "per_extra_qty_minutes": 0.75,
+   "source": "category_rule"
+  },
+  "ginger honey dilmah": {
+   "name": "Ginger & Honey (Dilmah)",
+   "macro": "Minuman",
+   "base_minutes": 3.0,
+   "per_extra_qty_minutes": 0.75,
+   "source": "category_rule"
+  },
+  "good day cappuccino": {
+   "name": "Good Day (Cappuccino)",
+   "macro": "Minuman",
+   "base_minutes": 3.0,
+   "per_extra_qty_minutes": 0.75,
+   "source": "category_rule"
+  },
+  "good day coolin": {
+   "name": "Good Day (Coolin)",
+   "macro": "Minuman",
+   "base_minutes": 3.0,
+   "per_extra_qty_minutes": 0.75,
+   "source": "category_rule"
+  },
+  "green tea sencha sir thomas j lipton": {
+   "name": "Green Tea Sencha (Sir Thomas J. Lipton)",
+   "macro": "Minuman",
+   "base_minutes": 3.0,
+   "per_extra_qty_minutes": 0.75,
+   "source": "category_rule"
+  },
+  "green tea sir thomas j lipton": {
+   "name": "Green Tea (Sir Thomas J. Lipton)",
+   "macro": "Minuman",
+   "base_minutes": 3.0,
+   "per_extra_qty_minutes": 0.75,
+   "source": "category_rule"
+  },
+  "green tea with jasmine": {
+   "name": "Green Tea With Jasmine",
+   "macro": "Minuman",
+   "base_minutes": 3.0,
+   "per_extra_qty_minutes": 0.75,
+   "source": "category_rule"
+  },
+  "green tea with jasmine sir thomas j lipton": {
+   "name": "Green Tea With Jasmine (Sir Thomas J. Lipton)",
+   "macro": "Minuman",
+   "base_minutes": 3.0,
+   "per_extra_qty_minutes": 0.75,
+   "source": "category_rule"
+  },
+  "hilo choco hazelnut": {
+   "name": "Hilo (Choco Hazelnut)",
+   "macro": "Minuman",
+   "base_minutes": 3.0,
+   "per_extra_qty_minutes": 0.75,
+   "source": "category_rule"
+  },
+  "hilo chocolate": {
+   "name": "Hilo (Chocolate)",
+   "macro": "Minuman",
+   "base_minutes": 3.0,
+   "per_extra_qty_minutes": 0.75,
+   "source": "category_rule"
+  },
+  "hot cocoa delfi": {
+   "name": "Hot Cocoa Delfi",
+   "macro": "Minuman",
+   "base_minutes": 3.0,
+   "per_extra_qty_minutes": 0.75,
+   "source": "category_rule"
+  },
+  "imboost bone effervescent suplemen tulang gigi": {
+   "name": "Imboost Bone Effervescent (Suplemen Tulang & Gigi)",
+   "macro": "Minuman",
+   "base_minutes": 3.0,
+   "per_extra_qty_minutes": 0.75,
+   "source": "category_rule"
+  },
+  "imboost effervescent suplemen daya tahan tubuh": {
+   "name": "Imboost Effervescent (Suplemen Daya Tahan Tubuh)",
+   "macro": "Minuman",
+   "base_minutes": 3.0,
+   "per_extra_qty_minutes": 0.75,
+   "source": "category_rule"
+  },
+  "indocafe coffeemix": {
+   "name": "Indocafe Coffeemix",
+   "macro": "Minuman",
+   "base_minutes": 3.0,
+   "per_extra_qty_minutes": 0.75,
+   "source": "category_rule"
+  },
+  "indomie goreng hype rasa ayam geprek": {
+   "name": "Indomie Goreng Hype Rasa Ayam Geprek",
+   "macro": "Makanan Berat (Mie)",
+   "base_minutes": 7.0,
+   "per_extra_qty_minutes": 0.75,
+   "source": "category_rule"
+  },
+  "indomie goreng hype rasa ayam geprek single": {
+   "name": "Indomie Goreng Hype Rasa Ayam Geprek - Single",
+   "macro": "Makanan Berat (Mie)",
+   "base_minutes": 7.0,
+   "per_extra_qty_minutes": 0.75,
+   "source": "category_rule"
+  },
+  "indomie goreng jumbo rasa ayam panggang": {
+   "name": "Indomie Goreng Jumbo Rasa Ayam Panggang",
+   "macro": "Makanan Berat (Mie)",
+   "base_minutes": 7.0,
+   "per_extra_qty_minutes": 0.75,
+   "source": "category_rule"
+  },
+  "indomie goreng jumbo rendang": {
+   "name": "Indomie Goreng Jumbo Rendang",
+   "macro": "Makanan Berat (Mie)",
+   "base_minutes": 7.0,
+   "per_extra_qty_minutes": 0.75,
+   "source": "category_rule"
+  },
+  "indomie goreng jumbo special": {
+   "name": "Indomie Goreng Jumbo Special",
+   "macro": "Makanan Berat (Mie)",
+   "base_minutes": 7.0,
+   "per_extra_qty_minutes": 0.75,
+   "source": "category_rule"
+  },
+  "indomie goreng mi goreng aceh": {
+   "name": "Indomie Goreng Mi Goreng Aceh",
+   "macro": "Makanan Berat (Mie)",
+   "base_minutes": 7.0,
+   "per_extra_qty_minutes": 0.75,
+   "source": "category_rule"
+  },
+  "indomie goreng mi goreng aceh double": {
+   "name": "Indomie Goreng Mi Goreng Aceh - Double",
+   "macro": "Makanan Berat (Mie)",
+   "base_minutes": 7.0,
+   "per_extra_qty_minutes": 0.75,
+   "source": "category_rule"
+  },
+  "indomie goreng mi goreng aceh single": {
+   "name": "Indomie Goreng Mi Goreng Aceh - Single",
+   "macro": "Makanan Berat (Mie)",
+   "base_minutes": 7.0,
+   "per_extra_qty_minutes": 0.75,
+   "source": "category_rule"
+  },
+  "indomie goreng pedas": {
+   "name": "Indomie Goreng Pedas",
+   "macro": "Makanan Berat (Mie)",
+   "base_minutes": 7.0,
+   "per_extra_qty_minutes": 0.75,
+   "source": "category_rule"
+  },
+  "indomie goreng pedas double": {
+   "name": "Indomie Goreng Pedas - Double",
+   "macro": "Makanan Berat (Mie)",
+   "base_minutes": 7.0,
+   "per_extra_qty_minutes": 0.75,
+   "source": "category_rule"
+  },
+  "indomie goreng pedas kriuk 8x": {
+   "name": "Indomie Goreng Pedas Kriuk 8X",
+   "macro": "Makanan Berat (Mie)",
+   "base_minutes": 7.0,
+   "per_extra_qty_minutes": 0.75,
+   "source": "category_rule"
+  },
+  "indomie goreng pedas kriuk 8x double": {
+   "name": "Indomie Goreng Pedas Kriuk 8X - Double",
+   "macro": "Makanan Berat (Mie)",
+   "base_minutes": 7.0,
+   "per_extra_qty_minutes": 0.75,
+   "source": "category_rule"
+  },
+  "indomie goreng pedas kriuk 8x single": {
+   "name": "Indomie Goreng Pedas Kriuk 8X - Single",
+   "macro": "Makanan Berat (Mie)",
+   "base_minutes": 7.0,
+   "per_extra_qty_minutes": 0.75,
+   "source": "category_rule"
+  },
+  "indomie goreng pedas single": {
+   "name": "Indomie Goreng Pedas - Single",
+   "macro": "Makanan Berat (Mie)",
+   "base_minutes": 7.0,
+   "per_extra_qty_minutes": 0.75,
+   "source": "category_rule"
+  },
+  "indomie goreng rasa cabe ijo": {
+   "name": "Indomie Goreng Rasa Cabe Ijo",
+   "macro": "Makanan Berat (Mie)",
+   "base_minutes": 7.0,
+   "per_extra_qty_minutes": 0.75,
+   "source": "category_rule"
+  },
+  "indomie goreng rasa cabe ijo double": {
+   "name": "Indomie Goreng Rasa Cabe Ijo - Double",
+   "macro": "Makanan Berat (Mie)",
+   "base_minutes": 7.0,
+   "per_extra_qty_minutes": 0.75,
+   "source": "category_rule"
+  },
+  "indomie goreng rasa cabe ijo single": {
+   "name": "Indomie Goreng Rasa Cabe Ijo - Single",
+   "macro": "Makanan Berat (Mie)",
+   "base_minutes": 7.0,
+   "per_extra_qty_minutes": 0.75,
+   "source": "category_rule"
+  },
+  "indomie goreng rasa cakalang": {
+   "name": "Indomie Goreng Rasa Cakalang",
+   "macro": "Makanan Berat (Mie)",
+   "base_minutes": 7.0,
+   "per_extra_qty_minutes": 0.75,
+   "source": "category_rule"
+  },
+  "indomie goreng rasa cakalang double": {
+   "name": "Indomie Goreng Rasa Cakalang - Double",
+   "macro": "Makanan Berat (Mie)",
+   "base_minutes": 7.0,
+   "per_extra_qty_minutes": 0.75,
+   "source": "category_rule"
+  },
+  "indomie goreng rasa cakalang single": {
+   "name": "Indomie Goreng Rasa Cakalang - Single",
+   "macro": "Makanan Berat (Mie)",
+   "base_minutes": 7.0,
+   "per_extra_qty_minutes": 0.75,
+   "source": "category_rule"
+  },
+  "indomie goreng rasa iga penyet": {
+   "name": "Indomie Goreng Rasa Iga Penyet",
+   "macro": "Makanan Berat (Mie)",
+   "base_minutes": 7.0,
+   "per_extra_qty_minutes": 0.75,
+   "source": "category_rule"
+  },
+  "indomie goreng rasa rendang": {
+   "name": "Indomie Goreng Rasa Rendang",
+   "macro": "Makanan Berat (Mie)",
+   "base_minutes": 7.0,
+   "per_extra_qty_minutes": 0.75,
+   "source": "category_rule"
+  },
+  "indomie goreng rasa rendang double": {
+   "name": "Indomie Goreng Rasa Rendang - Double",
+   "macro": "Makanan Berat (Mie)",
+   "base_minutes": 7.0,
+   "per_extra_qty_minutes": 0.75,
+   "source": "category_rule"
+  },
+  "indomie goreng rasa rendang single": {
+   "name": "Indomie Goreng Rasa Rendang - Single",
+   "macro": "Makanan Berat (Mie)",
+   "base_minutes": 7.0,
+   "per_extra_qty_minutes": 0.75,
+   "source": "category_rule"
+  },
+  "indomie goreng rasa sambal rica rica": {
+   "name": "Indomie Goreng Rasa Sambal Rica-Rica",
+   "macro": "Makanan Berat (Mie)",
+   "base_minutes": 7.0,
+   "per_extra_qty_minutes": 0.75,
+   "source": "category_rule"
+  },
+  "indomie goreng rasa sambal rica rica single": {
+   "name": "Indomie Goreng Rasa Sambal Rica-Rica - Single",
+   "macro": "Makanan Berat (Mie)",
+   "base_minutes": 7.0,
+   "per_extra_qty_minutes": 0.75,
+   "source": "category_rule"
+  },
+  "indomie goreng spesial original": {
+   "name": "Indomie Goreng Spesial (Original)",
+   "macro": "Makanan Berat (Mie)",
+   "base_minutes": 7.0,
+   "per_extra_qty_minutes": 0.75,
+   "source": "category_rule"
+  },
+  "indomie goreng spesial original double": {
+   "name": "Indomie Goreng Spesial (Original) - Double",
+   "macro": "Makanan Berat (Mie)",
+   "base_minutes": 7.0,
+   "per_extra_qty_minutes": 0.75,
+   "source": "category_rule"
+  },
+  "indomie goreng spesial original single": {
+   "name": "Indomie Goreng Spesial (Original) - Single",
+   "macro": "Makanan Berat (Mie)",
+   "base_minutes": 7.0,
+   "per_extra_qty_minutes": 0.75,
+   "source": "category_rule"
+  },
+  "indomie hype abis mie nyemek ala banglahdese rasa kari double": {
+   "name": "Indomie Hype Abis Mie Nyemek Ala Banglahdese Rasa Kari - Double",
+   "macro": "Makanan Berat (Mie)",
+   "base_minutes": 7.0,
+   "per_extra_qty_minutes": 0.75,
+   "source": "category_rule"
+  },
+  "indomie hype abis mie nyemek ala banglahdese rasa kari single": {
+   "name": "Indomie Hype Abis Mie Nyemek Ala Banglahdese Rasa Kari - Single",
+   "macro": "Makanan Berat (Mie)",
+   "base_minutes": 7.0,
+   "per_extra_qty_minutes": 0.75,
+   "source": "category_rule"
+  },
+  "indomie keriting goreng rasa ayam panggang": {
+   "name": "Indomie Keriting Goreng Rasa Ayam Panggang",
+   "macro": "Makanan Berat (Mie)",
+   "base_minutes": 7.0,
+   "per_extra_qty_minutes": 0.75,
+   "source": "category_rule"
+  },
+  "indomie keriting goreng spesial": {
+   "name": "Indomie Keriting Goreng Spesial",
+   "macro": "Makanan Berat (Mie)",
+   "base_minutes": 7.0,
+   "per_extra_qty_minutes": 0.75,
+   "source": "category_rule"
+  },
+  "indomie kuah hype rasa seblak hot jeletot": {
+   "name": "Indomie Kuah Hype Rasa Seblak Hot Jeletot",
+   "macro": "Makanan Berat (Mie)",
+   "base_minutes": 7.0,
+   "per_extra_qty_minutes": 0.75,
+   "source": "category_rule"
+  },
+  "indomie kuah hype rasa seblak hot jeletot single": {
+   "name": "Indomie Kuah Hype Rasa Seblak Hot Jeletot - Single",
+   "macro": "Makanan Berat (Mie)",
+   "base_minutes": 7.0,
+   "per_extra_qty_minutes": 0.75,
+   "source": "category_rule"
+  },
+  "indomie kuah rasa ayam bawang": {
+   "name": "Indomie Kuah Rasa Ayam Bawang",
+   "macro": "Makanan Berat (Mie)",
+   "base_minutes": 7.0,
+   "per_extra_qty_minutes": 0.75,
+   "source": "category_rule"
+  },
+  "indomie kuah rasa ayam bawang double": {
+   "name": "Indomie Kuah Rasa Ayam Bawang - Double",
+   "macro": "Makanan Berat (Mie)",
+   "base_minutes": 7.0,
+   "per_extra_qty_minutes": 0.75,
+   "source": "category_rule"
+  },
+  "indomie kuah rasa ayam bawang single": {
+   "name": "Indomie Kuah Rasa Ayam Bawang - Single",
+   "macro": "Makanan Berat (Mie)",
+   "base_minutes": 7.0,
+   "per_extra_qty_minutes": 0.75,
+   "source": "category_rule"
+  },
+  "indomie kuah rasa ayam spesial": {
+   "name": "Indomie Kuah Rasa Ayam Spesial",
+   "macro": "Makanan Berat (Mie)",
+   "base_minutes": 7.0,
+   "per_extra_qty_minutes": 0.75,
+   "source": "category_rule"
+  },
+  "indomie kuah rasa ayam spesial double": {
+   "name": "Indomie Kuah Rasa Ayam Spesial - Double",
+   "macro": "Makanan Berat (Mie)",
+   "base_minutes": 7.0,
+   "per_extra_qty_minutes": 0.75,
+   "source": "category_rule"
+  },
+  "indomie kuah rasa ayam spesial single": {
+   "name": "Indomie Kuah Rasa Ayam Spesial - Single",
+   "macro": "Makanan Berat (Mie)",
+   "base_minutes": 7.0,
+   "per_extra_qty_minutes": 0.75,
+   "source": "category_rule"
+  },
+  "indomie kuah rasa cakalang": {
+   "name": "Indomie Kuah Rasa Cakalang",
+   "macro": "Makanan Berat (Mie)",
+   "base_minutes": 7.0,
+   "per_extra_qty_minutes": 0.75,
+   "source": "category_rule"
+  },
+  "indomie kuah rasa cakalang double": {
+   "name": "Indomie Kuah Rasa Cakalang - Double",
+   "macro": "Makanan Berat (Mie)",
+   "base_minutes": 7.0,
+   "per_extra_qty_minutes": 0.75,
+   "source": "category_rule"
+  },
+  "indomie kuah rasa cakalang single": {
+   "name": "Indomie Kuah Rasa Cakalang - Single",
+   "macro": "Makanan Berat (Mie)",
+   "base_minutes": 7.0,
+   "per_extra_qty_minutes": 0.75,
+   "source": "category_rule"
+  },
+  "indomie kuah rasa coto makassar": {
+   "name": "Indomie Kuah Rasa Coto Makassar",
+   "macro": "Makanan Berat (Mie)",
+   "base_minutes": 7.0,
+   "per_extra_qty_minutes": 0.75,
+   "source": "category_rule"
+  },
+  "indomie kuah rasa coto makassar single": {
+   "name": "Indomie Kuah Rasa Coto Makassar - Single",
+   "macro": "Makanan Berat (Mie)",
+   "base_minutes": 7.0,
+   "per_extra_qty_minutes": 0.75,
+   "source": "category_rule"
+  },
+  "indomie kuah rasa empal gentong": {
+   "name": "Indomie Kuah Rasa Empal Gentong",
+   "macro": "Makanan Berat (Mie)",
+   "base_minutes": 7.0,
+   "per_extra_qty_minutes": 0.75,
+   "source": "category_rule"
+  },
+  "indomie kuah rasa kaldu ayam": {
+   "name": "Indomie Kuah Rasa Kaldu Ayam",
+   "macro": "Makanan Berat (Mie)",
+   "base_minutes": 7.0,
+   "per_extra_qty_minutes": 0.75,
+   "source": "category_rule"
+  },
+  "indomie kuah rasa kaldu ayam double": {
+   "name": "Indomie Kuah Rasa Kaldu Ayam - Double",
+   "macro": "Makanan Berat (Mie)",
+   "base_minutes": 7.0,
+   "per_extra_qty_minutes": 0.75,
+   "source": "category_rule"
+  },
+  "indomie kuah rasa kaldu ayam single": {
+   "name": "Indomie Kuah Rasa Kaldu Ayam - Single",
+   "macro": "Makanan Berat (Mie)",
+   "base_minutes": 7.0,
+   "per_extra_qty_minutes": 0.75,
+   "source": "category_rule"
+  },
+  "indomie kuah rasa kaldu udang": {
+   "name": "Indomie Kuah Rasa Kaldu Udang",
+   "macro": "Makanan Berat (Mie)",
+   "base_minutes": 7.0,
+   "per_extra_qty_minutes": 0.75,
+   "source": "category_rule"
+  },
+  "indomie kuah rasa kari ayam": {
+   "name": "Indomie Kuah Rasa Kari Ayam",
+   "macro": "Makanan Berat (Mie)",
+   "base_minutes": 7.0,
+   "per_extra_qty_minutes": 0.75,
+   "source": "category_rule"
+  },
+  "indomie kuah rasa kari ayam double": {
+   "name": "Indomie Kuah Rasa Kari Ayam - Double",
+   "macro": "Makanan Berat (Mie)",
+   "base_minutes": 7.0,
+   "per_extra_qty_minutes": 0.75,
+   "source": "category_rule"
+  },
+  "indomie kuah rasa kari ayam single": {
+   "name": "Indomie Kuah Rasa Kari Ayam - Single",
+   "macro": "Makanan Berat (Mie)",
+   "base_minutes": 7.0,
+   "per_extra_qty_minutes": 0.75,
+   "source": "category_rule"
+  },
+  "indomie kuah rasa mi celor": {
+   "name": "Indomie Kuah Rasa Mi Celor",
+   "macro": "Makanan Berat (Mie)",
+   "base_minutes": 7.0,
+   "per_extra_qty_minutes": 0.75,
+   "source": "category_rule"
+  },
+  "indomie kuah rasa mi celor single": {
+   "name": "Indomie Kuah Rasa Mi Celor - Single",
+   "macro": "Makanan Berat (Mie)",
+   "base_minutes": 7.0,
+   "per_extra_qty_minutes": 0.75,
+   "source": "category_rule"
+  },
+  "indomie kuah rasa mi kocok bandung": {
+   "name": "Indomie Kuah Rasa Mi Kocok Bandung",
+   "macro": "Makanan Berat (Mie)",
+   "base_minutes": 7.0,
+   "per_extra_qty_minutes": 0.75,
+   "source": "category_rule"
+  },
+  "indomie kuah rasa mi kocok bandung single": {
+   "name": "Indomie Kuah Rasa Mi Kocok Bandung - Single",
+   "macro": "Makanan Berat (Mie)",
+   "base_minutes": 7.0,
+   "per_extra_qty_minutes": 0.75,
+   "source": "category_rule"
+  },
+  "indomie kuah rasa rawon pedas mercon": {
+   "name": "Indomie Kuah Rasa Rawon Pedas Mercon",
+   "macro": "Makanan Berat (Mie)",
+   "base_minutes": 7.0,
+   "per_extra_qty_minutes": 0.75,
+   "source": "category_rule"
+  },
+  "indomie kuah rasa soto banjar": {
+   "name": "Indomie Kuah Rasa Soto Banjar",
+   "macro": "Makanan Berat (Mie)",
+   "base_minutes": 7.0,
+   "per_extra_qty_minutes": 0.75,
+   "source": "category_rule"
+  },
+  "indomie kuah rasa soto banjar double": {
+   "name": "Indomie Kuah Rasa Soto Banjar - Double",
+   "macro": "Makanan Berat (Mie)",
+   "base_minutes": 7.0,
+   "per_extra_qty_minutes": 0.75,
+   "source": "category_rule"
+  },
+  "indomie kuah rasa soto banjar limau kulit": {
+   "name": "Indomie Kuah Rasa Soto Banjar Limau Kulit",
+   "macro": "Makanan Berat (Mie)",
+   "base_minutes": 7.0,
+   "per_extra_qty_minutes": 0.75,
+   "source": "category_rule"
+  },
+  "indomie kuah rasa soto banjar single": {
+   "name": "Indomie Kuah Rasa Soto Banjar - Single",
+   "macro": "Makanan Berat (Mie)",
+   "base_minutes": 7.0,
+   "per_extra_qty_minutes": 0.75,
+   "source": "category_rule"
+  },
+  "indomie kuah rasa soto koya nagih single": {
+   "name": "Indomie Kuah Rasa Soto Koya Nagih - Single",
+   "macro": "Makanan Berat (Mie)",
+   "base_minutes": 7.0,
+   "per_extra_qty_minutes": 0.75,
+   "source": "category_rule"
+  },
+  "indomie kuah rasa soto lamongan": {
+   "name": "Indomie Kuah Rasa Soto Lamongan",
+   "macro": "Makanan Berat (Mie)",
+   "base_minutes": 7.0,
+   "per_extra_qty_minutes": 0.75,
+   "source": "category_rule"
+  },
+  "indomie kuah rasa soto lamongan double": {
+   "name": "Indomie Kuah Rasa Soto Lamongan - Double",
+   "macro": "Makanan Berat (Mie)",
+   "base_minutes": 7.0,
+   "per_extra_qty_minutes": 0.75,
+   "source": "category_rule"
+  },
+  "indomie kuah rasa soto lamongan single": {
+   "name": "Indomie Kuah Rasa Soto Lamongan - Single",
+   "macro": "Makanan Berat (Mie)",
+   "base_minutes": 7.0,
+   "per_extra_qty_minutes": 0.75,
+   "source": "category_rule"
+  },
+  "indomie kuah rasa soto medan": {
+   "name": "Indomie Kuah Rasa Soto Medan",
+   "macro": "Makanan Berat (Mie)",
+   "base_minutes": 7.0,
+   "per_extra_qty_minutes": 0.75,
+   "source": "category_rule"
+  },
+  "indomie kuah rasa soto medan single": {
+   "name": "Indomie Kuah Rasa Soto Medan - Single",
+   "macro": "Makanan Berat (Mie)",
+   "base_minutes": 7.0,
+   "per_extra_qty_minutes": 0.75,
+   "source": "category_rule"
+  },
+  "indomie kuah rasa soto mie": {
+   "name": "Indomie Kuah Rasa Soto Mie",
+   "macro": "Makanan Berat (Mie)",
+   "base_minutes": 7.0,
+   "per_extra_qty_minutes": 0.75,
+   "source": "category_rule"
+  },
+  "indomie kuah rasa soto mie double": {
+   "name": "Indomie Kuah Rasa Soto Mie - Double",
+   "macro": "Makanan Berat (Mie)",
+   "base_minutes": 7.0,
+   "per_extra_qty_minutes": 0.75,
+   "source": "category_rule"
+  },
+  "indomie kuah rasa soto mie single": {
+   "name": "Indomie Kuah Rasa Soto Mie - Single",
+   "macro": "Makanan Berat (Mie)",
+   "base_minutes": 7.0,
+   "per_extra_qty_minutes": 0.75,
+   "source": "category_rule"
+  },
+  "indomie kuah rasa soto spesial": {
+   "name": "Indomie Kuah Rasa Soto Spesial",
+   "macro": "Makanan Berat (Mie)",
+   "base_minutes": 7.0,
+   "per_extra_qty_minutes": 0.75,
+   "source": "category_rule"
+  },
+  "indomie kuah rasa soto spesial double": {
+   "name": "Indomie Kuah Rasa Soto Spesial - Double",
+   "macro": "Makanan Berat (Mie)",
+   "base_minutes": 7.0,
+   "per_extra_qty_minutes": 0.75,
+   "source": "category_rule"
+  },
+  "indomie kuah rasa soto spesial single": {
+   "name": "Indomie Kuah Rasa Soto Spesial - Single",
+   "macro": "Makanan Berat (Mie)",
+   "base_minutes": 7.0,
+   "per_extra_qty_minutes": 0.75,
+   "source": "category_rule"
+  },
+  "indomie kuah tori kara ramen": {
+   "name": "Indomie Kuah Tori Kara Ramen",
+   "macro": "Makanan Berat (Mie)",
+   "base_minutes": 7.0,
+   "per_extra_qty_minutes": 0.75,
+   "source": "category_rule"
+  },
+  "indomie kuah tori miso ramen": {
+   "name": "Indomie Kuah Tori Miso Ramen",
+   "macro": "Makanan Berat (Mie)",
+   "base_minutes": 7.0,
+   "per_extra_qty_minutes": 0.75,
+   "source": "category_rule"
+  },
+  "indomie rendang jumbo": {
+   "name": "Indomie Rendang Jumbo",
+   "macro": "Lainnya",
+   "base_minutes": 1.0,
+   "per_extra_qty_minutes": 0.75,
+   "source": "category_rule"
+  },
+  "jasmine romance ahmad tea": {
+   "name": "Jasmine Romance (Ahmad Tea)",
+   "macro": "Minuman",
+   "base_minutes": 3.0,
+   "per_extra_qty_minutes": 0.75,
+   "source": "category_rule"
+  },
+  "kapal api drip local blend flores manggarai": {
+   "name": "Kapal Api Drip - Local Blend (Flores Manggarai)",
+   "macro": "Minuman",
+   "base_minutes": 3.0,
+   "per_extra_qty_minutes": 0.75,
+   "source": "category_rule"
+  },
+  "kapal api kopi hitam": {
+   "name": "Kapal Api Kopi Hitam",
+   "macro": "Minuman",
+   "base_minutes": 3.0,
+   "per_extra_qty_minutes": 0.75,
+   "source": "category_rule"
+  },
+  "keju parut": {
+   "name": "Keju Parut",
+   "macro": "Topping & Tambahan",
+   "base_minutes": 1.0,
+   "per_extra_qty_minutes": 0.75,
+   "source": "category_rule"
+  },
+  "kentang goreng": {
+   "name": "Kentang Goreng",
+   "macro": "Snack & Roti Bakar",
+   "base_minutes": 5.0,
+   "per_extra_qty_minutes": 0.75,
+   "source": "category_rule"
+  },
+  "kopi apel": {
+   "name": "Kopi Apel",
+   "macro": "Minuman",
+   "base_minutes": 3.0,
+   "per_extra_qty_minutes": 0.75,
+   "source": "category_rule"
+  },
+  "kopi coklat": {
+   "name": "Kopi Coklat",
+   "macro": "Minuman",
+   "base_minutes": 3.0,
+   "per_extra_qty_minutes": 0.75,
+   "source": "category_rule"
+  },
+  "kopi hitam": {
+   "name": "Kopi Hitam",
+   "macro": "Lainnya",
+   "base_minutes": 1.0,
+   "per_extra_qty_minutes": 0.75,
+   "source": "category_rule"
+  },
+  "kopi hitam drip": {
+   "name": "Kopi Hitam Drip",
+   "macro": "Minuman",
+   "base_minutes": 3.0,
+   "per_extra_qty_minutes": 0.75,
+   "source": "category_rule"
+  },
+  "kopi hitam kapal api": {
+   "name": "Kopi Hitam Kapal Api",
+   "macro": "Minuman",
+   "base_minutes": 3.0,
+   "per_extra_qty_minutes": 0.75,
+   "source": "category_rule"
+  },
+  "kopi lemon": {
+   "name": "Kopi Lemon",
+   "macro": "Minuman",
+   "base_minutes": 3.0,
+   "per_extra_qty_minutes": 0.75,
+   "source": "category_rule"
+  },
+  "kopi susu abc": {
+   "name": "Kopi Susu Abc",
+   "macro": "Minuman",
+   "base_minutes": 3.0,
+   "per_extra_qty_minutes": 0.75,
+   "source": "category_rule"
+  },
+  "kopi susu zero creamy": {
+   "name": "Kopi Susu Zero Creamy",
+   "macro": "Minuman",
+   "base_minutes": 3.0,
+   "per_extra_qty_minutes": 0.75,
+   "source": "category_rule"
+  },
+  "kornet": {
+   "name": "Kornet",
+   "macro": "Topping & Tambahan",
+   "base_minutes": 1.0,
+   "per_extra_qty_minutes": 0.75,
+   "source": "category_rule"
+  },
+  "kosu aren": {
+   "name": "Kosu Aren",
+   "macro": "Minuman",
+   "base_minutes": 3.0,
+   "per_extra_qty_minutes": 0.75,
+   "source": "category_rule"
+  },
+  "kosu biscoff": {
+   "name": "Kosu Biscoff",
+   "macro": "Minuman",
+   "base_minutes": 3.0,
+   "per_extra_qty_minutes": 0.75,
+   "source": "category_rule"
+  },
+  "kosu butterscotch": {
+   "name": "Kosu Butterscotch",
+   "macro": "Minuman",
+   "base_minutes": 3.0,
+   "per_extra_qty_minutes": 0.75,
+   "source": "category_rule"
+  },
+  "kosu coklat": {
+   "name": "Kosu Coklat",
+   "macro": "Minuman",
+   "base_minutes": 3.0,
+   "per_extra_qty_minutes": 0.75,
+   "source": "category_rule"
+  },
+  "kosu creamy": {
+   "name": "Kosu Creamy",
+   "macro": "Minuman",
+   "base_minutes": 3.0,
+   "per_extra_qty_minutes": 0.75,
+   "source": "category_rule"
+  },
+  "kosu matcha": {
+   "name": "Kosu Matcha",
+   "macro": "Minuman",
+   "base_minutes": 3.0,
+   "per_extra_qty_minutes": 0.75,
+   "source": "category_rule"
+  },
+  "kosu sarkop": {
+   "name": "Kosu Sarkop",
+   "macro": "Minuman",
+   "base_minutes": 3.0,
+   "per_extra_qty_minutes": 0.75,
+   "source": "category_rule"
+  },
+  "kukubima": {
+   "name": "Kukubima",
+   "macro": "Minuman",
+   "base_minutes": 3.0,
+   "per_extra_qty_minutes": 0.75,
+   "source": "category_rule"
+  },
+  "kukubima susu kusu": {
+   "name": "Kukubima Susu (Kusu)",
+   "macro": "Minuman",
+   "base_minutes": 3.0,
+   "per_extra_qty_minutes": 0.75,
+   "source": "category_rule"
+  },
+  "lady grey tea": {
+   "name": "Lady Grey Tea",
+   "macro": "Minuman",
+   "base_minutes": 3.0,
+   "per_extra_qty_minutes": 0.75,
+   "source": "category_rule"
+  },
+  "lady grey tea twinnings": {
+   "name": "Lady Grey Tea (Twinnings)",
+   "macro": "Minuman",
+   "base_minutes": 3.0,
+   "per_extra_qty_minutes": 0.75,
+   "source": "category_rule"
+  },
+  "lemon ginger": {
+   "name": "Lemon & Ginger",
+   "macro": "Minuman",
+   "base_minutes": 3.0,
+   "per_extra_qty_minutes": 0.75,
+   "source": "category_rule"
+  },
+  "lemon ginger ahmad tea": {
+   "name": "Lemon & Ginger (Ahmad Tea)",
+   "macro": "Minuman",
+   "base_minutes": 3.0,
+   "per_extra_qty_minutes": 0.75,
+   "source": "category_rule"
+  },
+  "lemon ginger twinnings": {
+   "name": "Lemon & Ginger (Twinnings)",
+   "macro": "Minuman",
+   "base_minutes": 3.0,
+   "per_extra_qty_minutes": 0.75,
+   "source": "category_rule"
+  },
+  "lemon lime ahmad tea": {
+   "name": "Lemon & Lime (Ahmad Tea)",
+   "macro": "Minuman",
+   "base_minutes": 3.0,
+   "per_extra_qty_minutes": 0.75,
+   "source": "category_rule"
+  },
+  "lemon mint ahmad tea": {
+   "name": "Lemon & Mint (Ahmad Tea)",
+   "macro": "Minuman",
+   "base_minutes": 3.0,
+   "per_extra_qty_minutes": 0.75,
+   "source": "category_rule"
+  },
+  "lemon scented tea twinnings": {
+   "name": "Lemon Scented Tea (Twinnings)",
+   "macro": "Minuman",
+   "base_minutes": 3.0,
+   "per_extra_qty_minutes": 0.75,
+   "source": "category_rule"
+  },
+  "lychee dilmah": {
+   "name": "Lychee (Dilmah)",
+   "macro": "Minuman",
+   "base_minutes": 3.0,
+   "per_extra_qty_minutes": 0.75,
+   "source": "category_rule"
+  },
+  "mango lychee": {
+   "name": "Mango & Lychee",
+   "macro": "Minuman",
+   "base_minutes": 3.0,
+   "per_extra_qty_minutes": 0.75,
+   "source": "category_rule"
+  },
+  "mango lychee ahmad tea": {
+   "name": "Mango & Lychee (Ahmad Tea)",
+   "macro": "Minuman",
+   "base_minutes": 3.0,
+   "per_extra_qty_minutes": 0.75,
+   "source": "category_rule"
+  },
+  "martabak mie": {
+   "name": "Martabak Mie",
+   "macro": "Snack & Roti Bakar",
+   "base_minutes": 5.0,
+   "per_extra_qty_minutes": 0.75,
+   "source": "category_rule"
+  },
+  "martabak mie pizza": {
+   "name": "Martabak Mie (Pizza)",
+   "macro": "Snack & Roti Bakar",
+   "base_minutes": 5.0,
+   "per_extra_qty_minutes": 0.75,
+   "source": "category_rule"
+  },
+  "matcha": {
+   "name": "Matcha",
+   "macro": "Minuman",
+   "base_minutes": 3.0,
+   "per_extra_qty_minutes": 0.75,
+   "source": "category_rule"
+  },
+  "matcha latte": {
+   "name": "Matcha Latte",
+   "macro": "Minuman",
+   "base_minutes": 3.0,
+   "per_extra_qty_minutes": 0.75,
+   "source": "category_rule"
+  },
+  "matsu": {
+   "name": "Matsu",
+   "macro": "Minuman",
+   "base_minutes": 3.0,
+   "per_extra_qty_minutes": 0.75,
+   "source": "category_rule"
+  },
+  "max tea lemon tea": {
+   "name": "Max Tea Lemon Tea",
+   "macro": "Minuman",
+   "base_minutes": 3.0,
+   "per_extra_qty_minutes": 0.75,
+   "source": "category_rule"
+  },
+  "max tea teh tarik": {
+   "name": "Max Tea Teh Tarik",
+   "macro": "Minuman",
+   "base_minutes": 3.0,
+   "per_extra_qty_minutes": 0.75,
+   "source": "category_rule"
+  },
+  "maxtea lemon tea": {
+   "name": "Maxtea Lemon Tea",
+   "macro": "Minuman",
+   "base_minutes": 3.0,
+   "per_extra_qty_minutes": 0.75,
+   "source": "category_rule"
+  },
+  "mie carbonara": {
+   "name": "Mie Carbonara",
+   "macro": "Makanan Berat (Mie)",
+   "base_minutes": 7.0,
+   "per_extra_qty_minutes": 0.75,
+   "source": "category_rule"
+  },
+  "mie doug doug": {
+   "name": "Mie Doug-Doug",
+   "macro": "Makanan Berat (Mie)",
+   "base_minutes": 7.0,
+   "per_extra_qty_minutes": 0.75,
+   "source": "category_rule"
+  },
+  "mie gaga goreng original indonesia": {
+   "name": "Mie Gaga Goreng Original Indonesia",
+   "macro": "Makanan Berat (Mie)",
+   "base_minutes": 7.0,
+   "per_extra_qty_minutes": 0.75,
+   "source": "category_rule"
+  },
+  "mie sedaap kuah kari ayam": {
+   "name": "Mie Sedaap Kuah Kari Ayam",
+   "macro": "Makanan Berat (Mie)",
+   "base_minutes": 7.0,
+   "per_extra_qty_minutes": 0.75,
+   "source": "category_rule"
+  },
+  "mie sedaap kuah soto": {
+   "name": "Mie Sedaap Kuah Soto",
+   "macro": "Makanan Berat (Mie)",
+   "base_minutes": 7.0,
+   "per_extra_qty_minutes": 0.75,
+   "source": "category_rule"
+  },
+  "mie sedaap selection singapore spicy laksa kuah": {
+   "name": "Mie Sedaap Selection Singapore Spicy Laksa (Kuah)",
+   "macro": "Makanan Berat (Mie)",
+   "base_minutes": 7.0,
+   "per_extra_qty_minutes": 0.75,
+   "source": "category_rule"
+  },
+  "mie sedaap tasty ayam geprek": {
+   "name": "Mie Sedaap Tasty Ayam Geprek",
+   "macro": "Makanan Berat (Mie)",
+   "base_minutes": 7.0,
+   "per_extra_qty_minutes": 0.75,
+   "source": "category_rule"
+  },
+  "mie sedaap tasty bakmi ayam": {
+   "name": "Mie Sedaap Tasty Bakmi Ayam",
+   "macro": "Makanan Berat (Mie)",
+   "base_minutes": 7.0,
+   "per_extra_qty_minutes": 0.75,
+   "source": "category_rule"
+  },
+  "mie sedaap tasty beef yakiniku": {
+   "name": "Mie Sedaap Tasty Beef Yakiniku",
+   "macro": "Makanan Berat (Mie)",
+   "base_minutes": 7.0,
+   "per_extra_qty_minutes": 0.75,
+   "source": "category_rule"
+  },
+  "milo": {
+   "name": "Milo",
+   "macro": "Minuman",
+   "base_minutes": 3.0,
+   "per_extra_qty_minutes": 0.75,
+   "source": "category_rule"
+  },
+  "mint green tea ahmad tea": {
+   "name": "Mint Green Tea (Ahmad Tea)",
+   "macro": "Minuman",
+   "base_minutes": 3.0,
+   "per_extra_qty_minutes": 0.75,
+   "source": "category_rule"
+  },
+  "mint mystique ahmad tea": {
+   "name": "Mint Mystique (Ahmad Tea)",
+   "macro": "Minuman",
+   "base_minutes": 3.0,
+   "per_extra_qty_minutes": 0.75,
+   "source": "category_rule"
+  },
+  "mix citrus ahmad tea": {
+   "name": "Mix Citrus (Ahmad Tea)",
+   "macro": "Minuman",
+   "base_minutes": 3.0,
+   "per_extra_qty_minutes": 0.75,
+   "source": "category_rule"
+  },
+  "mix platter": {
+   "name": "Mix Platter",
+   "macro": "Snack & Roti Bakar",
+   "base_minutes": 5.0,
+   "per_extra_qty_minutes": 0.75,
+   "source": "category_rule"
+  },
+  "mixed berries hibiscus": {
+   "name": "Mixed Berries & Hibiscus",
+   "macro": "Minuman",
+   "base_minutes": 3.0,
+   "per_extra_qty_minutes": 0.75,
+   "source": "category_rule"
+  },
+  "mixed berries hibiscus ahmad tea": {
+   "name": "Mixed Berries & Hibiscus (Ahmad Tea)",
+   "macro": "Minuman",
+   "base_minutes": 3.0,
+   "per_extra_qty_minutes": 0.75,
+   "source": "category_rule"
+  },
+  "moroccan mint dilmah": {
+   "name": "Moroccan Mint (Dilmah)",
+   "macro": "Minuman",
+   "base_minutes": 3.0,
+   "per_extra_qty_minutes": 0.75,
+   "source": "category_rule"
+  },
+  "nasi": {
+   "name": "Nasi",
+   "macro": "Topping & Tambahan",
+   "base_minutes": 1.0,
+   "per_extra_qty_minutes": 0.75,
+   "source": "category_rule"
+  },
+  "nasi 1 2 porsi": {
+   "name": "Nasi 1/2 Porsi",
+   "macro": "Topping & Tambahan",
+   "base_minutes": 1.0,
+   "per_extra_qty_minutes": 0.75,
+   "source": "category_rule"
+  },
+  "nasi 1 porsi": {
+   "name": "Nasi 1 Porsi",
+   "macro": "Topping & Tambahan",
+   "base_minutes": 1.0,
+   "per_extra_qty_minutes": 0.75,
+   "source": "category_rule"
+  },
+  "nasi ayam bawang": {
+   "name": "Nasi Ayam Bawang",
+   "macro": "Makanan Berat (Nasi)",
+   "base_minutes": 8.0,
+   "per_extra_qty_minutes": 0.75,
+   "source": "category_rule"
+  },
+  "nasi ayam bawang pedas": {
+   "name": "Nasi Ayam Bawang Pedas",
+   "macro": "Makanan Berat (Nasi)",
+   "base_minutes": 8.0,
+   "per_extra_qty_minutes": 0.75,
+   "source": "category_rule"
+  },
+  "nasi ayam smokey palu": {
+   "name": "Nasi Ayam Smokey Palu",
+   "macro": "Makanan Berat (Nasi)",
+   "base_minutes": 8.0,
+   "per_extra_qty_minutes": 0.75,
+   "source": "category_rule"
+  },
+  "nasi ayam suwir telur": {
+   "name": "Nasi Ayam Suwir + Telur",
+   "macro": "Makanan Berat (Nasi)",
+   "base_minutes": 8.0,
+   "per_extra_qty_minutes": 0.75,
+   "source": "category_rule"
+  },
+  "nasi ayam terijaki": {
+   "name": "Nasi Ayam Terijaki",
+   "macro": "Makanan Berat (Nasi)",
+   "base_minutes": 8.0,
+   "per_extra_qty_minutes": 0.75,
+   "source": "category_rule"
+  },
+  "nasi beef shortplate": {
+   "name": "Nasi Beef Shortplate",
+   "macro": "Makanan Berat (Nasi)",
+   "base_minutes": 8.0,
+   "per_extra_qty_minutes": 0.75,
+   "source": "category_rule"
+  },
+  "nasi beef shortplate normal": {
+   "name": "Nasi Beef Shortplate - Normal",
+   "macro": "Makanan Berat (Nasi)",
+   "base_minutes": 8.0,
+   "per_extra_qty_minutes": 0.75,
+   "source": "category_rule"
+  },
+  "nasi beef shortplate xl": {
+   "name": "Nasi Beef Shortplate - Xl",
+   "macro": "Makanan Berat (Nasi)",
+   "base_minutes": 8.0,
+   "per_extra_qty_minutes": 0.75,
+   "source": "category_rule"
+  },
+  "nasi beef terijaki": {
+   "name": "Nasi Beef Terijaki",
+   "macro": "Makanan Berat (Nasi)",
+   "base_minutes": 8.0,
+   "per_extra_qty_minutes": 0.75,
+   "source": "category_rule"
+  },
+  "nasi creamy beef shortplate": {
+   "name": "Nasi Creamy Beef Shortplate",
+   "macro": "Makanan Berat (Nasi)",
+   "base_minutes": 8.0,
+   "per_extra_qty_minutes": 0.75,
+   "source": "category_rule"
+  },
+  "nasi goreng ayam suwir": {
+   "name": "Nasi Goreng Ayam Suwir",
+   "macro": "Lainnya",
+   "base_minutes": 1.0,
+   "per_extra_qty_minutes": 0.75,
+   "source": "category_rule"
+  },
+  "nasi goreng ayam suwir telur": {
+   "name": "Nasi Goreng Ayam Suwir + Telur",
+   "macro": "Makanan Berat (Nasi)",
+   "base_minutes": 8.0,
+   "per_extra_qty_minutes": 0.75,
+   "source": "category_rule"
+  },
+  "nasi goreng beef shortplate": {
+   "name": "Nasi Goreng Beef Shortplate",
+   "macro": "Makanan Berat (Nasi)",
+   "base_minutes": 8.0,
+   "per_extra_qty_minutes": 0.75,
+   "source": "category_rule"
+  },
+  "nasi goreng rempah beef shortplate": {
+   "name": "Nasi Goreng Rempah Beef Shortplate",
+   "macro": "Makanan Berat (Nasi)",
+   "base_minutes": 8.0,
+   "per_extra_qty_minutes": 0.75,
+   "source": "category_rule"
+  },
+  "nasi goreng rempah omelet mi": {
+   "name": "Nasi Goreng Rempah Omelet-Mi",
+   "macro": "Lainnya",
+   "base_minutes": 1.0,
+   "per_extra_qty_minutes": 0.75,
+   "source": "category_rule"
+  },
+  "nasi goreng rempah sosis nugget": {
+   "name": "Nasi Goreng Rempah Sosis Nugget",
+   "macro": "Makanan Berat (Nasi)",
+   "base_minutes": 8.0,
+   "per_extra_qty_minutes": 0.75,
+   "source": "category_rule"
+  },
+  "nasi goreng rempah telur": {
+   "name": "Nasi Goreng Rempah Telur",
+   "macro": "Makanan Berat (Nasi)",
+   "base_minutes": 8.0,
+   "per_extra_qty_minutes": 0.75,
+   "source": "category_rule"
+  },
+  "nasi goreng rempah telur ayam suwir": {
+   "name": "Nasi Goreng Rempah Telur + Ayam Suwir",
+   "macro": "Makanan Berat (Nasi)",
+   "base_minutes": 8.0,
+   "per_extra_qty_minutes": 0.75,
+   "source": "category_rule"
+  },
+  "nasi kolonial djoko": {
+   "name": "Nasi Kolonial Djoko",
+   "macro": "Makanan Berat (Nasi)",
+   "base_minutes": 8.0,
+   "per_extra_qty_minutes": 0.75,
+   "source": "category_rule"
+  },
+  "nasi kolonial nugget kornet": {
+   "name": "Nasi Kolonial Nugget + Kornet",
+   "macro": "Makanan Berat (Nasi)",
+   "base_minutes": 8.0,
+   "per_extra_qty_minutes": 0.75,
+   "source": "category_rule"
+  },
+  "nasi kolonial omlet mi": {
+   "name": "Nasi Kolonial Omlet-Mi",
+   "macro": "Makanan Berat (Nasi)",
+   "base_minutes": 8.0,
+   "per_extra_qty_minutes": 0.75,
+   "source": "category_rule"
+  },
+  "nasi kolonial sosis nugget": {
+   "name": "Nasi Kolonial Sosis + Nugget",
+   "macro": "Makanan Berat (Nasi)",
+   "base_minutes": 8.0,
+   "per_extra_qty_minutes": 0.75,
+   "source": "category_rule"
+  },
+  "nasi kolonial telur": {
+   "name": "Nasi Kolonial Telur",
+   "macro": "Makanan Berat (Nasi)",
+   "base_minutes": 8.0,
+   "per_extra_qty_minutes": 0.75,
+   "source": "category_rule"
+  },
+  "nasi kolonial telur ayam suwir": {
+   "name": "Nasi Kolonial Telur + Ayam Suwir",
+   "macro": "Makanan Berat (Nasi)",
+   "base_minutes": 8.0,
+   "per_extra_qty_minutes": 0.75,
+   "source": "category_rule"
+  },
+  "nasi kolonial telur kornet": {
+   "name": "Nasi Kolonial Telur + Kornet",
+   "macro": "Makanan Berat (Nasi)",
+   "base_minutes": 8.0,
+   "per_extra_qty_minutes": 0.75,
+   "source": "category_rule"
+  },
+  "nasi kuning sarkop komplit": {
+   "name": "Nasi Kuning Sarkop - Komplit",
+   "macro": "Makanan Berat (Nasi)",
+   "base_minutes": 8.0,
+   "per_extra_qty_minutes": 0.75,
+   "source": "category_rule"
+  },
+  "nasi omlet mi": {
+   "name": "Nasi Omlet-Mi",
+   "macro": "Makanan Berat (Nasi)",
+   "base_minutes": 8.0,
+   "per_extra_qty_minutes": 0.75,
+   "source": "category_rule"
+  },
+  "nasi sarjana telur crispy": {
+   "name": "Nasi Sarjana Telur Crispy",
+   "macro": "Makanan Berat (Nasi)",
+   "base_minutes": 8.0,
+   "per_extra_qty_minutes": 0.75,
+   "source": "category_rule"
+  },
+  "nasi shortplate palu": {
+   "name": "Nasi Shortplate Palu",
+   "macro": "Makanan Berat (Nasi)",
+   "base_minutes": 8.0,
+   "per_extra_qty_minutes": 0.75,
+   "source": "category_rule"
+  },
+  "nasi sosis nugget": {
+   "name": "Nasi Sosis Nugget",
+   "macro": "Makanan Berat (Nasi)",
+   "base_minutes": 8.0,
+   "per_extra_qty_minutes": 0.75,
+   "source": "category_rule"
+  },
+  "nasi special sarkop": {
+   "name": "Nasi Special Sarkop",
+   "macro": "Makanan Berat (Nasi)",
+   "base_minutes": 8.0,
+   "per_extra_qty_minutes": 0.75,
+   "source": "category_rule"
+  },
+  "nasi spesial sarkop": {
+   "name": "Nasi Spesial Sarkop",
+   "macro": "Makanan Berat (Nasi)",
+   "base_minutes": 8.0,
+   "per_extra_qty_minutes": 0.75,
+   "source": "category_rule"
+  },
+  "nasi telur ahjong": {
+   "name": "Nasi Telur Ahjong",
+   "macro": "Makanan Berat (Nasi)",
+   "base_minutes": 8.0,
+   "per_extra_qty_minutes": 0.75,
+   "source": "category_rule"
+  },
+  "nasi telur ahjong double": {
+   "name": "Nasi Telur Ahjong - Double",
+   "macro": "Makanan Berat (Nasi)",
+   "base_minutes": 8.0,
+   "per_extra_qty_minutes": 0.75,
+   "source": "category_rule"
+  },
+  "nasi telur ahjong single": {
+   "name": "Nasi Telur Ahjong - Single",
+   "macro": "Makanan Berat (Nasi)",
+   "base_minutes": 8.0,
+   "per_extra_qty_minutes": 0.75,
+   "source": "category_rule"
+  },
+  "nasi telur ahjong triple": {
+   "name": "Nasi Telur Ahjong - Triple",
+   "macro": "Makanan Berat (Nasi)",
+   "base_minutes": 8.0,
+   "per_extra_qty_minutes": 0.75,
+   "source": "category_rule"
+  },
+  "nasi telur aje": {
+   "name": "Nasi Telur Aje",
+   "macro": "Makanan Berat (Nasi)",
+   "base_minutes": 8.0,
+   "per_extra_qty_minutes": 0.75,
+   "source": "category_rule"
+  },
+  "nasi telur kornet": {
+   "name": "Nasi Telur Kornet",
+   "macro": "Makanan Berat (Nasi)",
+   "base_minutes": 8.0,
+   "per_extra_qty_minutes": 0.75,
+   "source": "category_rule"
+  },
+  "nasi telur krispi sarkop": {
+   "name": "Nasi Telur Krispi Sarkop",
+   "macro": "Makanan Berat (Nasi)",
+   "base_minutes": 8.0,
+   "per_extra_qty_minutes": 0.75,
+   "source": "category_rule"
+  },
+  "nugget": {
+   "name": "Nugget",
+   "macro": "Topping & Tambahan",
+   "base_minutes": 1.0,
+   "per_extra_qty_minutes": 0.75,
+   "source": "category_rule"
+  },
+  "nutrisari american sweet orange": {
+   "name": "Nutrisari American Sweet Orange",
+   "macro": "Minuman",
+   "base_minutes": 3.0,
+   "per_extra_qty_minutes": 0.75,
+   "source": "category_rule"
+  },
+  "nutrisari anggur": {
+   "name": "Nutrisari Anggur",
+   "macro": "Minuman",
+   "base_minutes": 3.0,
+   "per_extra_qty_minutes": 0.75,
+   "source": "category_rule"
+  },
+  "nutrisari anggur hijau": {
+   "name": "Nutrisari Anggur Hijau",
+   "macro": "Minuman",
+   "base_minutes": 3.0,
+   "per_extra_qty_minutes": 0.75,
+   "source": "category_rule"
+  },
+  "nutrisari apel jeruk": {
+   "name": "Nutrisari Apel Jeruk",
+   "macro": "Minuman",
+   "base_minutes": 3.0,
+   "per_extra_qty_minutes": 0.75,
+   "source": "category_rule"
+  },
+  "nutrisari blewah": {
+   "name": "Nutrisari Blewah",
+   "macro": "Minuman",
+   "base_minutes": 3.0,
+   "per_extra_qty_minutes": 0.75,
+   "source": "category_rule"
+  },
+  "nutrisari buah sayur": {
+   "name": "Nutrisari Buah & Sayur",
+   "macro": "Minuman",
+   "base_minutes": 3.0,
+   "per_extra_qty_minutes": 0.75,
+   "source": "category_rule"
+  },
+  "nutrisari cocopandan": {
+   "name": "Nutrisari Cocopandan",
+   "macro": "Minuman",
+   "base_minutes": 3.0,
+   "per_extra_qty_minutes": 0.75,
+   "source": "category_rule"
+  },
+  "nutrisari florida orange": {
+   "name": "Nutrisari Florida Orange",
+   "macro": "Minuman",
+   "base_minutes": 3.0,
+   "per_extra_qty_minutes": 0.75,
+   "source": "category_rule"
+  },
+  "nutrisari gula asem": {
+   "name": "Nutrisari Gula Asem",
+   "macro": "Minuman",
+   "base_minutes": 3.0,
+   "per_extra_qty_minutes": 0.75,
+   "source": "category_rule"
+  },
+  "nutrisari jeju orange": {
+   "name": "Nutrisari Jeju Orange",
+   "macro": "Minuman",
+   "base_minutes": 3.0,
+   "per_extra_qty_minutes": 0.75,
+   "source": "category_rule"
+  },
+  "nutrisari jeruk ekstra manis": {
+   "name": "Nutrisari Jeruk Ekstra Manis",
+   "macro": "Minuman",
+   "base_minutes": 3.0,
+   "per_extra_qty_minutes": 0.75,
+   "source": "category_rule"
+  },
+  "nutrisari jeruk maroko": {
+   "name": "Nutrisari Jeruk Maroko",
+   "macro": "Minuman",
+   "base_minutes": 3.0,
+   "per_extra_qty_minutes": 0.75,
+   "source": "category_rule"
+  },
+  "nutrisari jeruk nipis": {
+   "name": "Nutrisari Jeruk Nipis",
+   "macro": "Minuman",
+   "base_minutes": 3.0,
+   "per_extra_qty_minutes": 0.75,
+   "source": "category_rule"
+  },
+  "nutrisari jeruk peras": {
+   "name": "Nutrisari Jeruk Peras",
+   "macro": "Minuman",
+   "base_minutes": 3.0,
+   "per_extra_qty_minutes": 0.75,
+   "source": "category_rule"
+  },
+  "nutrisari jus mangga": {
+   "name": "Nutrisari Jus Mangga",
+   "macro": "Minuman",
+   "base_minutes": 3.0,
+   "per_extra_qty_minutes": 0.75,
+   "source": "category_rule"
+  },
+  "nutrisari leci": {
+   "name": "Nutrisari Leci",
+   "macro": "Minuman",
+   "base_minutes": 3.0,
+   "per_extra_qty_minutes": 0.75,
+   "source": "category_rule"
+  },
+  "nutrisari lychee tea": {
+   "name": "Nutrisari Lychee Tea",
+   "macro": "Minuman",
+   "base_minutes": 3.0,
+   "per_extra_qty_minutes": 0.75,
+   "source": "category_rule"
+  },
+  "nutrisari mangga gandaria": {
+   "name": "Nutrisari Mangga Gandaria",
+   "macro": "Minuman",
+   "base_minutes": 3.0,
+   "per_extra_qty_minutes": 0.75,
+   "source": "category_rule"
+  },
+  "nutrisari markisa": {
+   "name": "Nutrisari Markisa",
+   "macro": "Minuman",
+   "base_minutes": 3.0,
+   "per_extra_qty_minutes": 0.75,
+   "source": "category_rule"
+  },
+  "nutrisari milky orange": {
+   "name": "Nutrisari Milky Orange",
+   "macro": "Minuman",
+   "base_minutes": 3.0,
+   "per_extra_qty_minutes": 0.75,
+   "source": "category_rule"
+  },
+  "nutrisari milky peach": {
+   "name": "Nutrisari Milky Peach",
+   "macro": "Minuman",
+   "base_minutes": 3.0,
+   "per_extra_qty_minutes": 0.75,
+   "source": "category_rule"
+  },
+  "nutrisari sirsak": {
+   "name": "Nutrisari Sirsak",
+   "macro": "Minuman",
+   "base_minutes": 3.0,
+   "per_extra_qty_minutes": 0.75,
+   "source": "category_rule"
+  },
+  "nutrisari sweet mango": {
+   "name": "Nutrisari Sweet Mango",
+   "macro": "Minuman",
+   "base_minutes": 3.0,
+   "per_extra_qty_minutes": 0.75,
+   "source": "category_rule"
+  },
+  "oldtown white coffee classic": {
+   "name": "Oldtown White Coffee (Classic)",
+   "macro": "Minuman",
+   "base_minutes": 3.0,
+   "per_extra_qty_minutes": 0.75,
+   "source": "category_rule"
+  },
+  "oldtown white coffee hazelnut": {
+   "name": "Oldtown White Coffee (Hazelnut)",
+   "macro": "Minuman",
+   "base_minutes": 3.0,
+   "per_extra_qty_minutes": 0.75,
+   "source": "category_rule"
+  },
+  "omelet mi": {
+   "name": "Omelet Mi",
+   "macro": "Topping & Tambahan",
+   "base_minutes": 1.0,
+   "per_extra_qty_minutes": 0.75,
+   "source": "category_rule"
+  },
+  "omlet mi": {
+   "name": "Omlet-Mi",
+   "macro": "Topping & Tambahan",
+   "base_minutes": 1.0,
+   "per_extra_qty_minutes": 0.75,
+   "source": "category_rule"
+  },
+  "oolong tea": {
+   "name": "Oolong Tea",
+   "macro": "Minuman",
+   "base_minutes": 3.0,
+   "per_extra_qty_minutes": 0.75,
+   "source": "category_rule"
+  },
+  "oolong tea dilmah": {
+   "name": "Oolong Tea (Dilmah)",
+   "macro": "Minuman",
+   "base_minutes": 3.0,
+   "per_extra_qty_minutes": 0.75,
+   "source": "category_rule"
+  },
+  "ovaltine": {
+   "name": "Ovaltine",
+   "macro": "Minuman",
+   "base_minutes": 3.0,
+   "per_extra_qty_minutes": 0.75,
+   "source": "category_rule"
+  },
+  "passionfruit mango orange": {
+   "name": "Passionfruit Mango - Orange",
+   "macro": "Minuman",
+   "base_minutes": 3.0,
+   "per_extra_qty_minutes": 0.75,
+   "source": "category_rule"
+  },
+  "passionfruit mango orange twinnings": {
+   "name": "Passionfruit, Mango & Orange (Twinnings)",
+   "macro": "Minuman",
+   "base_minutes": 3.0,
+   "per_extra_qty_minutes": 0.75,
+   "source": "category_rule"
+  },
+  "peach dilmah": {
+   "name": "Peach (Dilmah)",
+   "macro": "Minuman",
+   "base_minutes": 3.0,
+   "per_extra_qty_minutes": 0.75,
+   "source": "category_rule"
+  },
+  "peach lychee dilmah": {
+   "name": "Peach & Lychee (Dilmah)",
+   "macro": "Minuman",
+   "base_minutes": 3.0,
+   "per_extra_qty_minutes": 0.75,
+   "source": "category_rule"
+  },
+  "peach passion fruit ahmad tea": {
+   "name": "Peach & Passion Fruit (Ahmad Tea)",
+   "macro": "Minuman",
+   "base_minutes": 3.0,
+   "per_extra_qty_minutes": 0.75,
+   "source": "category_rule"
+  },
+  "peach tea": {
+   "name": "Peach Tea",
+   "macro": "Minuman",
+   "base_minutes": 3.0,
+   "per_extra_qty_minutes": 0.75,
+   "source": "category_rule"
+  },
+  "peach tea twinnings": {
+   "name": "Peach Tea (Twinnings)",
+   "macro": "Minuman",
+   "base_minutes": 3.0,
+   "per_extra_qty_minutes": 0.75,
+   "source": "category_rule"
+  },
+  "peppermint english toffee": {
+   "name": "Peppermint & English Toffee",
+   "macro": "Minuman",
+   "base_minutes": 3.0,
+   "per_extra_qty_minutes": 0.75,
+   "source": "category_rule"
+  },
+  "peppermint english toffee dilmah exceptional": {
+   "name": "Peppermint & English Toffee (Dilmah Exceptional)",
+   "macro": "Minuman",
+   "base_minutes": 3.0,
+   "per_extra_qty_minutes": 0.75,
+   "source": "category_rule"
+  },
+  "peppermint leaves with ceylon cinnamon dilmah exceptional": {
+   "name": "Peppermint Leaves With Ceylon Cinnamon (Dilmah Exceptional)",
+   "macro": "Minuman",
+   "base_minutes": 3.0,
+   "per_extra_qty_minutes": 0.75,
+   "source": "category_rule"
+  },
+  "peppermint lemon ahmad tea": {
+   "name": "Peppermint & Lemon (Ahmad Tea)",
+   "macro": "Minuman",
+   "base_minutes": 3.0,
+   "per_extra_qty_minutes": 0.75,
+   "source": "category_rule"
+  },
+  "peppermint sir thomas j lipton": {
+   "name": "Peppermint (Sir Thomas J. Lipton)",
+   "macro": "Minuman",
+   "base_minutes": 3.0,
+   "per_extra_qty_minutes": 0.75,
+   "source": "category_rule"
+  },
+  "pure camomile": {
+   "name": "Pure Camomile",
+   "macro": "Minuman",
+   "base_minutes": 3.0,
+   "per_extra_qty_minutes": 0.75,
+   "source": "category_rule"
+  },
+  "pure camomile twinnings": {
+   "name": "Pure Camomile (Twinnings)",
+   "macro": "Minuman",
+   "base_minutes": 3.0,
+   "per_extra_qty_minutes": 0.75,
+   "source": "category_rule"
+  },
+  "pure peppermint": {
+   "name": "Pure Peppermint",
+   "macro": "Minuman",
+   "base_minutes": 3.0,
+   "per_extra_qty_minutes": 0.75,
+   "source": "category_rule"
+  },
+  "pure peppermint twinnings": {
+   "name": "Pure Peppermint (Twinnings)",
+   "macro": "Minuman",
+   "base_minutes": 3.0,
+   "per_extra_qty_minutes": 0.75,
+   "source": "category_rule"
+  },
+  "ramen kara sarkop": {
+   "name": "Ramen Kara Sarkop",
+   "macro": "Makanan Berat (Mie)",
+   "base_minutes": 7.0,
+   "per_extra_qty_minutes": 0.75,
+   "source": "category_rule"
+  },
+  "ramen miso sarkop": {
+   "name": "Ramen Miso Sarkop",
+   "macro": "Makanan Berat (Mie)",
+   "base_minutes": 7.0,
+   "per_extra_qty_minutes": 0.75,
+   "source": "category_rule"
+  },
+  "raspberry pomegranate": {
+   "name": "Raspberry & Pomegranate",
+   "macro": "Minuman",
+   "base_minutes": 3.0,
+   "per_extra_qty_minutes": 0.75,
+   "source": "category_rule"
+  },
+  "raspberry pomegranate ahmad tea": {
+   "name": "Raspberry & Pomegranate (Ahmad Tea)",
+   "macro": "Minuman",
+   "base_minutes": 3.0,
+   "per_extra_qty_minutes": 0.75,
+   "source": "category_rule"
+  },
+  "rokuba bluberi susu": {
+   "name": "Rokuba Bluberi Susu",
+   "macro": "Snack & Roti Bakar",
+   "base_minutes": 5.0,
+   "per_extra_qty_minutes": 0.75,
+   "source": "category_rule"
+  },
+  "rokuba bluberi susu bakar": {
+   "name": "Rokuba Bluberi Susu - Bakar",
+   "macro": "Snack & Roti Bakar",
+   "base_minutes": 5.0,
+   "per_extra_qty_minutes": 0.75,
+   "source": "category_rule"
+  },
+  "rokuba bluberi susu kukus": {
+   "name": "Rokuba Bluberi Susu - Kukus",
+   "macro": "Snack & Roti Bakar",
+   "base_minutes": 5.0,
+   "per_extra_qty_minutes": 0.75,
+   "source": "category_rule"
+  },
+  "rokuba cokelat keju susu": {
+   "name": "Rokuba Cokelat Keju Susu",
+   "macro": "Snack & Roti Bakar",
+   "base_minutes": 5.0,
+   "per_extra_qty_minutes": 0.75,
+   "source": "category_rule"
+  },
+  "rokuba cokelat keju susu bakar": {
+   "name": "Rokuba Cokelat Keju Susu - Bakar",
+   "macro": "Snack & Roti Bakar",
+   "base_minutes": 5.0,
+   "per_extra_qty_minutes": 0.75,
+   "source": "category_rule"
+  },
+  "rokuba cokelat keju susu kukus": {
+   "name": "Rokuba Cokelat Keju Susu - Kukus",
+   "macro": "Snack & Roti Bakar",
+   "base_minutes": 5.0,
+   "per_extra_qty_minutes": 0.75,
+   "source": "category_rule"
+  },
+  "rokuba cokelat susu": {
+   "name": "Rokuba Cokelat Susu",
+   "macro": "Snack & Roti Bakar",
+   "base_minutes": 5.0,
+   "per_extra_qty_minutes": 0.75,
+   "source": "category_rule"
+  },
+  "rokuba cokelat susu bakar": {
+   "name": "Rokuba Cokelat Susu - Bakar",
+   "macro": "Snack & Roti Bakar",
+   "base_minutes": 5.0,
+   "per_extra_qty_minutes": 0.75,
+   "source": "category_rule"
+  },
+  "rokuba cokelat susu kukus": {
+   "name": "Rokuba Cokelat Susu - Kukus",
+   "macro": "Snack & Roti Bakar",
+   "base_minutes": 5.0,
+   "per_extra_qty_minutes": 0.75,
+   "source": "category_rule"
+  },
+  "rokuba keju susu": {
+   "name": "Rokuba Keju Susu",
+   "macro": "Snack & Roti Bakar",
+   "base_minutes": 5.0,
+   "per_extra_qty_minutes": 0.75,
+   "source": "category_rule"
+  },
+  "rokuba matcha": {
+   "name": "Rokuba Matcha",
+   "macro": "Snack & Roti Bakar",
+   "base_minutes": 5.0,
+   "per_extra_qty_minutes": 0.75,
+   "source": "category_rule"
+  },
+  "rokuba srikaja": {
+   "name": "Rokuba Srikaja",
+   "macro": "Snack & Roti Bakar",
+   "base_minutes": 5.0,
+   "per_extra_qty_minutes": 0.75,
+   "source": "category_rule"
+  },
+  "rokuba srikaja bakar": {
+   "name": "Rokuba Srikaja - Bakar",
+   "macro": "Snack & Roti Bakar",
+   "base_minutes": 5.0,
+   "per_extra_qty_minutes": 0.75,
+   "source": "category_rule"
+  },
+  "rokuba srikaja kukus": {
+   "name": "Rokuba Srikaja - Kukus",
+   "macro": "Snack & Roti Bakar",
+   "base_minutes": 5.0,
+   "per_extra_qty_minutes": 0.75,
+   "source": "category_rule"
+  },
+  "rokuba stroberi susu": {
+   "name": "Rokuba Stroberi Susu",
+   "macro": "Snack & Roti Bakar",
+   "base_minutes": 5.0,
+   "per_extra_qty_minutes": 0.75,
+   "source": "category_rule"
+  },
+  "rokuba stroberi susu bakar": {
+   "name": "Rokuba Stroberi Susu - Bakar",
+   "macro": "Snack & Roti Bakar",
+   "base_minutes": 5.0,
+   "per_extra_qty_minutes": 0.75,
+   "source": "category_rule"
+  },
+  "rokuba stroberi susu kukus": {
+   "name": "Rokuba Stroberi Susu - Kukus",
+   "macro": "Snack & Roti Bakar",
+   "base_minutes": 5.0,
+   "per_extra_qty_minutes": 0.75,
+   "source": "category_rule"
+  },
+  "rokuba susu": {
+   "name": "Rokuba Susu",
+   "macro": "Lainnya",
+   "base_minutes": 1.0,
+   "per_extra_qty_minutes": 0.75,
+   "source": "category_rule"
+  },
+  "rokuba susu kukus": {
+   "name": "Rokuba Susu - Kukus",
+   "macro": "Snack & Roti Bakar",
+   "base_minutes": 5.0,
+   "per_extra_qty_minutes": 0.75,
+   "source": "category_rule"
+  },
+  "rooibos cinnamon ahmad tea": {
+   "name": "Rooibos & Cinnamon (Ahmad Tea)",
+   "macro": "Minuman",
+   "base_minutes": 3.0,
+   "per_extra_qty_minutes": 0.75,
+   "source": "category_rule"
+  },
+  "rose hib cherry": {
+   "name": "Rose Hib Cherry",
+   "macro": "Minuman",
+   "base_minutes": 3.0,
+   "per_extra_qty_minutes": 0.75,
+   "source": "category_rule"
+  },
+  "rose hib cherry ahmad tea": {
+   "name": "Rose Hib Cherry (Ahmad Tea)",
+   "macro": "Minuman",
+   "base_minutes": 3.0,
+   "per_extra_qty_minutes": 0.75,
+   "source": "category_rule"
+  },
+  "rose with french vanilla": {
+   "name": "Rose With French Vanilla",
+   "macro": "Minuman",
+   "base_minutes": 3.0,
+   "per_extra_qty_minutes": 0.75,
+   "source": "category_rule"
+  },
+  "rose with french vanilla dilmah exceptional": {
+   "name": "Rose With French Vanilla (Dilmah Exceptional)",
+   "macro": "Minuman",
+   "base_minutes": 3.0,
+   "per_extra_qty_minutes": 0.75,
+   "source": "category_rule"
+  },
+  "sambal": {
+   "name": "Sambal",
+   "macro": "Topping & Tambahan",
+   "base_minutes": 1.0,
+   "per_extra_qty_minutes": 0.75,
+   "source": "category_rule"
+  },
+  "sambal sarkop": {
+   "name": "Sambal Sarkop",
+   "macro": "Topping & Tambahan",
+   "base_minutes": 1.0,
+   "per_extra_qty_minutes": 0.75,
+   "source": "category_rule"
+  },
+  "sarabba jahe susu telur": {
+   "name": "Sarabba - Jahe Susu Telur",
+   "macro": "Minuman",
+   "base_minutes": 3.0,
+   "per_extra_qty_minutes": 0.75,
+   "source": "category_rule"
+  },
+  "sarjana telur crispy aja": {
+   "name": "Sarjana Telur Crispy Aja",
+   "macro": "Topping & Tambahan",
+   "base_minutes": 1.0,
+   "per_extra_qty_minutes": 0.75,
+   "source": "category_rule"
+  },
+  "sarkop black": {
+   "name": "Sarkop Black",
+   "macro": "Minuman",
+   "base_minutes": 3.0,
+   "per_extra_qty_minutes": 0.75,
+   "source": "category_rule"
+  },
+  "sido muncul c 1000 grape": {
+   "name": "Sido Muncul C 1000 (Grape)",
+   "macro": "Minuman",
+   "base_minutes": 3.0,
+   "per_extra_qty_minutes": 0.75,
+   "source": "category_rule"
+  },
+  "sido muncul c 1000 lemon": {
+   "name": "Sido Muncul C 1000 (Lemon)",
+   "macro": "Minuman",
+   "base_minutes": 3.0,
+   "per_extra_qty_minutes": 0.75,
+   "source": "category_rule"
+  },
+  "snack 1k": {
+   "name": "Snack 1K",
+   "macro": "Snack & Roti Bakar",
+   "base_minutes": 5.0,
+   "per_extra_qty_minutes": 0.75,
+   "source": "category_rule"
+  },
+  "snack 2k": {
+   "name": "Snack 2K",
+   "macro": "Snack & Roti Bakar",
+   "base_minutes": 5.0,
+   "per_extra_qty_minutes": 0.75,
+   "source": "category_rule"
+  },
+  "sosis": {
+   "name": "Sosis",
+   "macro": "Topping & Tambahan",
+   "base_minutes": 1.0,
+   "per_extra_qty_minutes": 0.75,
+   "source": "category_rule"
+  },
+  "sosro": {
+   "name": "Sosro",
+   "macro": "Minuman",
+   "base_minutes": 3.0,
+   "per_extra_qty_minutes": 0.75,
+   "source": "category_rule"
+  },
+  "strawberry dilmah": {
+   "name": "Strawberry (Dilmah)",
+   "macro": "Minuman",
+   "base_minutes": 3.0,
+   "per_extra_qty_minutes": 0.75,
+   "source": "category_rule"
+  },
+  "strawberry mango": {
+   "name": "Strawberry & Mango",
+   "macro": "Minuman",
+   "base_minutes": 3.0,
+   "per_extra_qty_minutes": 0.75,
+   "source": "category_rule"
+  },
+  "strawberry mango twinnings": {
+   "name": "Strawberry & Mango (Twinnings)",
+   "macro": "Minuman",
+   "base_minutes": 3.0,
+   "per_extra_qty_minutes": 0.75,
+   "source": "category_rule"
+  },
+  "susu cokelat dancow": {
+   "name": "Susu Cokelat Dancow",
+   "macro": "Minuman",
+   "base_minutes": 3.0,
+   "per_extra_qty_minutes": 0.75,
+   "source": "category_rule"
+  },
+  "susu cokelat milo": {
+   "name": "Susu Cokelat Milo",
+   "macro": "Minuman",
+   "base_minutes": 3.0,
+   "per_extra_qty_minutes": 0.75,
+   "source": "category_rule"
+  },
+  "susu jahe anget sari": {
+   "name": "Susu Jahe Anget Sari",
+   "macro": "Minuman",
+   "base_minutes": 3.0,
+   "per_extra_qty_minutes": 0.75,
+   "source": "category_rule"
+  },
+  "susu putih dancow": {
+   "name": "Susu Putih Dancow",
+   "macro": "Minuman",
+   "base_minutes": 3.0,
+   "per_extra_qty_minutes": 0.75,
+   "source": "category_rule"
+  },
+  "sweet kokona by amanda hot cokelat kai": {
+   "name": "Sweet Kokona By Amanda / Hot Cokelat Kai",
+   "macro": "Minuman",
+   "base_minutes": 3.0,
+   "per_extra_qty_minutes": 0.75,
+   "source": "category_rule"
+  },
+  "tahu tempe": {
+   "name": "Tahu Tempe",
+   "macro": "Lainnya",
+   "base_minutes": 1.0,
+   "per_extra_qty_minutes": 0.75,
+   "source": "category_rule"
+  },
+  "teh sosro": {
+   "name": "Teh Sosro",
+   "macro": "Minuman",
+   "base_minutes": 3.0,
+   "per_extra_qty_minutes": 0.75,
+   "source": "category_rule"
+  },
+  "teh susu creamy": {
+   "name": "Teh Susu Creamy",
+   "macro": "Minuman",
+   "base_minutes": 3.0,
+   "per_extra_qty_minutes": 0.75,
+   "source": "category_rule"
+  },
+  "teh susu zero creamy thai tea": {
+   "name": "Teh Susu Zero Creamy (Thai Tea)",
+   "macro": "Minuman",
+   "base_minutes": 3.0,
+   "per_extra_qty_minutes": 0.75,
+   "source": "category_rule"
+  },
+  "teh tarik maxtea": {
+   "name": "Teh Tarik Maxtea",
+   "macro": "Minuman",
+   "base_minutes": 3.0,
+   "per_extra_qty_minutes": 0.75,
+   "source": "category_rule"
+  },
+  "teh tawar manis": {
+   "name": "Teh Tawar/Manis",
+   "macro": "Lainnya",
+   "base_minutes": 1.0,
+   "per_extra_qty_minutes": 0.75,
+   "source": "category_rule"
+  },
+  "telur": {
+   "name": "Telur",
+   "macro": "Topping & Tambahan",
+   "base_minutes": 1.0,
+   "per_extra_qty_minutes": 0.75,
+   "source": "category_rule"
+  },
+  "telur ahjong single": {
+   "name": "Telur Ahjong Single",
+   "macro": "Topping & Tambahan",
+   "base_minutes": 1.0,
+   "per_extra_qty_minutes": 0.75,
+   "source": "category_rule"
+  },
+  "telur crispy": {
+   "name": "Telur Crispy",
+   "macro": "Topping & Tambahan",
+   "base_minutes": 1.0,
+   "per_extra_qty_minutes": 0.75,
+   "source": "category_rule"
+  },
+  "tesu creamy": {
+   "name": "Tesu Creamy",
+   "macro": "Minuman",
+   "base_minutes": 3.0,
+   "per_extra_qty_minutes": 0.75,
+   "source": "category_rule"
+  },
+  "twg": {
+   "name": "Twg",
+   "macro": "Minuman",
+   "base_minutes": 3.0,
+   "per_extra_qty_minutes": 0.75,
+   "source": "category_rule"
+  },
+  "vietnam drip": {
+   "name": "Vietnam Drip",
+   "macro": "Minuman",
+   "base_minutes": 3.0,
+   "per_extra_qty_minutes": 0.75,
+   "source": "category_rule"
+  },
+  "wild strawberry": {
+   "name": "Wild Strawberry",
+   "macro": "Minuman",
+   "base_minutes": 3.0,
+   "per_extra_qty_minutes": 0.75,
+   "source": "category_rule"
+  },
+  "wild strawberry ahmad tea": {
+   "name": "Wild Strawberry (Ahmad Tea)",
+   "macro": "Minuman",
+   "base_minutes": 3.0,
+   "per_extra_qty_minutes": 0.75,
+   "source": "category_rule"
+  },
+  "xl nasi creamy shortplate": {
+   "name": "(Xl) Nasi Creamy Shortplate",
+   "macro": "Makanan Berat (Nasi)",
+   "base_minutes": 8.0,
+   "per_extra_qty_minutes": 0.75,
+   "source": "category_rule"
+  }
+ }
+}

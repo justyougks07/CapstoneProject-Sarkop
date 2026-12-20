@@ -20,13 +20,15 @@ from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from estimator.config import load_config
 from estimator.predictor import Predictor, ServiceUnavailable
+from estimator.queue_predictor import BatchRules, QueueOrderIn, QueuePredictor
 from estimator.text_models import TextClassifier
 
 from .chatbot import TEXT_MODELS_DIR, ChatService, ChatSettings
 from .gemini_client import GeminiClient, MessageSettings
 from .message_context import build_context
-from .schemas import (ChatRequest, ChatResponse, CustomerMessageOut, ErrorResponse, HealthResponse, PredictRequest,
-                      PredictResponse, SentimentRequest, SentimentResponse)
+from .schemas import (ChatRequest, ChatResponse, CustomerMessageOut, ErrorResponse, HealthResponse, MenuItemOut,
+                      MenuItemsResponse, PredictQueueRequest, PredictQueueResponse, PredictRequest, PredictResponse,
+                      QueueEstimateOut, SentimentRequest, SentimentResponse)
 
 ROOT = Path(__file__).resolve().parents[1]
 load_dotenv(ROOT / ".env")  # .env milik ml-service saja (bukan .env proyek)
@@ -51,6 +53,7 @@ def read_settings() -> tuple[MessageSettings, ChatSettings]:
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     app.state.predictor = Predictor(models_dir())
+    app.state.queue_predictor = QueuePredictor(models_dir())
     message_settings, chat_settings = read_settings()
     app.state.gemini = GeminiClient(settings=message_settings)
     app.state.chat = ChatService.create(app.state.gemini, chat_settings)
@@ -59,13 +62,15 @@ async def lifespan(app: FastAPI):
     if not app.state.api_key:
         log.warning("SERVICE_API_KEY kosong: endpoint terbuka tanpa autentikasi. Jangan dipakai begini saat online.")
     log.info("Predictor status=%s version=%s", app.state.predictor.status, app.state.predictor.model_version)
+    log.info("QueuePredictor status=%s version=%s", app.state.queue_predictor.status,
+             app.state.queue_predictor.model_version)
     yield
     app.state.gemini.close()
 
 
 app = FastAPI(
     title="Sarkop ml-service — Estimasi Waktu Pesanan dan Chatbot",
-    version="0.2.0",
+    version="0.5.0",
     description="Estimasi durasi penyelesaian bill (menit). PERINGATAN: model saat ini dilatih dengan label "
                 "SINTETIS sehingga angka belum mewakili waktu nyata dapur.",
     lifespan=lifespan,
@@ -143,6 +148,41 @@ def predict(req: PredictRequest, request: Request):
         estimate_minutes=r.estimate_minutes, range_min=r.range_min, range_max=r.range_max, method=r.method,
         model_version=r.model_version, is_synthetic=r.is_synthetic, warnings=r.warnings, customer_message=msg,
     )
+
+
+@app.post("/predict-queue", response_model=PredictQueueResponse, responses=ERR,
+          dependencies=[Depends(require_api_key)])
+def predict_queue(req: PredictQueueRequest, request: Request):
+    """DRAFT. Estimasi tiap pesanan aktif dari isi antrean dapur (FIFO) dan waktu masak tiap menu."""
+    qp: QueuePredictor = request.app.state.queue_predictor
+    orders = [QueueOrderIn(o.order_id, o.ordered_at, [(i.item_name, i.quantity) for i in o.items], o.status,
+                           o.started_at) for o in req.orders]
+    try:
+        b = req.batching
+        rules = None if b is None else BatchRules.from_entries(
+            [(i.item_name, i.checked, i.max_portions) for i in (b.items or [])],
+            b.join_window_minutes, b.max_overtake_orders, b.allow_overtake)
+        r = qp.estimate(req.store_id, req.now, orders, req.target_order_id, rules)
+    except ServiceUnavailable:
+        return error(503, "MODEL_UNAVAILABLE", "Model antrean belum tersedia. Jalankan pelatihan dulu.")
+    return PredictQueueResponse(
+        method=r.method, model_version=r.model_version, is_synthetic=r.is_synthetic, kitchen_slots=r.kitchen_slots,
+        warnings=r.warnings, held_order_ids=r.held_order_ids,
+        estimates=[QueueEstimateOut(**e.__dict__) for e in r.estimates])
+
+
+@app.get("/menu-items", response_model=MenuItemsResponse, responses=ERR, dependencies=[Depends(require_api_key)])
+def menu_items(request: Request):
+    """DRAFT. Daftar menu dari profil waktu masak (pemetaan menu tim DS), untuk opsi centang penggabungan."""
+    qp: QueuePredictor = request.app.state.queue_predictor
+    if qp.profile is None:
+        return error(503, "MODEL_UNAVAILABLE", "Profil menu belum tersedia. Jalankan pelatihan dulu.")
+    data = qp.profile.data
+    items = sorted((MenuItemOut(item_name=v["name"], category=v["macro"], base_minutes=v["base_minutes"],
+                                per_extra_qty_minutes=v["per_extra_qty_minutes"], source=v["source"])
+                    for v in data["items"].values()), key=lambda m: (m.category, m.item_name.lower()))
+    return MenuItemsResponse(is_synthetic=bool(data.get("is_synthetic", True)), note=str(data.get("note", "")),
+                             items=items)
 
 
 @app.post("/chat", response_model=ChatResponse, responses=ERR, dependencies=[Depends(require_api_key)])

@@ -1,0 +1,56 @@
+{
+  "is_mock": false,
+  "label": "Gemini asli",
+  "evaluated_at": "2026-12-20T03:03:42+00:00",
+  "gemini_model": "gemini-3.5-flash-lite",
+  "eta_model_version": "eta-20261218093915-synthetic",
+  "eta_is_synthetic": true,
+  "seed": 42,
+  "requests": 20,
+  "gemini_calls": 20,
+  "source": {
+    "gemini": 19,
+    "template": 1
+  },
+  "fallback_reasons": {
+    "invalid_output": 1
+  },
+  "latency_ms": {
+    "measured": 20,
+    "p50": 1379,
+    "p95": 1560
+  },
+  "rejected_outputs": {
+    "total": 1,
+    "reasons": {
+      "terlalu_panjang": 1
+    }
+  },
+  "diversity": {
+    "unique": 19,
+    "total": 19,
+    "ratio": 1.0
+  },
+  "examples": [
+    {
+      "context": "antrean sepi, siang, camilan dan minuman",
+      "message": "Selamat siang! Pesanan camilan dan minuman Anda sedang kami siapkan dengan teliti, perkiraan selesainya sekitar 6-11 menit sejak dipesan."
+    },
+    {
+      "context": "antrean sangat ramai, siang, camilan saja",
+      "message": "Suasana siang ini sangat padat, pesanan rokuba cokelat keju susu bakar Anda sedang diracik dengan teliti dan diperkirakan selesai sekitar 9-14 menit sejak dipesan."
+    },
+    {
+      "context": "antrean sepi, malam, makanan berat dan minuman",
+      "message": "Selamat malam, pesanan makanan berat dan minuman Anda sedang kami siapkan di dapur. Perkiraan waktu pengerjaannya adalah sekitar 10-15 menit sejak dipesan."
+    },
+    {
+      "context": "antrean ramai, sore, makanan berat dan minuman",
+      "message": "Selamat sore, suasana sore ini cukup ramai dan hangat. Pesanan indomie kuah rasa kaldu ayam single serta nutrisari cocopandan Anda kami perkirakan siap sekitar 11-16 menit sejak dipesan."
+    },
+    {
+      "context": "antrean sangat ramai, pagi, camilan saja",
+      "message": "Selamat pagi! Rokuba bluberi susu pesanan Anda sedang kami proses di tengah padatnya pagi ini, dengan perkiraan pengerjaan sekitar 9-14 menit sejak dipesan."
+    }
+  ]
+}

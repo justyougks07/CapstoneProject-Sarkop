@@ -59,6 +59,28 @@ split:                        # kronologis berdasarkan waktu pesanan bill
   train_fraction: 0.70
   validation_fraction: 0.15   # sisanya = test (periode terakhir)
 
+kitchen:
+  # ASUMSI, belum dikonfirmasi ke Sarkop: jumlah pesanan yang bisa dimasak bersamaan
+  # (perkiraan 5 wajan). Dengan data pesanan asli, 2 slot membuat ~26% pesanan historis
+  # menunggu lebih dari 60 menit, jadi 2 tidak dipakai sebagai default. Ubah, lalu latih ulang.
+  kitchen_slots: 5
+  handover_minutes: 2           # waktu menyajikan setelah selesai dimasak (asumsi)
+
+menu_time:
+  # Nilai per kategori diambil dari label.synthetic di atas. Isi perkiraan per menu
+  # dari staf dapur di overrides_csv (nilainya menimpa nilai kategori).
+  overrides_csv: config/menu_time_overrides.csv
+  profile_json: data/processed/menu_time_profile.json
+
+queue_label:
+  # Label SINTETIS untuk model /predict-queue: dapur disimulasikan FIFO dengan kitchen_slots,
+  # waktu masak tiap bill = profil menu x faktor acak lognormal (rata-rata 1), ditambah
+  # handover_minutes dan noise. Variasi ini TIDAK diketahui model.
+  service_time_sigma: 0.2       # sebaran faktor waktu masak (log-normal)
+  noise_std_minutes: 1.0
+  random_seed: 42
+  training_table: data/processed/queue_training.csv
+
 interval:
   lower_quantile: 0.10        # kuantil residual validasi untuk "sekitar X-Y menit"
   upper_quantile: 0.90

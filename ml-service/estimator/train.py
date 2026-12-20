@@ -3,7 +3,7 @@
     cd ml-service && python -m estimator.train
 Langkah: preprocessing -> label (sesuai config) -> split kronologis ->
 tuning di validasi -> pilih model terbaik (MAE validasi) -> test SEKALI ->
-simpan model + metadata.
+simpan model + metadata. Lalu model antrean (estimator.train_queue) untuk /predict-queue.
 """
 from __future__ import annotations
 
@@ -215,3 +215,8 @@ def write_report(meta: dict, path) -> None:
 if __name__ == "__main__":
     meta = run()
     print("terpilih:", meta["selected_model"], "test:", meta["test_metrics"], "versi:", meta["model_version"])
+    # Model antrean untuk /predict-queue (artefak terpisah di models/queue/)
+    from .train_queue import run as run_queue
+
+    qmeta = run_queue()
+    print("antrean:", qmeta["selected"], "test:", qmeta["test_metrics"], "versi:", qmeta["model_version"])
