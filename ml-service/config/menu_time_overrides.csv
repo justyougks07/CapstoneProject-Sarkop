@@ -1,5 +1,46 @@
-# Perkiraan waktu masak per menu dari staf dapur Sarkop (menit). Satu baris per menu.
-# item_name harus sama dengan nama di POS. Kolom yang dikosongkan memakai nilai kategori.
-# Contoh (hapus tanda # untuk memakai):
-# Nasi Beef Shortplate,9,0.75,perkiraan staf dapur
+# Perkiraan waktu masak/plating per menu dapur Sarkop (menit). Satu baris per menu.
+# Dikelompokkan berdasarkan sistem preparation (siap saji / tinggal plating vs masak kompor).
 item_name,base_minutes,per_extra_qty_minutes,catatan
+# --- 1. Siap saji / ambil langsung (tanpa kompor) ---
+Air Mineral,0.5,0.2,botol siap ambil
+Snack 1K,0.5,0.2,snack siap ambil
+Snack 2K,0.5,0.2,snack siap ambil
+Sambal,0.5,0.2,kondimen siap ambil
+Sambal Sarkop,0.5,0.2,kondimen siap ambil
+Keju Parut,0.5,0.2,topping siap tabur
+Nasi,1.0,0.3,nasi rice cooker tinggal sendok
+Nasi 1 Porsi,1.0,0.3,nasi rice cooker tinggal sendok
+Nasi 1/2 Porsi,1.0,0.3,nasi rice cooker tinggal sendok
+# --- 2. Pre-prepared / tinggal plating atau hangatkan singkat ---
+Ayam Suwir,1.5,0.4,lauk prepped tinggal plating
+Ayam Suvi,2.0,0.4,lauk prepped tinggal plating
+Tahu Tempe,2.0,0.4,lauk prepped tinggal plating/hangatkan
+Nasi Kuning Sarkop - Komplit,2.5,0.5,nasi kuning dan lauk prepped tinggal plating
+Nasi Ayam Suwir + Telur,3.5,0.6,ayam suwir prepped + telur cepat
+Nasi Ayam Smokey Palu,3.5,0.6,ayam smokey prepped tinggal plating/panaskan singkat
+Nasi Spesial Sarkop,4.0,0.6,menu andalan dengan lauk prepped tinggal plating
+Nasi Special Sarkop,4.0,0.6,menu andalan dengan lauk prepped tinggal plating
+Nasi Kolonial Djoko,4.0,0.6,lauk prepped tinggal plating
+Nasi Kolonial Telur,4.0,0.6,lauk prepped + telur cepat
+Nasi Kolonial Telur + Ayam Suwir,4.0,0.6,ayam suwir prepped + telur cepat
+Nasi Kolonial Sosis + Nugget,4.0,0.6,lauk cepat goreng/plating
+Nasi Kolonial Nugget + Kornet,4.0,0.6,lauk cepat goreng/plating
+Nasi Kolonial Telur + Kornet,4.0,0.6,lauk cepat goreng/plating
+# --- 3. Minuman instan / seduh cepat (tanpa antre kompor) ---
+Teh Tawar/Manis,1.5,0.4,minuman seduh cepat
+Nutrisari Jeruk Peras,1.5,0.4,minuman instan cepat seduh
+Adem Sari (Panas Dalam),1.5,0.4,minuman instan cepat seduh
+Ademsari,1.5,0.4,minuman instan cepat seduh
+Cdr,1.5,0.4,minuman effervescent cepat seduh
+Extra Joss,1.5,0.4,minuman instan cepat seduh
+Extra Joss Susu,2.0,0.4,minuman instan + susu
+Extra Joss Susu (Josu),2.0,0.4,minuman instan + susu
+Imboost Effervescent (Suplemen Daya Tahan Tubuh),1.5,0.4,minuman effervescent cepat seduh
+Imboost Bone Effervescent (Suplemen Tulang & Gigi),1.5,0.4,minuman effervescent cepat seduh
+# --- 4. Koreksi menu yang sebelumnya masuk kategori Lainnya (1 menit) ---
+Americano,2.5,0.5,kopi seduh (koreksi dari Lainnya)
+Kopi Hitam,2.5,0.5,kopi seduh (koreksi dari Lainnya)
+Rokuba Susu,4.5,0.6,roti kukus/bakar (koreksi dari Lainnya)
+Indomie Rendang Jumbo,7.0,0.75,masak kompor (koreksi dari Lainnya)
+Nasi Goreng Ayam Suwir,7.5,0.75,masak wajan (koreksi dari Lainnya)
+Nasi Goreng Rempah Omelet-Mi,8.0,0.75,masak wajan + omelet (koreksi dari Lainnya)

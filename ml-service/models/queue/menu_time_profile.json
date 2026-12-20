@@ -1,8 +1,8 @@
 {
  "version": 1,
- "generated_at": "2026-12-18T09:39:15+00:00",
- "is_synthetic": true,
- "note": "Nilai kategori berasal dari aturan sintetis di config, belum diukur di dapur Sarkop.",
+ "generated_at": "2026-12-19T09:39:31+00:00",
+ "is_synthetic": false,
+ "note": "Profil waktu masak & plating 8-kompor Sarkop (mode data KDS).",
  "unknown_macro": "Lainnya",
  "categories": {
   "Minuman": {
@@ -41,44 +41,44 @@
   "adem sari panas dalam": {
    "name": "Adem Sari (Panas Dalam)",
    "macro": "Minuman",
-   "base_minutes": 3.0,
-   "per_extra_qty_minutes": 0.75,
-   "source": "category_rule"
+   "base_minutes": 1.5,
+   "per_extra_qty_minutes": 0.4,
+   "source": "manual"
   },
   "ademsari": {
    "name": "Ademsari",
    "macro": "Minuman",
-   "base_minutes": 3.0,
-   "per_extra_qty_minutes": 0.75,
-   "source": "category_rule"
+   "base_minutes": 1.5,
+   "per_extra_qty_minutes": 0.4,
+   "source": "manual"
   },
   "air mineral": {
    "name": "Air Mineral",
    "macro": "Minuman",
-   "base_minutes": 3.0,
-   "per_extra_qty_minutes": 0.75,
-   "source": "category_rule"
+   "base_minutes": 0.5,
+   "per_extra_qty_minutes": 0.2,
+   "source": "manual"
   },
   "americano": {
    "name": "Americano",
    "macro": "Lainnya",
-   "base_minutes": 1.0,
-   "per_extra_qty_minutes": 0.75,
-   "source": "category_rule"
+   "base_minutes": 2.5,
+   "per_extra_qty_minutes": 0.5,
+   "source": "manual"
   },
   "ayam suvi": {
    "name": "Ayam Suvi",
    "macro": "Topping & Tambahan",
-   "base_minutes": 1.0,
-   "per_extra_qty_minutes": 0.75,
-   "source": "category_rule"
+   "base_minutes": 2.0,
+   "per_extra_qty_minutes": 0.4,
+   "source": "manual"
   },
   "ayam suwir": {
    "name": "Ayam Suwir",
    "macro": "Topping & Tambahan",
-   "base_minutes": 1.0,
-   "per_extra_qty_minutes": 0.75,
-   "source": "category_rule"
+   "base_minutes": 1.5,
+   "per_extra_qty_minutes": 0.4,
+   "source": "manual"
   },
   "bandrek bajigur hanjuang": {
    "name": "Bandrek Bajigur Hanjuang",
@@ -202,9 +202,9 @@
   "cdr": {
    "name": "Cdr",
    "macro": "Minuman",
-   "base_minutes": 3.0,
-   "per_extra_qty_minutes": 0.75,
-   "source": "category_rule"
+   "base_minutes": 1.5,
+   "per_extra_qty_minutes": 0.4,
+   "source": "manual"
   },
   "ceylon green tea dilmah exceptional": {
    "name": "Ceylon Green Tea (Dilmah Exceptional)",
@@ -412,23 +412,23 @@
   "extra joss": {
    "name": "Extra Joss",
    "macro": "Minuman",
-   "base_minutes": 3.0,
-   "per_extra_qty_minutes": 0.75,
-   "source": "category_rule"
+   "base_minutes": 1.5,
+   "per_extra_qty_minutes": 0.4,
+   "source": "manual"
   },
   "extra joss susu": {
    "name": "Extra Joss Susu",
    "macro": "Minuman",
-   "base_minutes": 3.0,
-   "per_extra_qty_minutes": 0.75,
-   "source": "category_rule"
+   "base_minutes": 2.0,
+   "per_extra_qty_minutes": 0.4,
+   "source": "manual"
   },
   "extra joss susu josu": {
    "name": "Extra Joss Susu (Josu)",
    "macro": "Minuman",
-   "base_minutes": 3.0,
-   "per_extra_qty_minutes": 0.75,
-   "source": "category_rule"
+   "base_minutes": 2.0,
+   "per_extra_qty_minutes": 0.4,
+   "source": "manual"
   },
   "forrest berries sir thomas j lipton": {
    "name": "Forrest Berries (Sir Thomas J. Lipton)",
@@ -531,16 +531,16 @@
   "imboost bone effervescent suplemen tulang gigi": {
    "name": "Imboost Bone Effervescent (Suplemen Tulang & Gigi)",
    "macro": "Minuman",
-   "base_minutes": 3.0,
-   "per_extra_qty_minutes": 0.75,
-   "source": "category_rule"
+   "base_minutes": 1.5,
+   "per_extra_qty_minutes": 0.4,
+   "source": "manual"
   },
   "imboost effervescent suplemen daya tahan tubuh": {
    "name": "Imboost Effervescent (Suplemen Daya Tahan Tubuh)",
    "macro": "Minuman",
-   "base_minutes": 3.0,
-   "per_extra_qty_minutes": 0.75,
-   "source": "category_rule"
+   "base_minutes": 1.5,
+   "per_extra_qty_minutes": 0.4,
+   "source": "manual"
   },
   "indocafe coffeemix": {
    "name": "Indocafe Coffeemix",
@@ -1091,9 +1091,9 @@
   "indomie rendang jumbo": {
    "name": "Indomie Rendang Jumbo",
    "macro": "Lainnya",
-   "base_minutes": 1.0,
+   "base_minutes": 7.0,
    "per_extra_qty_minutes": 0.75,
-   "source": "category_rule"
+   "source": "manual"
   },
   "jasmine romance ahmad tea": {
    "name": "Jasmine Romance (Ahmad Tea)",
@@ -1119,9 +1119,9 @@
   "keju parut": {
    "name": "Keju Parut",
    "macro": "Topping & Tambahan",
-   "base_minutes": 1.0,
-   "per_extra_qty_minutes": 0.75,
-   "source": "category_rule"
+   "base_minutes": 0.5,
+   "per_extra_qty_minutes": 0.2,
+   "source": "manual"
   },
   "kentang goreng": {
    "name": "Kentang Goreng",
@@ -1147,9 +1147,9 @@
   "kopi hitam": {
    "name": "Kopi Hitam",
    "macro": "Lainnya",
-   "base_minutes": 1.0,
-   "per_extra_qty_minutes": 0.75,
-   "source": "category_rule"
+   "base_minutes": 2.5,
+   "per_extra_qty_minutes": 0.5,
+   "source": "manual"
   },
   "kopi hitam drip": {
    "name": "Kopi Hitam Drip",
@@ -1512,22 +1512,22 @@
    "name": "Nasi",
    "macro": "Topping & Tambahan",
    "base_minutes": 1.0,
-   "per_extra_qty_minutes": 0.75,
-   "source": "category_rule"
+   "per_extra_qty_minutes": 0.3,
+   "source": "manual"
   },
   "nasi 1 2 porsi": {
    "name": "Nasi 1/2 Porsi",
    "macro": "Topping & Tambahan",
    "base_minutes": 1.0,
-   "per_extra_qty_minutes": 0.75,
-   "source": "category_rule"
+   "per_extra_qty_minutes": 0.3,
+   "source": "manual"
   },
   "nasi 1 porsi": {
    "name": "Nasi 1 Porsi",
    "macro": "Topping & Tambahan",
    "base_minutes": 1.0,
-   "per_extra_qty_minutes": 0.75,
-   "source": "category_rule"
+   "per_extra_qty_minutes": 0.3,
+   "source": "manual"
   },
   "nasi ayam bawang": {
    "name": "Nasi Ayam Bawang",
@@ -1546,16 +1546,16 @@
   "nasi ayam smokey palu": {
    "name": "Nasi Ayam Smokey Palu",
    "macro": "Makanan Berat (Nasi)",
-   "base_minutes": 8.0,
-   "per_extra_qty_minutes": 0.75,
-   "source": "category_rule"
+   "base_minutes": 3.5,
+   "per_extra_qty_minutes": 0.6,
+   "source": "manual"
   },
   "nasi ayam suwir telur": {
    "name": "Nasi Ayam Suwir + Telur",
    "macro": "Makanan Berat (Nasi)",
-   "base_minutes": 8.0,
-   "per_extra_qty_minutes": 0.75,
-   "source": "category_rule"
+   "base_minutes": 3.5,
+   "per_extra_qty_minutes": 0.6,
+   "source": "manual"
   },
   "nasi ayam terijaki": {
    "name": "Nasi Ayam Terijaki",
@@ -1602,9 +1602,9 @@
   "nasi goreng ayam suwir": {
    "name": "Nasi Goreng Ayam Suwir",
    "macro": "Lainnya",
-   "base_minutes": 1.0,
+   "base_minutes": 7.5,
    "per_extra_qty_minutes": 0.75,
-   "source": "category_rule"
+   "source": "manual"
   },
   "nasi goreng ayam suwir telur": {
    "name": "Nasi Goreng Ayam Suwir + Telur",
@@ -1630,9 +1630,9 @@
   "nasi goreng rempah omelet mi": {
    "name": "Nasi Goreng Rempah Omelet-Mi",
    "macro": "Lainnya",
-   "base_minutes": 1.0,
+   "base_minutes": 8.0,
    "per_extra_qty_minutes": 0.75,
-   "source": "category_rule"
+   "source": "manual"
   },
   "nasi goreng rempah sosis nugget": {
    "name": "Nasi Goreng Rempah Sosis Nugget",
@@ -1658,16 +1658,16 @@
   "nasi kolonial djoko": {
    "name": "Nasi Kolonial Djoko",
    "macro": "Makanan Berat (Nasi)",
-   "base_minutes": 8.0,
-   "per_extra_qty_minutes": 0.75,
-   "source": "category_rule"
+   "base_minutes": 4.0,
+   "per_extra_qty_minutes": 0.6,
+   "source": "manual"
   },
   "nasi kolonial nugget kornet": {
    "name": "Nasi Kolonial Nugget + Kornet",
    "macro": "Makanan Berat (Nasi)",
-   "base_minutes": 8.0,
-   "per_extra_qty_minutes": 0.75,
-   "source": "category_rule"
+   "base_minutes": 4.0,
+   "per_extra_qty_minutes": 0.6,
+   "source": "manual"
   },
   "nasi kolonial omlet mi": {
    "name": "Nasi Kolonial Omlet-Mi",
@@ -1679,37 +1679,37 @@
   "nasi kolonial sosis nugget": {
    "name": "Nasi Kolonial Sosis + Nugget",
    "macro": "Makanan Berat (Nasi)",
-   "base_minutes": 8.0,
-   "per_extra_qty_minutes": 0.75,
-   "source": "category_rule"
+   "base_minutes": 4.0,
+   "per_extra_qty_minutes": 0.6,
+   "source": "manual"
   },
   "nasi kolonial telur": {
    "name": "Nasi Kolonial Telur",
    "macro": "Makanan Berat (Nasi)",
-   "base_minutes": 8.0,
-   "per_extra_qty_minutes": 0.75,
-   "source": "category_rule"
+   "base_minutes": 4.0,
+   "per_extra_qty_minutes": 0.6,
+   "source": "manual"
   },
   "nasi kolonial telur ayam suwir": {
    "name": "Nasi Kolonial Telur + Ayam Suwir",
    "macro": "Makanan Berat (Nasi)",
-   "base_minutes": 8.0,
-   "per_extra_qty_minutes": 0.75,
-   "source": "category_rule"
+   "base_minutes": 4.0,
+   "per_extra_qty_minutes": 0.6,
+   "source": "manual"
   },
   "nasi kolonial telur kornet": {
    "name": "Nasi Kolonial Telur + Kornet",
    "macro": "Makanan Berat (Nasi)",
-   "base_minutes": 8.0,
-   "per_extra_qty_minutes": 0.75,
-   "source": "category_rule"
+   "base_minutes": 4.0,
+   "per_extra_qty_minutes": 0.6,
+   "source": "manual"
   },
   "nasi kuning sarkop komplit": {
    "name": "Nasi Kuning Sarkop - Komplit",
    "macro": "Makanan Berat (Nasi)",
-   "base_minutes": 8.0,
-   "per_extra_qty_minutes": 0.75,
-   "source": "category_rule"
+   "base_minutes": 2.5,
+   "per_extra_qty_minutes": 0.5,
+   "source": "manual"
   },
   "nasi omlet mi": {
    "name": "Nasi Omlet-Mi",
@@ -1742,16 +1742,16 @@
   "nasi special sarkop": {
    "name": "Nasi Special Sarkop",
    "macro": "Makanan Berat (Nasi)",
-   "base_minutes": 8.0,
-   "per_extra_qty_minutes": 0.75,
-   "source": "category_rule"
+   "base_minutes": 4.0,
+   "per_extra_qty_minutes": 0.6,
+   "source": "manual"
   },
   "nasi spesial sarkop": {
    "name": "Nasi Spesial Sarkop",
    "macro": "Makanan Berat (Nasi)",
-   "base_minutes": 8.0,
-   "per_extra_qty_minutes": 0.75,
-   "source": "category_rule"
+   "base_minutes": 4.0,
+   "per_extra_qty_minutes": 0.6,
+   "source": "manual"
   },
   "nasi telur ahjong": {
    "name": "Nasi Telur Ahjong",
@@ -1903,9 +1903,9 @@
   "nutrisari jeruk peras": {
    "name": "Nutrisari Jeruk Peras",
    "macro": "Minuman",
-   "base_minutes": 3.0,
-   "per_extra_qty_minutes": 0.75,
-   "source": "category_rule"
+   "base_minutes": 1.5,
+   "per_extra_qty_minutes": 0.4,
+   "source": "manual"
   },
   "nutrisari jus mangga": {
    "name": "Nutrisari Jus Mangga",
@@ -2281,9 +2281,9 @@
   "rokuba susu": {
    "name": "Rokuba Susu",
    "macro": "Lainnya",
-   "base_minutes": 1.0,
-   "per_extra_qty_minutes": 0.75,
-   "source": "category_rule"
+   "base_minutes": 4.5,
+   "per_extra_qty_minutes": 0.6,
+   "source": "manual"
   },
   "rokuba susu kukus": {
    "name": "Rokuba Susu - Kukus",
@@ -2330,16 +2330,16 @@
   "sambal": {
    "name": "Sambal",
    "macro": "Topping & Tambahan",
-   "base_minutes": 1.0,
-   "per_extra_qty_minutes": 0.75,
-   "source": "category_rule"
+   "base_minutes": 0.5,
+   "per_extra_qty_minutes": 0.2,
+   "source": "manual"
   },
   "sambal sarkop": {
    "name": "Sambal Sarkop",
    "macro": "Topping & Tambahan",
-   "base_minutes": 1.0,
-   "per_extra_qty_minutes": 0.75,
-   "source": "category_rule"
+   "base_minutes": 0.5,
+   "per_extra_qty_minutes": 0.2,
+   "source": "manual"
   },
   "sarabba jahe susu telur": {
    "name": "Sarabba - Jahe Susu Telur",
@@ -2379,16 +2379,16 @@
   "snack 1k": {
    "name": "Snack 1K",
    "macro": "Snack & Roti Bakar",
-   "base_minutes": 5.0,
-   "per_extra_qty_minutes": 0.75,
-   "source": "category_rule"
+   "base_minutes": 0.5,
+   "per_extra_qty_minutes": 0.2,
+   "source": "manual"
   },
   "snack 2k": {
    "name": "Snack 2K",
    "macro": "Snack & Roti Bakar",
-   "base_minutes": 5.0,
-   "per_extra_qty_minutes": 0.75,
-   "source": "category_rule"
+   "base_minutes": 0.5,
+   "per_extra_qty_minutes": 0.2,
+   "source": "manual"
   },
   "sosis": {
    "name": "Sosis",
@@ -2463,9 +2463,9 @@
   "tahu tempe": {
    "name": "Tahu Tempe",
    "macro": "Lainnya",
-   "base_minutes": 1.0,
-   "per_extra_qty_minutes": 0.75,
-   "source": "category_rule"
+   "base_minutes": 2.0,
+   "per_extra_qty_minutes": 0.4,
+   "source": "manual"
   },
   "teh sosro": {
    "name": "Teh Sosro",
@@ -2498,9 +2498,9 @@
   "teh tawar manis": {
    "name": "Teh Tawar/Manis",
    "macro": "Lainnya",
-   "base_minutes": 1.0,
-   "per_extra_qty_minutes": 0.75,
-   "source": "category_rule"
+   "base_minutes": 1.5,
+   "per_extra_qty_minutes": 0.4,
+   "source": "manual"
   },
   "telur": {
    "name": "Telur",

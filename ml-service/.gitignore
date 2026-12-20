@@ -11,3 +11,4 @@ data/processed/bills.csv
 data/raw/smsa/
 # Tabel pelatihan model antrean (diturunkan dari transaksi asli)
 data/processed/queue_training.csv
+data/raw/kds_verified_items.csv

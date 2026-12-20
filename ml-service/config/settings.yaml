@@ -35,7 +35,7 @@ features:
 label:
   # Sumber label: "synthetic" (default, aturan di bawah) atau "kds_export"
   # (label asli dari done_at / pesanan_selesai.occurred_at hasil ekspor KDS).
-  source: synthetic
+  source: kds_export
   kds_export_csv: data/raw/kds_verified_items.csv
   min_minutes: 2
   max_minutes: 60
@@ -63,7 +63,7 @@ kitchen:
   # ASUMSI, belum dikonfirmasi ke Sarkop: jumlah pesanan yang bisa dimasak bersamaan
   # (perkiraan 5 wajan). Dengan data pesanan asli, 2 slot membuat ~26% pesanan historis
   # menunggu lebih dari 60 menit, jadi 2 tidak dipakai sebagai default. Ubah, lalu latih ulang.
-  kitchen_slots: 5
+  kitchen_slots: 8
   handover_minutes: 2           # waktu menyajikan setelah selesai dimasak (asumsi)
 
 menu_time:

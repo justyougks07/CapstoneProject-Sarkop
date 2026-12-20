@@ -1,10 +1,10 @@
 {
-  "model_version": "eta-queue-20261218093917-synthetic",
-  "trained_at": "2026-12-18T09:39:17.950566+00:00",
-  "is_synthetic": true,
-  "synthetic_warning": "Metrik dihitung terhadap label SINTETIS dari simulasi dapur di config (kitchen_slots, profil menu, variasi waktu masak, noise); tidak mewakili akurasi dunia nyata. Simulasi murni diuntungkan karena label dibuat dengan struktur antrean yang sama.",
+  "model_version": "eta-queue-20261219093933",
+  "trained_at": "2026-12-19T09:39:33.723369+00:00",
+  "is_synthetic": false,
+  "synthetic_warning": null,
   "kitchen": {
-    "kitchen_slots": 5,
+    "kitchen_slots": 8,
     "handover_minutes": 2
   },
   "queue_label_config": {
@@ -17,13 +17,12 @@
     2.0,
     60.0
   ],
-  "method": "model",
+  "method": "simulation",
   "selected": {
-    "model": "gradient_boosting_queue",
+    "model": "simulasi_murni",
     "params": {
-      "learning_rate": 0.05,
-      "max_depth": 3,
-      "max_iter": 300
+      "kitchen_slots": 8,
+      "handover_minutes": 2.0
     }
   },
   "feature_columns": [
@@ -61,13 +60,13 @@
     23
   ],
   "quantity_caps": {
-    "n_lines": 14.0,
-    "total_qty": 26.0,
-    "qty_minuman": 13.0,
-    "qty_makanan_berat_nasi": 9.0,
-    "qty_makanan_berat_mie": 4.401000000001659,
+    "n_lines": 12.0,
+    "total_qty": 23.0,
+    "qty_minuman": 11.21600000000035,
+    "qty_makanan_berat_nasi": 10.0,
+    "qty_makanan_berat_mie": 3.0,
     "qty_snack_roti_bakar": 5.0,
-    "qty_topping_tambahan": 7.0,
+    "qty_topping_tambahan": 6.0,
     "qty_lainnya": 1.0
   },
   "store_offsets_hours": {
@@ -76,39 +75,39 @@
   },
   "default_offset_hours": 8,
   "interval": {
-    "lower_residual": -2.4282695078961662,
-    "upper_residual": 2.8188437385719975,
+    "lower_residual": -2.359747361333883,
+    "upper_residual": 2.5742451990208055,
     "quantiles": [
       0.1,
       0.9
     ],
-    "coverage_validation": 0.8001,
-    "coverage_test": 0.7818
+    "coverage_validation": 0.7998,
+    "coverage_test": 0.8131
   },
   "simulation_interval": {
-    "lower_residual": -2.436859293006254,
-    "upper_residual": 2.8152651201321532
+    "lower_residual": -2.359747361333883,
+    "upper_residual": 2.5742451990208055
   },
   "noise_floor_mae": 0.7979,
   "oracle_known_wait_test": {
-    "mae": 1.592,
-    "rmse": 2.0584
+    "mae": 1.5019,
+    "rmse": 1.957
   },
   "split": {
     "train": [
-      "2026-09-26 16:07:16+00:00",
-      "2026-11-26 09:12:12+00:00",
-      17600
+      "2026-11-17 16:00:51+00:00",
+      "2026-12-09 09:18:24+00:00",
+      7785
     ],
     "validation": [
-      "2026-11-26 09:26:20+00:00",
-      "2026-12-06 10:17:06+00:00",
-      3771
+      "2026-12-09 09:39:10+00:00",
+      "2026-12-13 02:19:54+00:00",
+      1668
     ],
     "test": [
-      "2026-12-06 10:22:56+00:00",
-      "2026-12-15 03:13:05+00:00",
-      3772
+      "2026-12-13 02:24:49+00:00",
+      "2026-12-17 06:54:07+00:00",
+      1669
     ]
   },
   "validation_results": [
@@ -116,72 +115,72 @@
       "model": "simulasi_murni",
       "features": "profil menu + antrean FIFO",
       "params": {
-        "kitchen_slots": 5,
+        "kitchen_slots": 8,
         "handover_minutes": 2.0
       },
       "fit_seconds": 0.0,
-      "val_mae": 1.6357,
-      "val_rmse": 2.111
+      "val_mae": 1.5135,
+      "val_rmse": 1.9715
     },
     {
       "model": "gradient_boosting_current",
       "features": "fitur lama (tanpa isi antrean)",
-      "params": {
-        "learning_rate": 0.05,
-        "max_depth": 3,
-        "max_iter": 300
-      },
-      "fit_seconds": 0.13,
-      "val_mae": 1.7083,
-      "val_rmse": 2.2367
-    },
-    {
-      "model": "gradient_boosting_current",
-      "features": "fitur lama (tanpa isi antrean)",
-      "params": {
-        "learning_rate": 0.05,
-        "max_depth": 6,
-        "max_iter": 300
-      },
-      "fit_seconds": 0.21,
-      "val_mae": 1.7019,
-      "val_rmse": 2.2303
-    },
-    {
-      "model": "gradient_boosting_current",
-      "features": "fitur lama (tanpa isi antrean)",
-      "params": {
-        "learning_rate": 0.1,
-        "max_depth": 3,
-        "max_iter": 300
-      },
-      "fit_seconds": 0.08,
-      "val_mae": 1.7092,
-      "val_rmse": 2.2361
-    },
-    {
-      "model": "gradient_boosting_current",
-      "features": "fitur lama (tanpa isi antrean)",
-      "params": {
-        "learning_rate": 0.1,
-        "max_depth": 6,
-        "max_iter": 300
-      },
-      "fit_seconds": 0.11,
-      "val_mae": 1.7049,
-      "val_rmse": 2.2332
-    },
-    {
-      "model": "gradient_boosting_queue",
-      "features": "fitur lama + beban antrean",
       "params": {
         "learning_rate": 0.05,
         "max_depth": 3,
         "max_iter": 300
       },
       "fit_seconds": 0.12,
-      "val_mae": 1.6304,
-      "val_rmse": 2.1077
+      "val_mae": 1.9819,
+      "val_rmse": 2.5079
+    },
+    {
+      "model": "gradient_boosting_current",
+      "features": "fitur lama (tanpa isi antrean)",
+      "params": {
+        "learning_rate": 0.05,
+        "max_depth": 6,
+        "max_iter": 300
+      },
+      "fit_seconds": 0.23,
+      "val_mae": 1.9898,
+      "val_rmse": 2.5327
+    },
+    {
+      "model": "gradient_boosting_current",
+      "features": "fitur lama (tanpa isi antrean)",
+      "params": {
+        "learning_rate": 0.1,
+        "max_depth": 3,
+        "max_iter": 300
+      },
+      "fit_seconds": 0.11,
+      "val_mae": 1.9804,
+      "val_rmse": 2.5072
+    },
+    {
+      "model": "gradient_boosting_current",
+      "features": "fitur lama (tanpa isi antrean)",
+      "params": {
+        "learning_rate": 0.1,
+        "max_depth": 6,
+        "max_iter": 300
+      },
+      "fit_seconds": 0.2,
+      "val_mae": 2.0118,
+      "val_rmse": 2.5583
+    },
+    {
+      "model": "gradient_boosting_queue",
+      "features": "fitur lama + beban antrean",
+      "params": {
+        "learning_rate": 0.05,
+        "max_depth": 3,
+        "max_iter": 300
+      },
+      "fit_seconds": 0.13,
+      "val_mae": 1.5262,
+      "val_rmse": 1.9929
     },
     {
       "model": "gradient_boosting_queue",
@@ -191,9 +190,9 @@
         "max_depth": 6,
         "max_iter": 300
       },
-      "fit_seconds": 0.2,
-      "val_mae": 1.6328,
-      "val_rmse": 2.1084
+      "fit_seconds": 0.24,
+      "val_mae": 1.5518,
+      "val_rmse": 2.0176
     },
     {
       "model": "gradient_boosting_queue",
@@ -203,9 +202,9 @@
         "max_depth": 3,
         "max_iter": 300
       },
-      "fit_seconds": 0.07,
-      "val_mae": 1.631,
-      "val_rmse": 2.109
+      "fit_seconds": 0.12,
+      "val_mae": 1.5302,
+      "val_rmse": 1.9939
     },
     {
       "model": "gradient_boosting_queue",
@@ -215,28 +214,28 @@
         "max_depth": 6,
         "max_iter": 300
       },
-      "fit_seconds": 0.1,
-      "val_mae": 1.6358,
-      "val_rmse": 2.1122
+      "fit_seconds": 0.22,
+      "val_mae": 1.5695,
+      "val_rmse": 2.0413
     }
   ],
   "best_per_model": {
     "simulasi_murni": {
       "params": {
-        "kitchen_slots": 5,
+        "kitchen_slots": 8,
         "handover_minutes": 2.0
       },
-      "val_mae": 1.6357,
-      "val_rmse": 2.111
+      "val_mae": 1.5135,
+      "val_rmse": 1.9715
     },
     "gradient_boosting_current": {
       "params": {
-        "learning_rate": 0.05,
-        "max_depth": 6,
+        "learning_rate": 0.1,
+        "max_depth": 3,
         "max_iter": 300
       },
-      "val_mae": 1.7019,
-      "val_rmse": 2.2303
+      "val_mae": 1.9804,
+      "val_rmse": 2.5072
     },
     "gradient_boosting_queue": {
       "params": {
@@ -244,28 +243,29 @@
         "max_depth": 3,
         "max_iter": 300
       },
-      "val_mae": 1.6304,
-      "val_rmse": 2.1077
+      "val_mae": 1.5262,
+      "val_rmse": 1.9929
     }
   },
   "test_metrics": {
     "simulasi_murni": {
-      "mae": 1.6663,
-      "rmse": 2.1491
+      "mae": 1.507,
+      "rmse": 1.9632
     },
     "gradient_boosting_current": {
-      "mae": 1.958,
-      "rmse": 2.7013
+      "mae": 1.9571,
+      "rmse": 2.4947
     },
     "gradient_boosting_queue": {
-      "mae": 1.7167,
-      "rmse": 2.2705
+      "mae": 1.521,
+      "rmse": 2.0027
     }
   },
   "wait_stats_minutes": {
     "median": 0.0,
-    "p90": 0.93,
-    "max": 24.34
+    "p90": 0.0,
+    "max": 5.87
   },
-  "menu_profile_items": 362
+  "menu_profile_items": 362,
+  "label_source": "kds_export"
 }
