@@ -35,7 +35,7 @@ Repositori ini merupakan bagian dari proyek Capstone **Asah 2026 led by Dicoding
 
 ## Panduan Penggunaan
 
-> Panduan penggunaan lengkap beserta arti setiap status, warna SLA, dan pesan sistem tersedia pada dokumen khusus: **[docs/user-guideline.md](docs/user-guideline.md)**.
+> Panduan penggunaan lengkap beserta arti setiap status, warna SLA, dan pesan sistem tersedia pada dokumen PDF: **[docs/user-guideline.pdf](docs/user-guideline.pdf)** (atau baca langsung via **[Google Drive](https://drive.google.com/file/d/1qDG0gPUfDk_QgE55tQHNzznHGGrbb65a/view?usp=sharing)**).
 
 Ikuti langkah berikut untuk menjalankan fitur utama aplikasi:
 
@@ -110,7 +110,7 @@ src/
 docs/
 ├── api-contract.md              # Kontrak data Supabase & REST API lintas FS, DS, dan Gen AI (v1.0.0 Final)
 ├── staging-policies.md          # Panduan kebijakan RLS, GRANT, Realtime & Auth Supabase
-└── user-guideline.md            # Dokumen guideline lengkap penggunaan produk & arti pesan sistem
+└── user-guideline.pdf           # Dokumen guideline lengkap (PDF) penggunaan produk & arti pesan sistem
 tests/
 └── kdsLogic.test.mjs            # 29 skenario pengujian otomatis logika KDS
 ```
