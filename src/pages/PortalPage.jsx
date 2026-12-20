@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { ThemeIcon } from '../components/KdsHeader.jsx'
 import sarkopIcon from '../assets/sarkop-icon.jpg'
+import CustomerLinkGenerator from '../components/CustomerLinkGenerator.jsx'
 import { useTheme } from '../hooks/useTheme.js'
 
 const trimSlash = (url) => String(url || '').trim().replace(/\/+$/, '')
@@ -300,6 +301,11 @@ export default function PortalPage({ userEmail = null, onNavigate }) {
               </div>
             </article>
           </div>
+        </section>
+
+        <section className="sarkop-portal__section">
+          <h3 className="sarkop-portal__section-title">Link QR Pelanggan</h3>
+          <CustomerLinkGenerator />
         </section>
 
         <section className="sarkop-portal__section">

@@ -5,7 +5,11 @@ import DashboardEmbedPage from './pages/DashboardEmbedPage.jsx'
 import KdsLoginPage from './pages/KdsLoginPage.jsx'
 import KdsPage from './pages/KdsPage.jsx'
 import PortalPage from './pages/PortalPage.jsx'
-import { isCustomerRoute, resolveAppView } from './utils/routeAccess.js'
+import {
+  getCustomerStoreId,
+  isCustomerRoute,
+  resolveAppView,
+} from './utils/routeAccess.js'
 import './styles/kds.css'
 
 export default function App() {
@@ -135,6 +139,8 @@ export default function App() {
   if (view === 'customer' || (!isSupabaseConfigured && isCustomerRoute(pathname))) {
     return (
       <CustomerDisplayPage
+        key={getCustomerStoreId(pathname) || 'default-store'}
+        storeId={getCustomerStoreId(pathname)}
         onSessionExpired={session ? handleSessionExpired : undefined}
         initialDemoMode={!isSupabaseConfigured}
         guestMode={!session}

@@ -48,7 +48,12 @@ import {
   unverifyOrderItem,
   verifyOrderItem,
 } from '../src/services/kdsRepository.js'
-import { isCustomerRoute, resolveAppView } from '../src/utils/routeAccess.js'
+import {
+  buildCustomerUrl,
+  getCustomerStoreId,
+  isCustomerRoute,
+  resolveAppView,
+} from '../src/utils/routeAccess.js'
 import { formatCountdown } from '../src/utils/dateTime.js'
 import {
   createNextTutorialOrder,
@@ -1841,4 +1846,25 @@ test('35. Estimasi KDS & Customer Display berkurang sesuai waktu berlalu sejak p
   )
   assert.ok(itemAt13m.remainingMinutes < itemAtStart.remainingMinutes)
   assert.equal(itemAt13m.remainingMinutes, 1)
+})
+
+test('36. Rute /customer/{storeId} terbuka tanpa login dan membaca store id dari path', () => {
+  assert.equal(isCustomerRoute('/customer/store-01'), true)
+  assert.equal(isCustomerRoute('/display/store-01/'), true)
+  assert.equal(isCustomerRoute('/customer/a/b'), false)
+  assert.equal(getCustomerStoreId('/customer/store-01'), 'store-01')
+  assert.equal(getCustomerStoreId('/customer/store%2001/'), 'store 01')
+  assert.equal(getCustomerStoreId('/customer'), null)
+  assert.equal(
+    resolveAppView({ pathname: '/customer/store-01', session: null, authLoading: false }),
+    'customer'
+  )
+  assert.equal(
+    buildCustomerUrl({ origin: 'https://sarkop.app/', storeId: 'store 01', table: ' 04 ' }),
+    'https://sarkop.app/customer/store%2001?meja=04'
+  )
+  assert.equal(
+    buildCustomerUrl({ origin: 'https://sarkop.app', storeId: 'abc' }),
+    'https://sarkop.app/customer/abc'
+  )
 })

@@ -25,6 +25,7 @@ import {
   completeOrderItemDirectly,
   completeTransactionItemsDirectly,
   fetchActiveStores,
+  fetchStoreTimezone,
   fetchDailyOrders,
   isRepositoryConfigured,
   isSessionExpiredError,
@@ -118,7 +119,11 @@ function purgeExpiredEntries(bufferMap, now) {
   }
 }
 
-export function useKdsOrders({ onSessionExpired, includeEvents = true } = {}) {
+export function useKdsOrders({
+  onSessionExpired,
+  includeEvents = true,
+  forcedStoreId = null,
+} = {}) {
   const [stores, setStores] = useState([])
   const [activeStoreId, setActiveStoreId] = useState(null)
   const [storesLoaded, setStoresLoaded] = useState(!isRepositoryConfigured)
@@ -323,6 +328,23 @@ export function useKdsOrders({ onSessionExpired, includeEvents = true } = {}) {
     if (!isRepositoryConfigured) return undefined
     let cancelled = false
 
+    // Store id dari URL (/customer/{storeId}): data pesanan diambil langsung untuk
+    // store id tersebut (tanpa daftar cabang) dan tidak menimpa pilihan cabang KDS.
+    if (forcedStoreId) {
+      const lockedStoreId = String(forcedStoreId)
+      fetchStoreTimezone(lockedStoreId).then((tz) => {
+        if (cancelled) return
+        const lockedTz = tz || DEFAULT_STORE_TIMEZONE
+        setActiveStoreId(lockedStoreId)
+        setStoreTimeZone(lockedTz)
+        setBusinessDate(getTodayBusinessDate(new Date(), lockedTz))
+        setStoresLoaded(true)
+      })
+      return () => {
+        cancelled = true
+      }
+    }
+
     fetchActiveStores()
       .then((storeRows) => {
         if (cancelled) return
@@ -367,7 +389,7 @@ export function useKdsOrders({ onSessionExpired, includeEvents = true } = {}) {
     return () => {
       cancelled = true
     }
-  }, [])
+  }, [forcedStoreId])
 
   // Ambil snapshot awal setelah cabang (store_id) & zona waktu dari Supabase siap
   useEffect(() => {

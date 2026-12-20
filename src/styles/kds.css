@@ -4202,6 +4202,27 @@ body.expo-no-select * {
   margin-top: 2px;
 }
 
+/* Generator URL Customer Display (Portal) */
+.sarkop-link-gen__fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 12px;
+}
+
+.sarkop-link-gen__result {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.sarkop-link-gen__url {
+  flex: 1 1 280px;
+  min-width: 0;
+  font-family: var(--font-mono);
+  font-size: 12.5px;
+}
+
 /* ==========================================================================
    SARKOP DASHBOARD EMBED (/dashboard) — Iframe Streamlit dalam App Shell
    ========================================================================== */

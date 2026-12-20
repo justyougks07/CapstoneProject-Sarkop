@@ -1,6 +1,33 @@
+const CUSTOMER_ROUTE_PATTERN = /^\/(customer|display)(?:\/([^/]+))?$/i
+
+function matchCustomerRoute(pathname = '') {
+  const clean = String(pathname).replace(/\/+$/, '')
+  return CUSTOMER_ROUTE_PATTERN.exec(clean)
+}
+
+// /customer, /display, atau dengan store id: /customer/{storeId}
 export function isCustomerRoute(pathname = '') {
-  const clean = String(pathname).replace(/\/+$/, '').toLowerCase()
-  return clean === '/customer' || clean === '/display'
+  return Boolean(matchCustomerRoute(pathname))
+}
+
+export function getCustomerStoreId(pathname = '') {
+  const match = matchCustomerRoute(pathname)
+  if (!match || !match[2]) return null
+  try {
+    return decodeURIComponent(match[2]).trim() || null
+  } catch {
+    return null
+  }
+}
+
+export function buildCustomerUrl({ origin = '', storeId, table = '' } = {}) {
+  const base = String(origin || '').replace(/\/+$/, '')
+  const path = storeId
+    ? `/customer/${encodeURIComponent(storeId)}`
+    : '/customer'
+  const cleanTable = String(table || '').trim()
+  const query = cleanTable ? `?meja=${encodeURIComponent(cleanTable)}` : ''
+  return `${base}${path}${query}`
 }
 
 export function isKdsRoute(pathname = '') {

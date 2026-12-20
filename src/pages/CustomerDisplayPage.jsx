@@ -166,6 +166,7 @@ export default function CustomerDisplayPage({
   onSessionExpired,
   initialDemoMode = false,
   guestMode = false,
+  storeId = null,
 }) {
   const { theme, toggleTheme } = useTheme()
   const isMobileViewport = useIsMobileViewport()
@@ -213,7 +214,11 @@ export default function CustomerDisplayPage({
     errorMessage,
     connectionStatus,
     isConfigured,
-  } = useKdsOrders({ onSessionExpired, includeEvents: !guestMode })
+  } = useKdsOrders({
+    onSessionExpired,
+    includeEvents: !guestMode,
+    forcedStoreId: storeId,
+  })
 
   useEffect(() => {
     if (typeof document !== 'undefined') {
