@@ -1,5 +1,6 @@
 import { useEffect } from 'react'
 import { ThemeIcon } from '../components/KdsHeader.jsx'
+import sarkopIcon from '../assets/sarkop-icon.jpg'
 import { useTheme } from '../hooks/useTheme.js'
 
 function trimSlash(url) {
@@ -83,7 +84,14 @@ export default function DashboardEmbedPage({ onNavigate }) {
             <span>Portal</span>
           </button>
           <div className="expo-brand">
-            <span className="sarkop-brand-mark" aria-hidden="true" />
+            <img
+              className="sarkop-brand-mark"
+              src={sarkopIcon}
+              alt=""
+              aria-hidden="true"
+              width="26"
+              height="26"
+            />
             <h1 className="expo-brand__title">SARKOP · DASHBOARD &amp; AI</h1>
           </div>
         </div>

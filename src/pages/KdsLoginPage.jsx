@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { ThemeIcon } from '../components/KdsHeader.jsx'
+import sarkopIcon from '../assets/sarkop-icon.jpg'
 import { useTheme } from '../hooks/useTheme.js'
 import { isSupabaseConfigured, supabase } from '../lib/supabaseClient.js'
 import { isCustomerRoute } from '../utils/routeAccess.js'
@@ -91,6 +92,14 @@ export default function KdsLoginPage({
       <header className="expo-header">
         <div className="expo-header__left">
           <div className="expo-brand">
+            <img
+              className="sarkop-brand-mark"
+              src={sarkopIcon}
+              alt=""
+              aria-hidden="true"
+              width="26"
+              height="26"
+            />
             <h1 className="expo-brand__title">
               {isCustomerTarget ? 'SARKOP · CUSTOMER DISPLAY' : 'SARKOP · KITCHEN'}
             </h1>

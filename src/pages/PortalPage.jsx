@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { ThemeIcon } from '../components/KdsHeader.jsx'
+import sarkopIcon from '../assets/sarkop-icon.jpg'
 import { useTheme } from '../hooks/useTheme.js'
 
 const trimSlash = (url) => String(url || '').trim().replace(/\/+$/, '')
@@ -148,7 +149,14 @@ export default function PortalPage({ userEmail = null, onNavigate }) {
       <header className="expo-header">
         <div className="expo-header__left">
           <div className="expo-brand">
-            <span className="sarkop-brand-mark" aria-hidden="true" />
+            <img
+              className="sarkop-brand-mark"
+              src={sarkopIcon}
+              alt=""
+              aria-hidden="true"
+              width="26"
+              height="26"
+            />
             <h1 className="expo-brand__title">SARKOP · PORTAL</h1>
           </div>
           {userEmail && (
