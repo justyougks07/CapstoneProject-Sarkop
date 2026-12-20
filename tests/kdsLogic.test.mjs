@@ -561,13 +561,13 @@ test('12. UPDATE mengembalikan 0 baris (ditolak RLS) dianggap gagal dan menghent
   assert.equal(mockUncheckZero.insertEventCalls.length, 0)
 })
 
-test('13. Guard rute: /kds dan /customer memerlukan sesi login untuk RLS DB Core', () => {
+test('13. Guard rute: /kds memerlukan sesi login, /customer terbuka tanpa login', () => {
   assert.equal(isCustomerRoute('/customer'), true)
   assert.equal(isCustomerRoute('/customer/'), true)
   assert.equal(isCustomerRoute('/display'), true)
   assert.equal(isCustomerRoute('/kds'), false)
 
-  // Tanpa sesi -> tampil auth-loading / login pada /kds & /customer
+  // Tanpa sesi -> /kds ke login, /customer & /display tetap ke customer (mode tamu)
   assert.equal(
     resolveAppView({ pathname: '/kds', session: null, authLoading: true }),
     'auth-loading'
@@ -582,7 +582,11 @@ test('13. Guard rute: /kds dan /customer memerlukan sesi login untuk RLS DB Core
   )
   assert.equal(
     resolveAppView({ pathname: '/display', session: null, authLoading: false }),
-    'login'
+    'customer'
+  )
+  assert.equal(
+    resolveAppView({ pathname: '/customer', session: null, authLoading: false }),
+    'customer'
   )
 
   // Dengan sesi -> tampil sesuai rute ('kds' atau 'customer')

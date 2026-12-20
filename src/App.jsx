@@ -135,8 +135,9 @@ export default function App() {
   if (view === 'customer' || (!isSupabaseConfigured && isCustomerRoute(pathname))) {
     return (
       <CustomerDisplayPage
-        onSessionExpired={handleSessionExpired}
+        onSessionExpired={session ? handleSessionExpired : undefined}
         initialDemoMode={!isSupabaseConfigured}
+        guestMode={!session}
       />
     )
   }

@@ -165,9 +165,12 @@ function useIsMobileViewport() {
 export default function CustomerDisplayPage({
   onSessionExpired,
   initialDemoMode = false,
+  guestMode = false,
 }) {
   const { theme, toggleTheme } = useTheme()
-  const isMobile = useIsMobileViewport()
+  const isMobileViewport = useIsMobileViewport()
+  // Layar mobile atau pelanggan tanpa login: input nomor meja & hanya tampil bill meja sendiri
+  const isMobile = isMobileViewport || guestMode
 
   const [heightsByKey, setHeightsByKey] = useState({})
   const [demoMode] = useState(
@@ -210,7 +213,7 @@ export default function CustomerDisplayPage({
     errorMessage,
     connectionStatus,
     isConfigured,
-  } = useKdsOrders({ onSessionExpired, includeEvents: true })
+  } = useKdsOrders({ onSessionExpired, includeEvents: !guestMode })
 
   useEffect(() => {
     if (typeof document !== 'undefined') {

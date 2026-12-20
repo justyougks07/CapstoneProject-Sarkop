@@ -32,11 +32,12 @@ export function resolveAppView({
   if (authLoading) {
     return 'auth-loading'
   }
-  if (!session) {
-    return 'login'
-  }
+  // Customer Display terbuka tanpa login (role anon, hanya baca)
   if (isCustomerRoute(pathname)) {
     return 'customer'
+  }
+  if (!session) {
+    return 'login'
   }
   if (isKdsRoute(pathname)) {
     return 'kds'
