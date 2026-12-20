@@ -1,14 +1,17 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { isSupabaseConfigured, supabase } from './lib/supabaseClient.js'
 import CustomerDisplayPage from './pages/CustomerDisplayPage.jsx'
+import DashboardEmbedPage from './pages/DashboardEmbedPage.jsx'
 import KdsLoginPage from './pages/KdsLoginPage.jsx'
 import KdsPage from './pages/KdsPage.jsx'
+import PortalPage from './pages/PortalPage.jsx'
 import { isCustomerRoute, resolveAppView } from './utils/routeAccess.js'
 import './styles/kds.css'
 
 export default function App() {
-  const pathname =
+  const [pathname, setPathname] = useState(() =>
     typeof window !== 'undefined' ? window.location.pathname : '/'
+  )
 
   const [session, setSession] = useState(null)
   const [authLoading, setAuthLoading] = useState(isSupabaseConfigured)
@@ -16,6 +19,23 @@ export default function App() {
 
   const hadSessionRef = useRef(false)
   const manualSignOutRef = useRef(false)
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return undefined
+    const handlePopState = () => {
+      setPathname(window.location.pathname || '/')
+    }
+    window.addEventListener('popstate', handlePopState)
+    return () => window.removeEventListener('popstate', handlePopState)
+  }, [])
+
+  const navigateTo = useCallback((nextPath) => {
+    const target = nextPath || '/'
+    if (typeof window !== 'undefined' && window.location.pathname !== target) {
+      window.history.pushState({}, '', target)
+    }
+    setPathname(target)
+  }, [])
 
   useEffect(() => {
     if (!isSupabaseConfigured || !supabase) {
@@ -99,6 +119,19 @@ export default function App() {
 
   const view = resolveAppView({ pathname, session, authLoading })
 
+  if (view === 'portal') {
+    return (
+      <PortalPage
+        userEmail={session?.user?.email || null}
+        onNavigate={navigateTo}
+      />
+    )
+  }
+
+  if (view === 'dashboard') {
+    return <DashboardEmbedPage onNavigate={navigateTo} />
+  }
+
   if (view === 'customer' || (!isSupabaseConfigured && isCustomerRoute(pathname))) {
     return (
       <CustomerDisplayPage
@@ -123,6 +156,8 @@ export default function App() {
   if (view === 'login') {
     return (
       <KdsLoginPage
+        pathname={pathname}
+        onNavigate={navigateTo}
         noticeMessage={authNotice}
         onClearNotice={() => setAuthNotice(null)}
       />
@@ -134,6 +169,7 @@ export default function App() {
       userEmail={session?.user?.email || null}
       onSignOut={handleSignOut}
       onSessionExpired={handleSessionExpired}
+      onNavigateCustomer={() => navigateTo('/customer')}
     />
   )
 }

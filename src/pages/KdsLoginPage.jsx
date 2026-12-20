@@ -2,6 +2,25 @@ import { useState } from 'react'
 import { ThemeIcon } from '../components/KdsHeader.jsx'
 import { useTheme } from '../hooks/useTheme.js'
 import { isSupabaseConfigured, supabase } from '../lib/supabaseClient.js'
+import { isCustomerRoute } from '../utils/routeAccess.js'
+
+function DisplayScreenIcon() {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.75"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <rect x="2" y="3" width="20" height="14" rx="2" />
+      <line x1="8" y1="21" x2="16" y2="21" />
+      <line x1="12" y1="17" x2="12" y2="21" />
+    </svg>
+  )
+}
 
 function mapAuthErrorMessage(err) {
   const msg = String(err?.message || '').toLowerCase()
@@ -20,12 +39,18 @@ function mapAuthErrorMessage(err) {
   return err?.message || 'Gagal masuk. Periksa koneksi dan akun checker Anda.'
 }
 
-export default function KdsLoginPage({ noticeMessage = null, onClearNotice }) {
+export default function KdsLoginPage({
+  pathname = '/',
+  onNavigate,
+  noticeMessage = null,
+  onClearNotice,
+}) {
   const { theme, toggleTheme } = useTheme()
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [submitting, setSubmitting] = useState(false)
   const [errorMessage, setErrorMessage] = useState(null)
+  const isCustomerTarget = isCustomerRoute(pathname)
 
   const handleSubmit = async (event) => {
     event.preventDefault()
@@ -66,10 +91,38 @@ export default function KdsLoginPage({ noticeMessage = null, onClearNotice }) {
       <header className="expo-header">
         <div className="expo-header__left">
           <div className="expo-brand">
-            <h1 className="expo-brand__title">SARKOP · KITCHEN</h1>
+            <h1 className="expo-brand__title">
+              {isCustomerTarget ? 'SARKOP · CUSTOMER DISPLAY' : 'SARKOP · KITCHEN'}
+            </h1>
           </div>
         </div>
         <div className="expo-header__right">
+          {onNavigate && (
+            <>
+              <button
+                type="button"
+                className="expo-tool-btn"
+                onClick={() => onNavigate('/')}
+                title="Kembali ke Portal seluruh layanan Sarkop"
+              >
+                <span>Portal</span>
+              </button>
+              <button
+                type="button"
+                className="expo-tool-btn"
+                onClick={() => onNavigate(isCustomerTarget ? '/kds' : '/customer')}
+                title={
+                  isCustomerTarget
+                    ? 'Beralih ke halaman KDS Dapur (/kds)'
+                    : 'Beralih ke halaman Layar Customer (/customer)'
+                }
+              >
+                <DisplayScreenIcon />
+                <span>{isCustomerTarget ? 'Ke KDS Dapur' : 'Halaman Customer'}</span>
+              </button>
+            </>
+          )}
+
           <button
             type="button"
             className="expo-tool-btn expo-tool-btn--icon"
@@ -93,11 +146,47 @@ export default function KdsLoginPage({ noticeMessage = null, onClearNotice }) {
       <main className="expo-login-board">
         <section className="expo-login-card" aria-label="Masuk akun checker KDS">
           <div className="expo-login-card__head">
-            <h2 className="expo-login-card__title">Masuk Checker KDS</h2>
+            <h2 className="expo-login-card__title">
+              {isCustomerTarget ? 'Masuk Layar Customer' : 'Masuk Checker KDS'}
+            </h2>
             <p className="expo-login-card__sub">
-              Gunakan akun checker yang terdaftar di Supabase untuk memverifikasi item pesanan.
+              {isCustomerTarget
+                ? 'Masuk dengan akun terdaftar untuk menampilkan papan antrean status pesanan bagi pelanggan.'
+                : 'Gunakan akun checker yang terdaftar di Supabase untuk memverifikasi item pesanan.'}
             </p>
           </div>
+
+          {onNavigate && (
+            <div className="expo-field">
+              <span className="expo-field__label">Tujuan Setelah Masuk</span>
+              <div
+                className="expo-segmented expo-login-target-toggle"
+                role="group"
+                aria-label="Pilih tujuan halaman setelah login"
+              >
+                <button
+                  type="button"
+                  className={`expo-seg-btn ${
+                    !isCustomerTarget ? 'expo-seg-btn--active' : ''
+                  }`}
+                  aria-pressed={!isCustomerTarget}
+                  onClick={() => onNavigate('/kds')}
+                >
+                  <span>KDS Dapur</span>
+                </button>
+                <button
+                  type="button"
+                  className={`expo-seg-btn ${
+                    isCustomerTarget ? 'expo-seg-btn--active' : ''
+                  }`}
+                  aria-pressed={isCustomerTarget}
+                  onClick={() => onNavigate('/customer')}
+                >
+                  <span>Halaman Customer</span>
+                </button>
+              </div>
+            </div>
+          )}
 
           {!isSupabaseConfigured && (
             <div className="expo-banner expo-banner--warning" role="alert">
@@ -151,7 +240,11 @@ export default function KdsLoginPage({ noticeMessage = null, onClearNotice }) {
               className="expo-tool-btn expo-tool-btn--primary expo-login-submit"
               disabled={submitting || !isSupabaseConfigured}
             >
-              {submitting ? 'Memeriksa...' : 'Masuk ke KDS'}
+              {submitting
+                ? 'Memeriksa...'
+                : isCustomerTarget
+                  ? 'Masuk ke Halaman Customer'
+                  : 'Masuk ke KDS'}
             </button>
           </form>
         </section>

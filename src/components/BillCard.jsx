@@ -9,6 +9,7 @@ import {
   resolvePreviousUnitStatus,
   STATUS_SELESAI,
 } from '../utils/kdsLogic.js'
+import { resolveMlBillTiming } from '../utils/customerEstimate.js'
 import {
   formatElapsedSla,
   getElapsedSeconds,
@@ -531,13 +532,51 @@ const SwipeableItemRow = memo(function SwipeableItemRow({
   )
 })
 
-const BillPaceBar = memo(function BillPaceBar({ bill, isCompleted }) {
+function computeKdsCountdown(bill, liveNowMs, mlEstimate) {
+  const elapsedSeconds = getElapsedSeconds(bill, liveNowMs)
+  const timing = resolveMlBillTiming(mlEstimate, elapsedSeconds)
+
+  if (timing) {
+    return {
+      totalSeconds: timing.targetSeconds,
+      remainingSeconds: timing.remainingSeconds,
+      isMl: true,
+    }
+  }
+
+  return {
+    totalSeconds: SLA_TARGET_SECONDS,
+    remainingSeconds: SLA_TARGET_SECONDS - elapsedSeconds,
+    isMl: false,
+  }
+}
+
+function resolveCountdownTier(remainingSeconds) {
+  if (remainingSeconds < 0) return 'late'
+  if (remainingSeconds <= 180) return 'warn'
+  return 'safe'
+}
+
+const BillPaceBar = memo(function BillPaceBar({
+  bill,
+  isCompleted,
+  mlEstimate = null,
+}) {
   const liveNowMs = useLiveClock(!isCompleted)
   const elapsedSeconds = getElapsedSeconds(bill, liveNowMs)
-  const slaTier = getSlaTier(elapsedSeconds, isCompleted)
+  const { totalSeconds, remainingSeconds } = computeKdsCountdown(
+    bill,
+    liveNowMs,
+    mlEstimate
+  )
+  const slaTier = isCompleted
+    ? getSlaTier(elapsedSeconds, true)
+    : resolveCountdownTier(remainingSeconds)
   const paceRatio = isCompleted
     ? 1
-    : Math.min(1, elapsedSeconds / SLA_TARGET_SECONDS)
+    : remainingSeconds < 0
+      ? 1
+      : Math.max(0, Math.min(1, 1 - remainingSeconds / totalSeconds))
 
   return (
     <div className="expo-ticket__pace" aria-hidden="true">
@@ -549,30 +588,56 @@ const BillPaceBar = memo(function BillPaceBar({ bill, isCompleted }) {
   )
 })
 
-const BillSlaPill = memo(function BillSlaPill({ bill, isCompleted }) {
+const BillSlaPill = memo(function BillSlaPill({
+  bill,
+  isCompleted,
+  mlEstimate = null,
+}) {
   const liveNowMs = useLiveClock(!isCompleted)
   const elapsedSeconds = getElapsedSeconds(bill, liveNowMs)
-  const slaTier = getSlaTier(elapsedSeconds, isCompleted)
+
+  if (isCompleted) {
+    const doneTier = getSlaTier(elapsedSeconds, true)
+    return (
+      <div
+        className={`expo-sla-pill expo-sla-pill--${doneTier}`}
+        title="Durasi penyelesaian pesanan"
+      >
+        <span>{formatElapsedSla(elapsedSeconds)}</span>
+      </div>
+    )
+  }
+
+  const { remainingSeconds, isMl } = computeKdsCountdown(
+    bill,
+    liveNowMs,
+    mlEstimate
+  )
+  const isOverdue = remainingSeconds < 0
+  const pillTier = resolveCountdownTier(remainingSeconds)
+  const pillText = isOverdue
+    ? `+${formatElapsedSla(Math.abs(remainingSeconds))}`
+    : formatElapsedSla(remainingSeconds)
+  const pillTitle = isOverdue
+    ? `Melewati estimasi ${isMl ? 'ML' : 'target'} (+${formatElapsedSla(Math.abs(remainingSeconds))})`
+    : `Hitung mundur estimasi ${isMl ? 'ML' : 'target'} (${formatElapsedSla(remainingSeconds)} tersisa)`
 
   return (
     <div
-      className={`expo-sla-pill expo-sla-pill--${slaTier}`}
-      title={
-        isCompleted
-          ? 'Durasi penyelesaian pesanan'
-          : 'Durasi berjalan sejak pesanan masuk'
-      }
+      className={`expo-sla-pill expo-sla-pill--${pillTier}`}
+      title={pillTitle}
     >
-      {slaTier === 'late' && !isCompleted && (
+      {isOverdue && (
         <span className="expo-sla-pill__pulse" aria-hidden="true" />
       )}
-      <span>{formatElapsedSla(elapsedSeconds)}</span>
+      <span>{pillText}</span>
     </div>
   )
 })
 
 const BillCard = memo(function BillCard({
   bill,
+  mlEstimate = null,
   storeTimeZone,
   showStoreTag,
   pendingItemKeys,
@@ -650,7 +715,11 @@ const BillCard = memo(function BillCard({
         }}
         aria-label={`Bill #${bill.receiptNumber}`}
       >
-        <BillPaceBar bill={bill} isCompleted={isCompleted} />
+        <BillPaceBar
+          bill={bill}
+          isCompleted={isCompleted}
+          mlEstimate={mlEstimate}
+        />
 
         <div
           className="expo-ticket__head"
@@ -702,7 +771,11 @@ const BillCard = memo(function BillCard({
 
           <div className="expo-ticket__head-right">
             <div className="expo-ticket__sla-col">
-              <BillSlaPill bill={bill} isCompleted={isCompleted} />
+              <BillSlaPill
+                bill={bill}
+                isCompleted={isCompleted}
+                mlEstimate={mlEstimate}
+              />
               <span className="expo-ticket__ratio">
                 {doneUnits}/{totalUnits} item
               </span>

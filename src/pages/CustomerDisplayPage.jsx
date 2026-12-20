@@ -175,7 +175,8 @@ export default function CustomerDisplayPage({
   )
   const [demoAnchorMs] = useState(() => Date.now())
 
-  // State khusus mode mobile (QR scan): dikelola murni lewat URL (?meja= / ?table=)
+  // State khusus mode mobile (QR scan): manajemen nomor meja murni lewat URL (?meja=...)
+  // agar tombol Back kembali ke form input & scan ulang QR otomatis mengisi ulang.
   const [selectedMobileTable, setSelectedMobileTable] = useState(
     readMobileTableFromUrl
   )
@@ -185,9 +186,9 @@ export default function CustomerDisplayPage({
   useEffect(() => {
     if (typeof window === 'undefined') return undefined
     const handlePopState = () => {
-      const fromUrl = readMobileTableFromUrl()
-      setSelectedMobileTable(fromUrl)
-      setTableInputDraft(fromUrl)
+      const nextTable = readMobileTableFromUrl()
+      setSelectedMobileTable(nextTable)
+      setTableInputDraft(nextTable)
       setTableInputError(null)
     }
     window.addEventListener('popstate', handlePopState)
@@ -303,7 +304,7 @@ export default function CustomerDisplayPage({
       const url = new URL(window.location.href)
       url.searchParams.delete('table')
       url.searchParams.set('meja', cleaned)
-      window.history.pushState({}, '', url.toString())
+      window.history.pushState({ meja: cleaned }, '', url.toString())
     } catch {
       // Abaikan bila history API tidak tersedia
     }

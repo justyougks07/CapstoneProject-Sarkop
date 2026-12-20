@@ -3,7 +3,8 @@ import GridLayout, { useContainerWidth } from 'react-grid-layout'
 import { fastVerticalCompactor } from 'react-grid-layout/extras'
 import 'react-grid-layout/css/styles.css'
 import 'react-resizable/css/styles.css'
-import KdsHeader, { LiveStatsStrip } from '../components/KdsHeader.jsx'
+import KdsHeader from '../components/KdsHeader.jsx'
+import KdsFooter from '../components/KdsFooter.jsx'
 import BillCard from '../components/BillCard.jsx'
 import AllDaySummary from '../components/AllDaySummary.jsx'
 import HistoryDrawer from '../components/HistoryDrawer.jsx'
@@ -11,6 +12,7 @@ import ItemHoldMenu from '../components/ItemHoldMenu.jsx'
 import TutorialBanner from '../components/TutorialBanner.jsx'
 import TutorialCoach from '../components/TutorialCoach.jsx'
 import { useDisplaySession } from '../hooks/useDisplaySession.js'
+import { useEtaEstimates } from '../hooks/useEtaEstimates.js'
 import { useKdsOrders } from '../hooks/useKdsOrders.js'
 import {
   CLICK_MODE_STEP,
@@ -146,7 +148,12 @@ function TicketEmptyIcon() {
   )
 }
 
-export default function KdsPage({ userEmail, onSignOut, onSessionExpired }) {
+export default function KdsPage({
+  userEmail,
+  onSignOut,
+  onSessionExpired,
+  onNavigateCustomer,
+}) {
   const { theme, toggleTheme } = useTheme()
   const {
     itemClickMode,
@@ -257,6 +264,9 @@ export default function KdsPage({ userEmail, onSignOut, onSessionExpired }) {
 
   const effectiveBills = tutorialActive ? tutorial.bills : sessionBills
   const effectiveEvents = tutorialActive ? tutorial.events : sessionEvents
+  const etaEstimates = useEtaEstimates(effectiveBills, {
+    events: effectiveEvents,
+  })
   const effectiveEventDurations = tutorialActive
     ? tutorial.eventDurations
     : eventDurations
@@ -688,14 +698,6 @@ export default function KdsPage({ userEmail, onSignOut, onSessionExpired }) {
         onChangeFilter={setActiveFilter}
         stats={effectiveStats}
         totalTodayBills={bills.length}
-        soundEnabled={soundEnabled}
-        onToggleSound={handleToggleSound}
-        theme={theme}
-        onToggleTheme={toggleTheme}
-        isFullscreen={isFullscreen}
-        onToggleFullscreen={handleToggleFullscreen}
-        tutorialActive={tutorialActive}
-        onToggleTutorial={handleToggleTutorial}
         summaryOpen={summaryOpen}
         onToggleSummary={handleToggleSummary}
         onOpenHistory={handleOpenHistory}
@@ -707,13 +709,6 @@ export default function KdsPage({ userEmail, onSignOut, onSessionExpired }) {
         onCloseSession={handleCloseSession}
         onResumeLastSession={handleResumeLastSession}
         onChangeSessionScope={handleChangeSessionScope}
-        itemClickMode={itemClickMode}
-        onChangeItemClickMode={setItemClickMode}
-        cardSize={cardSize}
-        onChangeCardSize={setCardSize}
-        prefsPanelOpen={prefsPanelOpen}
-        onTogglePrefsPanel={handleTogglePrefsPanel}
-        onClosePrefsPanel={handleClosePrefsPanel}
         userEmail={userEmail}
         onSignOut={onSignOut}
       />
@@ -937,6 +932,7 @@ export default function KdsPage({ userEmail, onSignOut, onSessionExpired }) {
                         >
                           <BillCard
                             bill={bill}
+                            mlEstimate={etaEstimates.get(bill.billKey) ?? null}
                             storeTimeZone={storeTimeZone}
                             showStoreTag={effectiveUniqueStoreCount > 1}
                             pendingItemKeys={
@@ -984,19 +980,27 @@ export default function KdsPage({ userEmail, onSignOut, onSessionExpired }) {
         />
       </div>
 
-      <footer
-        className="expo-footer"
-        aria-label="Statistik operasional dapur dan target SLA"
-      >
-        <div className="expo-footer__stats">
-          <LiveStatsStrip bills={effectiveBills} stats={effectiveStats} />
-        </div>
-
-        <div className="expo-footer__right">
-          <span>{tutorialActive ? 'MODE TUTORIAL (DUMMY)' : businessDate}</span>
-          <span className="expo-footer__target">SLA TARGET: 12:00</span>
-        </div>
-      </footer>
+      <KdsFooter
+        bills={effectiveBills}
+        stats={effectiveStats}
+        businessDate={businessDate}
+        tutorialActive={tutorialActive}
+        onToggleTutorial={handleToggleTutorial}
+        soundEnabled={soundEnabled}
+        onToggleSound={handleToggleSound}
+        theme={theme}
+        onToggleTheme={toggleTheme}
+        isFullscreen={isFullscreen}
+        onToggleFullscreen={handleToggleFullscreen}
+        itemClickMode={itemClickMode}
+        onChangeItemClickMode={setItemClickMode}
+        cardSize={cardSize}
+        onChangeCardSize={setCardSize}
+        prefsPanelOpen={prefsPanelOpen}
+        onTogglePrefsPanel={handleTogglePrefsPanel}
+        onClosePrefsPanel={handleClosePrefsPanel}
+        onNavigateCustomer={onNavigateCustomer}
+      />
 
       <HistoryDrawer
         isOpen={historyOpen}

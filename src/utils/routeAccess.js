@@ -3,11 +3,32 @@ export function isCustomerRoute(pathname = '') {
   return clean === '/customer' || clean === '/display'
 }
 
+export function isKdsRoute(pathname = '') {
+  const clean = String(pathname).replace(/\/+$/, '').toLowerCase()
+  return clean === '/kds'
+}
+
+export function isDashboardRoute(pathname = '') {
+  const clean = String(pathname).replace(/\/+$/, '').toLowerCase()
+  return clean === '/dashboard'
+}
+
+export function isPortalRoute(pathname = '') {
+  const clean = String(pathname).replace(/\/+$/, '').toLowerCase()
+  return clean === '' || clean === '/' || clean === '/portal'
+}
+
 export function resolveAppView({
   pathname = '/',
   session = null,
   authLoading = false,
 }) {
+  if (isPortalRoute(pathname)) {
+    return 'portal'
+  }
+  if (isDashboardRoute(pathname)) {
+    return 'dashboard'
+  }
   if (authLoading) {
     return 'auth-loading'
   }
@@ -17,5 +38,8 @@ export function resolveAppView({
   if (isCustomerRoute(pathname)) {
     return 'customer'
   }
-  return 'kds'
+  if (isKdsRoute(pathname)) {
+    return 'kds'
+  }
+  return 'portal'
 }

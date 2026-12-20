@@ -561,19 +561,19 @@ test('12. UPDATE mengembalikan 0 baris (ditolak RLS) dianggap gagal dan menghent
   assert.equal(mockUncheckZero.insertEventCalls.length, 0)
 })
 
-test('13. Guard rute: KDS dan /customer memerlukan sesi login untuk RLS DB Core', () => {
+test('13. Guard rute: /kds dan /customer memerlukan sesi login untuk RLS DB Core', () => {
   assert.equal(isCustomerRoute('/customer'), true)
   assert.equal(isCustomerRoute('/customer/'), true)
   assert.equal(isCustomerRoute('/display'), true)
-  assert.equal(isCustomerRoute('/'), false)
+  assert.equal(isCustomerRoute('/kds'), false)
 
-  // Tanpa sesi -> tampil auth-loading / login pada semua rute
+  // Tanpa sesi -> tampil auth-loading / login pada /kds & /customer
   assert.equal(
-    resolveAppView({ pathname: '/', session: null, authLoading: true }),
+    resolveAppView({ pathname: '/kds', session: null, authLoading: true }),
     'auth-loading'
   )
   assert.equal(
-    resolveAppView({ pathname: '/', session: null, authLoading: false }),
+    resolveAppView({ pathname: '/kds', session: null, authLoading: false }),
     'login'
   )
   assert.equal(
@@ -588,7 +588,7 @@ test('13. Guard rute: KDS dan /customer memerlukan sesi login untuk RLS DB Core'
   // Dengan sesi -> tampil sesuai rute ('kds' atau 'customer')
   const session = { user: { id: 'checker-user-id' } }
   assert.equal(
-    resolveAppView({ pathname: '/', session, authLoading: false }),
+    resolveAppView({ pathname: '/kds', session, authLoading: false }),
     'kds'
   )
   assert.equal(
@@ -1648,7 +1648,46 @@ test('30. Estimasi dummy Customer Display deterministik per menu, status item, d
   assert.equal(cdInProcess.isExpired, false)
 })
 
-test('31. Filter nomor meja mode mobile QR mencocokkan variasi input dan mengisolasi bill per meja', () => {
+test('31. getCustomerBillEstimate memakai prediksi ML jika tersedia dan fallback mulus saat offline', () => {
+  const nowMs = Date.parse('2026-12-17T10:00:00Z')
+  const dataset = createCustomerDummyDataset({
+    nowMs,
+    storeTimeZone: 'UTC',
+  })
+  const activeBill = dataset.bills.find((b) => b.status === STATUS_DALAM_PROSES)
+  assert.ok(activeBill)
+
+  // Saat ml-service offline (null) -> fallback identik dengan getDummyBillEstimate
+  const fallback = getCustomerBillEstimate(activeBill, 120, null)
+  assert.equal(fallback.source, 'fallback')
+  assert.equal(
+    fallback.pillText,
+    getDummyBillEstimate(activeBill, 120).pillText
+  )
+
+  // Saat ml-service mengembalikan estimasi 10–14 mnt dan sudah berjalan 3 menit -> sisa 7–11 mnt
+  const liveMl = getCustomerBillEstimate(activeBill, 180, {
+    rangeMin: 10,
+    rangeMax: 14,
+    isSynthetic: true,
+  })
+  assert.equal(liveMl.source, 'ml')
+  assert.equal(liveMl.pillText, '7–11 mnt')
+  assert.equal(liveMl.subtitleText, 'ML: 10–14 mnt')
+  assert.equal(liveMl.barTier, 'safe')
+
+  // Jika sudah melewati rangeMax (15 menit berlalu) -> tier late & sisa clamp minimal ± 1 mnt
+  const overdueMl = getCustomerBillEstimate(activeBill, 15 * 60, {
+    rangeMin: 10,
+    rangeMax: 14,
+    isSynthetic: true,
+  })
+  assert.equal(overdueMl.pillText, '± 1 mnt')
+  assert.equal(overdueMl.barTier, 'late')
+  assert.equal(overdueMl.pillTier, 'late')
+})
+
+test('32. Filter nomor meja mode mobile QR mencocokkan variasi input dan mengisolasi bill per meja', () => {
   assert.equal(normalizeTableInput('04'), '4')
   assert.equal(normalizeTableInput('Meja 04'), '4')
   assert.equal(normalizeTableInput('meja 4'), '4')
@@ -1681,40 +1720,31 @@ test('31. Filter nomor meja mode mobile QR mencocokkan variasi input dan mengiso
   assert.equal(filterBillsByTableNumber(dummy.bills, '').length, 0)
 })
 
-test('33. getCustomerBillEstimate memakai prediksi ML jika tersedia dan fallback mulus saat offline', () => {
-  const nowMs = Date.parse('2026-12-17T10:00:00Z')
-  const dataset = createCustomerDummyDataset({
-    nowMs,
-    storeTimeZone: 'UTC',
-  })
-  const activeBill = dataset.bills.find((b) => b.status === STATUS_DALAM_PROSES)
-  assert.ok(activeBill)
-
-  const fallback = getCustomerBillEstimate(activeBill, 120, null)
-  assert.equal(fallback.source, 'fallback')
+test('33. Rute /, /portal, dan /dashboard selalu dapat diakses tanpa sesi login', () => {
   assert.equal(
-    fallback.pillText,
-    getDummyBillEstimate(activeBill, 120).pillText
+    resolveAppView({ pathname: '/', session: null, authLoading: false }),
+    'portal'
   )
-
-  const liveMl = getCustomerBillEstimate(activeBill, 180, {
-    rangeMin: 10,
-    rangeMax: 14,
-    isSynthetic: true,
-  })
-  assert.equal(liveMl.source, 'ml')
-  assert.equal(liveMl.pillText, '7–11 mnt')
-  assert.equal(liveMl.subtitleText, 'ML: 10–14 mnt')
-  assert.equal(liveMl.barTier, 'safe')
-
-  const overdueMl = getCustomerBillEstimate(activeBill, 15 * 60, {
-    rangeMin: 10,
-    rangeMax: 14,
-    isSynthetic: true,
-  })
-  assert.equal(overdueMl.pillText, '± 1 mnt')
-  assert.equal(overdueMl.barTier, 'late')
-  assert.equal(overdueMl.pillTier, 'late')
+  assert.equal(
+    resolveAppView({ pathname: '/portal', session: null, authLoading: false }),
+    'portal'
+  )
+  assert.equal(
+    resolveAppView({ pathname: '/portal/', session: null, authLoading: true }),
+    'portal'
+  )
+  assert.equal(
+    resolveAppView({ pathname: '/dashboard', session: null, authLoading: false }),
+    'dashboard'
+  )
+  assert.equal(
+    resolveAppView({
+      pathname: '/portal',
+      session: { user: { id: 'u1' } },
+      authLoading: false,
+    }),
+    'portal'
+  )
 })
 
 test('34. getCustomerItemEstimate menambah waktu tunggu antrean dari /predict-queue secara dinamis', () => {
@@ -1727,6 +1757,7 @@ test('34. getCustomerItemEstimate menambah waktu tunggu antrean dari /predict-qu
       { item_name: 'Telur', qty: 1, status: 'done' },
     ],
   }
+  // Bill di antrean padat: sisa 22-28 mnt (mid 25), item terberat base ~11 mnt -> queueWait ~14 mnt
   const busyMl = {
     rangeMin: 22,
     rangeMax: 28,
@@ -1749,7 +1780,7 @@ test('34. getCustomerItemEstimate menambah waktu tunggu antrean dari /predict-qu
   assert.equal(dynDone.isDone, true)
 })
 
-test('35. Estimasi Customer Display berkurang sesuai waktu berlalu sejak pesanan masuk dan menjadi merah saat lewat target', () => {
+test('35. Estimasi KDS & Customer Display berkurang sesuai waktu berlalu sejak pesanan masuk dan menjadi merah saat lewat target', () => {
   const orderedAtMs = Date.parse('2026-12-19T10:28:00Z')
   const bill = {
     status: STATUS_DALAM_PROSES,
@@ -1774,6 +1805,7 @@ test('35. Estimasi Customer Display berkurang sesuai waktu berlalu sejak pesanan
     isSynthetic: false,
   }
 
+  // 4 menit setelah pesanan masuk -> KDS sisa 07:00 (420s), Customer Display sisa 5-10 mnt
   const t4 = resolveMlBillTiming(mlQueueEst, 4 * 60)
   assert.equal(t4.remainingSeconds, 7 * 60)
   assert.equal(t4.isOverdue, false)
@@ -1781,6 +1813,7 @@ test('35. Estimasi Customer Display berkurang sesuai waktu berlalu sejak pesanan
   assert.equal(cd4.pillText, '5–10 mnt')
   assert.equal(cd4.isOverdue, false)
 
+  // 13 menit 12 detik setelah pesanan masuk -> KDS lewat -132s (+02:12 merah), Customer Display late
   const t13 = resolveMlBillTiming(mlQueueEst, 13 * 60 + 12)
   assert.equal(t13.remainingSeconds, -132)
   assert.equal(t13.isOverdue, true)
@@ -1789,6 +1822,7 @@ test('35. Estimasi Customer Display berkurang sesuai waktu berlalu sejak pesanan
   assert.equal(cd13.pillTier, 'late')
   assert.equal(cd13.isOverdue, true)
 
+  // Per-item juga ikut berkurang seiring waktu berlalu (tidak statis di 14 mnt)
   const itemAtStart = getCustomerItemEstimate(
     bill.displayGroups[0],
     bill,
